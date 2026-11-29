@@ -119,7 +119,7 @@ def deploy(plan):
             if old:
                 compose('up', '-d', '--no-deps', *services)
             else:
-                compose('up', '-d', *services)
+                compose('up', '-d', '--force-recreate', *services)
             health(services)
         # Keep the effective baseline of running, unselected containers. This is
         # essential when a manual partial deploy skips another service's config.
