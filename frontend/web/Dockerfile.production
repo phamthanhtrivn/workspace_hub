@@ -1,3 +1,4 @@
+# Rebuild with same-origin NEXT_PUBLIC_API_URL
 ARG SITE_URL=""
 ARG SITE_INDEXABLE=false
 
