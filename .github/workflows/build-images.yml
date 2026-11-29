@@ -70,7 +70,9 @@ jobs:
   publish:
     if: ${{ inputs.publish }}
     runs-on: ubuntu-24.04
-    environment: production
+    environment:
+      name: production
+      url: https://workspacehub-app.duckdns.org
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(inputs.matrix) }}

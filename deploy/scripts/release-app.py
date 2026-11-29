@@ -51,6 +51,14 @@ def restore_files():
         if source.exists():
             shutil.copyfile(source, ROOT / current)
             (ROOT / current).chmod(0o600)
+    prev_caddy = ROOT / '.previous-Caddyfile'
+    if prev_caddy.exists():
+        shutil.copyfile(prev_caddy, ROOT / 'Caddyfile')
+        (ROOT / 'Caddyfile').chmod(0o644)
+
+
+def reload_caddy():
+    compose('exec', '-T', 'caddy', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile')
 
 
 def rollback():
@@ -68,6 +76,8 @@ def rollback():
         compose('pull', *services)
         compose('up', '-d', '--no-deps', *services)
         health(services)
+    if 'caddy' not in services and (ROOT / '.previous-Caddyfile').exists():
+        reload_caddy()
     write(ROOT / '.release-state.json', previous)
     print('Restored selected application containers; database migrations were not reversed.')
 
@@ -94,6 +104,9 @@ def deploy(plan):
         for current, previous in SNAPSHOTS.items():
             shutil.copyfile(ROOT / current, ROOT / previous)
             (ROOT / previous).chmod(0o600)
+        if (ROOT / 'Caddyfile').exists():
+            shutil.copyfile(ROOT / 'Caddyfile', ROOT / '.previous-Caddyfile')
+            (ROOT / '.previous-Caddyfile').chmod(0o644)
         write(ROOT / '.previous-state.json', old)
     else:
         baseline = {}
@@ -101,6 +114,12 @@ def deploy(plan):
     services = list(plan['services'])
     try:
         shutil.copyfile(ROOT / 'compose.candidate.yml', ROOT / 'compose.yml')
+        caddy_candidate = ROOT / 'Caddyfile.candidate'
+        caddy_file = ROOT / 'Caddyfile'
+        caddy_changed = caddy_candidate.exists() and (not caddy_file.exists() or caddy_candidate.read_bytes() != caddy_file.read_bytes())
+        if caddy_candidate.exists():
+            shutil.copyfile(caddy_candidate, caddy_file)
+            caddy_file.chmod(0o644)
         subprocess.run([PYTHON, str(ROOT / 'scripts/render-runtime.py'), 'app', str(ROOT)], check=True)
         tags(candidate)
         current = resolved()
@@ -121,6 +140,8 @@ def deploy(plan):
             else:
                 compose('up', '-d', '--force-recreate', *services)
             health(services)
+        if old and caddy_changed and 'caddy' not in services:
+            reload_caddy()
         # Keep the effective baseline of running, unselected containers. This is
         # essential when a manual partial deploy skips another service's config.
         effective = dict(baseline)
