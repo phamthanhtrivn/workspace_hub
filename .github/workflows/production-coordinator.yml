@@ -16,7 +16,9 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    environment: production
+    environment:
+      name: production
+      url: https://workspacehub-app.duckdns.org
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -64,7 +66,9 @@ jobs:
     needs: [plan, ci]
     if: ${{ needs.plan.outputs.infra == 'true' }}
     runs-on: ubuntu-24.04
-    environment: production
+    environment:
+      name: production
+      url: https://workspacehub-app.duckdns.org
     steps:
       - uses: actions/checkout@v4
       - name: Deploy infra
@@ -83,7 +87,9 @@ jobs:
     needs: [plan, ci, infra]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.ci.result == 'success' && (needs.infra.result == 'success' || needs.infra.result == 'skipped') && needs.plan.outputs.realtime == 'true' }}
     runs-on: ubuntu-24.04
-    environment: production
+    environment:
+      name: production
+      url: https://workspacehub-app.duckdns.org
     steps:
       - uses: actions/checkout@v4
       - name: Deploy realtime
@@ -101,7 +107,9 @@ jobs:
     needs: [plan, ci, build, infra, realtime]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.ci.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.infra.result == 'success' || needs.infra.result == 'skipped') && (needs.realtime.result == 'success' || needs.realtime.result == 'skipped') && needs.plan.outputs.app == 'true' }}
     runs-on: ubuntu-24.04
-    environment: production
+    environment:
+      name: production
+      url: https://workspacehub-app.duckdns.org
     steps:
       - uses: actions/checkout@v4
       - name: Deploy selected application services
@@ -115,3 +123,23 @@ jobs:
         run: |
           printf '%s' "$RELEASE_PLAN" > release-plan.json
           python3 deploy/scripts/send-deployment.py app "$GITHUB_SHA" release-plan.json
+      - name: Publish deployment summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          plan = json.loads(Path("release-plan.json").read_text())
+          app_plan = plan.get("roles", {}).get("app", {})
+          services = ", ".join(app_plan.get("services") or []) or "metadata/config only"
+          migrations = ", ".join(app_plan.get("migrations") or []) or "none"
+          roles = ", ".join(r for r, cfg in plan.get("roles", {}).items() if cfg.get("enabled")) or "none"
+          print("## Production Deployment Summary")
+          print("")
+          print("| Item | Value |")
+          print("| --- | --- |")
+          print("| Live URL | https://workspacehub-app.duckdns.org |")
+          print(f"| Commit | `{plan.get('sha', '')[:8]}` |")
+          print(f"| Roles | `{roles}` |")
+          print(f"| App services | `{services}` |")
+          print(f"| Migrations | `{migrations}` |")
+          PY
