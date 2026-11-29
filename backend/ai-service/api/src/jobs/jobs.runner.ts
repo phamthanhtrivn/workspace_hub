@@ -64,6 +64,48 @@ async function processJob(job: Job) {
   }
 }
 
+export interface RedisHeartbeatClient {
+  set: (key: string, value: string, ...args: unknown[]) => Promise<unknown>;
+}
+
+export async function publishWorkerHeartbeats(
+  client: RedisHeartbeatClient,
+  options: {
+    meetingSummaryEnabled: boolean;
+    voiceTranscriptionEnabled: boolean;
+    conversationAiEnabled: boolean;
+  },
+) {
+  if (options.meetingSummaryEnabled)
+    await client.set(
+      "wh-notebook:meeting-summary-worker-heartbeat",
+      "ready:meeting-v1",
+      "EX",
+      45,
+    );
+  if (options.voiceTranscriptionEnabled)
+    await client.set(
+      VOICE_TRANSCRIPT.heartbeatKey,
+      VOICE_TRANSCRIPT.heartbeatValue,
+      "EX",
+      45,
+    );
+  if (options.conversationAiEnabled)
+    await client.set(
+      "wh-notebook:conversation-worker-heartbeat",
+      "ready:conversation-v1",
+      "EX",
+      45,
+    );
+
+  return client.set(
+    "wh-notebook:worker-heartbeat",
+    WORKER_HEARTBEAT_VALUE,
+    "EX",
+    45,
+  );
+}
+
 export function startWorkers() {
   const worker = new Worker("notebook-jobs", processJob, {
     connection,
@@ -169,7 +211,7 @@ export function startWorkers() {
 
     return recovery;
   }
-  const heartbeat = setInterval(() => {
+  function sendHeartbeats() {
     if (
       stopping ||
       heartbeatTask ||
@@ -177,40 +219,22 @@ export function startWorkers() {
     )
       return;
     heartbeatTask = queue.client
-      .then(async (client) => {
-        if (meetingWorker && config.MEETING_SUMMARY_ENABLED === "true")
-          await client.set(
-            "wh-notebook:meeting-summary-worker-heartbeat",
-            "ready:meeting-v1",
-            { EX: 45 },
-          );
-        if (meetingWorker && config.VOICE_TRANSCRIPTION_ENABLED === "true") {
-          await client.set(
-            VOICE_TRANSCRIPT.heartbeatKey,
-            VOICE_TRANSCRIPT.heartbeatValue,
-            { EX: 45 },
-          );
-        }
-        if (conversationWorker)
-          await client.set(
-            "wh-notebook:conversation-worker-heartbeat",
-            "ready:conversation-v1",
-            { EX: 45 },
-          );
-
-        return client.set(
-          "wh-notebook:worker-heartbeat",
-          WORKER_HEARTBEAT_VALUE,
-          {
-            EX: 45,
-          },
-        );
-      })
+      .then((client) =>
+        publishWorkerHeartbeats(client as unknown as RedisHeartbeatClient, {
+          meetingSummaryEnabled:
+            Boolean(meetingWorker) && config.MEETING_SUMMARY_ENABLED === "true",
+          voiceTranscriptionEnabled:
+            Boolean(meetingWorker) &&
+            config.VOICE_TRANSCRIPTION_ENABLED === "true",
+          conversationAiEnabled: Boolean(conversationWorker),
+        }),
+      )
       .catch((error) => logError("ai_worker_heartbeat_failed", error))
       .finally(() => {
         heartbeatTask = undefined;
       });
-  }, 10000);
+  }
+  const heartbeat = setInterval(sendHeartbeats, 10000);
   const sweep = setInterval(() => {
     if (config.AI_ENABLED !== "true" || stopping || recovery) return;
     void reconcile().catch((error) => logError("ai_recovery_failed", error));
@@ -241,11 +265,11 @@ export function startWorkers() {
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, shutdown);
   if (config.AI_ENABLED === "true")
     void reconcile()
-      .then(() =>
-        stopping
-          ? undefined
-          : Promise.all(workers.map((current) => current.run())),
-      )
+      .then(() => {
+        if (stopping) return;
+        for (const current of workers) void current.run();
+        sendHeartbeats();
+      })
       .catch((error) => {
         logError("ai_worker_startup_failed", error);
         process.exitCode = 1;

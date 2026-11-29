@@ -255,7 +255,9 @@ services:
     volumes:
       - notebook-qdrant:/qdrant/storage
     networks:
-      - ai_internal
+      ai_internal:
+        aliases:
+          - notebook-qdrant
     restart: unless-stopped
     logging: *bounded-logs
   rag-worker:
@@ -297,7 +299,7 @@ services:
         - -c
         - import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8088/ready',headers={'x-internal-service-key':os.environ['RAG_SERVICE_KEY']}); urllib.request.urlopen(r,timeout=10).close()
       interval: 30s
-      timeout: 12s
+      timeout: 25s
       retries: 6
       start_period: 180s
   speech-worker:
@@ -369,9 +371,15 @@ services:
       - default
       - ai_internal
     depends_on:
+      user-service:
+        condition: service_healthy
+      document-service:
+        condition: service_healthy
       rag-worker:
         condition: service_healthy
       speech-worker:
+        condition: service_healthy
+      notebook-jobs:
         condition: service_healthy
     restart: unless-stopped
     logging: *bounded-logs
