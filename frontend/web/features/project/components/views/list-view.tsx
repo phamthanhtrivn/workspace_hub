@@ -126,7 +126,7 @@ export default function ListView({
 
                   {isCreatingSubtask && onAddTaskInline && (
                     <div data-ui-interaction-exception="Propagation boundary; no action."
-                      className="border-b border-border bg-background pl-16"
+                      className="sticky left-0 w-full max-w-[min(100vw-2rem,42rem)] border-b border-border bg-background pl-8 sm:pl-16"
                       onClick={(event) => event.stopPropagation()}
                     >
                       <TaskInlineCreator

@@ -43,7 +43,7 @@ export default function ProjectInvitationsScreen({
   };
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 p-6">
+    <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-5 sm:p-6">
       <h1 className="text-page-title font-semibold text-foreground">Project Invitations</h1>
       <Link href="/projects" className="text-sm font-semibold text-info-content hover:underline">
         ← Back to Projects
@@ -73,7 +73,7 @@ export default function ProjectInvitationsScreen({
             key={invitation.id}
             className="rounded-panel border border-border bg-card p-5 space-y-3"
           >
-            <h2 className="text-section-title font-semibold text-foreground">
+            <h2 className="break-words text-section-title font-semibold text-foreground [overflow-wrap:anywhere]">
               {invitation.projectName}
             </h2>
             {invitation.expiresAt && (
@@ -85,7 +85,7 @@ export default function ProjectInvitationsScreen({
                 }, timeZone)}
               </p>
             )}
-            <div className="flex gap-2.5 pt-1">
+            <div className="flex flex-wrap gap-2.5 pt-1">
               <Button loading={respond.isPending && respond.variables?.invitationId === invitation.id && respond.variables?.action === "accept"}
                 type="button"
                 disabled={respond.isPending}

@@ -13,10 +13,13 @@ export function useProjectSidebarState() {
     const storedState = window.localStorage.getItem(
       PROJECT_SIDEBAR_COLLAPSED_KEY,
     );
-    if (storedState === null) return;
+    const shouldCollapse =
+      storedState !== null
+        ? storedState === "true"
+        : !window.matchMedia("(min-width: 1280px)").matches;
 
     const frame = window.requestAnimationFrame(() => {
-      setIsCollapsed(storedState === "true");
+      setIsCollapsed(shouldCollapse);
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);

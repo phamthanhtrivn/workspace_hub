@@ -93,7 +93,7 @@ export function DocumentsPreview() {
                         aria-hidden="true"
                         className={`size-3.5 shrink-0 ${active ? "text-info-content" : item.iconClassName}`}
                       />
-                      <span>{item.label}</span>
+                      <span className="whitespace-nowrap">{item.label}</span>
                     </span>
                     <span
                       className={`hidden rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums @min-[960px]/preview-module:inline-block ${active ? "bg-card text-info-content" : "text-muted-foreground"}`}

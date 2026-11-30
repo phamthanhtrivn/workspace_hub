@@ -250,7 +250,7 @@ export function CalendarTasksDrawer({
 
           <TabsContent value={activeTab} className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
             {activeTab === "project" && projects.length > 0 && (
-              <div className="mb-3 flex items-center justify-between gap-2 rounded-panel border border-border bg-background px-3 py-2">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-panel border border-border bg-background px-3 py-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -260,7 +260,7 @@ export function CalendarTasksDrawer({
                     {selectedProject ? selectedProject.name : "Select project"}
                   </span>
                 </div>
-                <div className="w-40 shrink-0">
+                <div className="w-36 max-w-full shrink-0 sm:w-40">
                   <CustomSelect
                     placeholder="Select project"
                     value={selectedProject?.id || ""}

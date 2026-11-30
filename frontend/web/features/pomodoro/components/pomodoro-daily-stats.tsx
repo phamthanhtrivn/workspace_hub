@@ -96,7 +96,7 @@ export function PomodoroDailyStats({
             "aria-label": copy.dailyStatsRegion,
           }}
           containerClassName="max-h-[min(28rem,60dvh)] overflow-auto rounded-control border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-          className="table-fixed caption-top text-left text-xs tabular-nums"
+          className="min-w-[32rem] table-fixed caption-top text-left text-xs tabular-nums"
         >
           <TableCaption className="sr-only">
             {reportCopy.tableCaption}

@@ -175,17 +175,22 @@ export default function ProjectDetailContent(props: ProjectDetailContentProps) {
     return <div className="max-w-3xl">{memberPanel}</div>;
   };
 
+  const isNaturalScrollView =
+    props.viewMode === "overview" || props.viewMode === "members";
+
   return (
-    <div className="relative mt-4 flex min-h-60 min-w-0 flex-1 shrink-0 gap-4">
+    <div
+      className={
+        isNaturalScrollView
+          ? "relative mt-4 flex min-w-0 shrink-0 gap-4"
+          : "relative mt-4 flex min-h-[26rem] min-w-0 flex-1 shrink-0 gap-4 sm:min-h-[30rem] lg:min-h-60"
+      }
+    >
       <div
         className={
-          props.viewMode === "board" ||
-          props.viewMode === "list" ||
-          props.viewMode === "calendar" ||
-          props.viewMode === "gantt" ||
-          props.viewMode === "documents"
-            ? "min-h-0 min-w-0 flex-1 overflow-hidden"
-            : "min-h-0 min-w-0 flex-1 overflow-y-auto"
+          isNaturalScrollView
+            ? "min-w-0 flex-1"
+            : "min-h-0 min-w-0 flex-1 overflow-hidden"
         }
       >
         {renderView()}

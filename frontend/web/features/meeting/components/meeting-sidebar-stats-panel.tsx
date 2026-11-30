@@ -120,7 +120,7 @@ export function MeetingSidebarStatsPanel() {
 
   return (
     <section
-      className="mt-auto hidden min-w-0 shrink-0 rounded-panel border border-border bg-card p-3.5 @min-[1120px]/meetings:block"
+      className="mt-auto hidden min-w-0 shrink-0 rounded-panel border border-border bg-card p-3.5 @min-[880px]/meetings:block"
       aria-label="Meeting statistics"
     >
       <div className="flex items-center justify-between gap-3">

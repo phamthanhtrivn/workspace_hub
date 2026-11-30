@@ -52,7 +52,7 @@ export const LANDING_MODULES = [
     icon: CalendarDays,
     title: "See the shape of your week.",
     description:
-      "Bring personal commitments and project tasks into view, with reminders, recurring events and upcoming deadlines to keep you on track.",
+      "Switch across Day, Week, Month, Year grid, and Schedule views to keep personal commitments, reminders, recurring events, and project tasks in view.",
   },
   {
     id: "pomodoro",

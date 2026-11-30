@@ -10,13 +10,13 @@ export function PreviewWorkspaceClock() {
     >
       <span
         aria-hidden="true"
-        className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-content @min-[640px]/preview:flex"
+        className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info-content @min-[768px]/preview:flex"
       >
         <CalendarDays className="size-5" />
       </span>
       <span
         aria-hidden="true"
-        className="hidden h-7 w-px shrink-0 bg-border @min-[640px]/preview:block"
+        className="hidden h-7 w-px shrink-0 bg-border @min-[768px]/preview:block"
       />
       <time
         dateTime={clock.dateTime}
@@ -34,7 +34,7 @@ export function PreviewWorkspaceClock() {
           {clock.date}
         </span>
       </time>
-      <span className="inline-flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-soft px-2 text-xs leading-4 font-medium tabular-nums text-info-content @min-[640px]/preview:h-7 @min-[640px]/preview:px-2.5">
+      <span className="hidden h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-info-soft px-2 text-xs leading-4 font-medium tabular-nums text-info-content @min-[640px]/preview:inline-flex @min-[640px]/preview:h-7 @min-[640px]/preview:px-2.5">
         <Clock3
           aria-hidden="true"
           className="hidden size-3.5 @min-[640px]/preview:block"

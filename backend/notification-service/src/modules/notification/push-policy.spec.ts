@@ -50,6 +50,35 @@ test("configured Windows and FCM endpoints are accepted without allowing other h
   }
 });
 
+test("leading-dot allowlist entries match single-label WNS/APNs subdomains without allowing spoofing", () => {
+  const previous = process.env.WEB_PUSH_ALLOWED_HOSTS;
+  try {
+    process.env.WEB_PUSH_ALLOWED_HOSTS =
+      "fcm.googleapis.com,.notify.windows.com,.push.apple.com";
+    for (const host of [
+      "fcm.googleapis.com",
+      "wns2-pn1p.notify.windows.com",
+      "wns2-sg2p.notify.windows.com",
+      "web.push.apple.com",
+    ]) {
+      assert.equal(
+        assertPushEndpoint(`https://${host}/test-subscription`).hostname,
+        host,
+      );
+    }
+    for (const endpoint of [
+      "https://notify.windows.com/test-subscription",
+      "https://a.b.notify.windows.com/test-subscription",
+      "https://wns2-pn1p.notify.windows.com.evil.test/test-subscription",
+      "https://evil-notify.windows.com/test-subscription",
+    ])
+      assert.throws(() => assertPushEndpoint(endpoint));
+  } finally {
+    if (previous === undefined) delete process.env.WEB_PUSH_ALLOWED_HOSTS;
+    else process.env.WEB_PUSH_ALLOWED_HOSTS = previous;
+  }
+});
+
 test("push delivery never exceeds the configured global concurrency", async () => {
   let running = 0,
     maximum = 0;

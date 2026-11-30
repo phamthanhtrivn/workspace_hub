@@ -68,7 +68,7 @@ export const HELP_GUIDES: readonly HelpArticle[] = [
     description:
       "Review commitments and project tasks together while keeping their source clear.",
     steps: [
-      "Open Calendar and choose a day, week, month or agenda view.",
+      "Open Calendar and choose a day, week, month, year or schedule view.",
       "Create an event or personal task, then set its dates and reminders.",
       "For events, add attendees when you want to invite others. Open a project task to edit it within your permissions.",
     ],

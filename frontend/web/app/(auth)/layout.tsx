@@ -27,7 +27,7 @@ export default function AuthLayout({
               <div className="mb-12 mr-10 h-44 w-44 rounded-[3rem] border border-border/10 bg-overlay/10 shadow-2xl shadow-overlay/40 backdrop-blur" />
             </div>
 
-            <div className="z-10 col-start-1 row-start-1 flex h-full w-full flex-col justify-start px-20 pt-54">
+            <div className="z-10 col-start-1 row-start-1 flex h-full w-full flex-col justify-start px-10 py-14 lg:pt-28 xl:px-20 xl:pt-44 2xl:pt-54">
               <Link
                 href="/"
                 className="mb-8 inline-flex w-fit items-center gap-2 text-sm font-medium text-brand-ice transition hover:text-brand-ice focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-ice"
@@ -36,7 +36,7 @@ export default function AuthLayout({
                 Back to main page
               </Link>
               <div className="max-w-2xl">
-                <div className="mb-8 flex items-center gap-4">
+                <div className="mb-8 flex flex-wrap items-center gap-4">
                   <div className="relative flex size-16 shrink-0 items-center justify-center rounded-2xl border border-brand-ice/25 bg-gradient-to-br from-brand-blue via-brand-blue/85 to-brand-navy shadow-[0_14px_38px_color-mix(in_srgb,var(--brand-sky)_28%,transparent)] ring-1 ring-brand-ice/15">
                     <div
                       aria-hidden="true"
@@ -51,7 +51,7 @@ export default function AuthLayout({
                   </div>
                 </div>
 
-                <h1 className="max-w-xl text-balance text-6xl font-black leading-[0.95] tracking-tight text-brand-ice xl:text-7xl">
+                <h1 className="max-w-xl text-balance text-4xl font-black leading-[0.95] tracking-tight text-brand-ice lg:text-5xl xl:text-6xl 2xl:text-7xl">
                   WorkspaceHub
                 </h1>
 

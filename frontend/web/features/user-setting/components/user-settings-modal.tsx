@@ -85,29 +85,35 @@ function SettingsSession({ isOpen, onClose, initialTab = UserSettingTab.PROFILE 
 
   return <SettingsDraftContext.Provider value={register}>
     <Dialog open={isOpen} onOpenChange={open => { if (!open) requestExit("close"); }}>
-      <DialogContent showCloseButton={false} className="flex h-[550px] max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-dialog border-none bg-card p-0">
+      <DialogContent showCloseButton={false} className="flex h-[min(640px,90dvh)] w-[calc(100%-1.5rem)] max-w-3xl flex-col overflow-hidden rounded-dialog border-none bg-card p-0">
         <DialogTitle className="sr-only">User settings</DialogTitle>
         <Tabs value={activeTab} orientation={desktop ? "vertical" : "horizontal"} activationMode="manual" onValueChange={value => requestExit(value as UserSettingTab)} className="flex min-h-0 flex-1 flex-col gap-0 md:flex-row">
-          <div className="flex w-full shrink-0 flex-col border-b border-border bg-background p-4 md:w-56 md:min-h-0 md:border-b-0 md:border-r">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="flex w-full shrink-0 flex-col border-b border-border bg-background p-3 md:min-h-0 md:w-56 md:border-b-0 md:border-r md:p-4">
+            <div className="mb-2.5 flex items-center justify-between gap-2 md:mb-4">
               <h2 className="text-section-title font-semibold">Settings</h2>
-              <Button type="button" variant="ghost" size="icon" className="md:hidden" aria-label="Close settings" disabled={pending} onClick={() => requestExit("close")}><X /></Button>
+              <div className="flex items-center gap-1 md:hidden">
+                <Button type="button" variant="ghost" size="sm" aria-label={SIGN_OUT_COPY.label} onClick={() => requestExit("sign-out")} disabled={pending} aria-busy={isSigningOut || undefined}
+                  className="h-8 gap-1.5 rounded-control px-2.5 text-xs font-medium text-destructive-content hover:bg-destructive-soft hover:text-destructive-content">
+                  <LogOut aria-hidden="true" className="size-3.5" />{isSigningOut ? SIGN_OUT_COPY.pending : SIGN_OUT_COPY.label}
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Close settings" disabled={pending} onClick={() => requestExit("close")}><X className="size-4" /></Button>
+              </div>
             </div>
             <TabsList aria-label="Settings sections" className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0 md:min-h-0 md:flex-1 md:flex-col md:items-stretch md:overflow-y-auto">
-              {PANES.map(({ tab, label, icon: Icon }) => <TabsTrigger unstyled key={tab} value={tab} disabled={pending} className={cn("flex min-w-[100px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-control px-3 py-2.5 text-xs font-semibold md:min-w-0 md:flex-row md:justify-start md:gap-3 md:px-4 md:py-3 md:text-sm", activeTab === tab ? "bg-primary-soft text-primary-soft-foreground" : "text-muted-foreground hover:bg-muted")}>
-                <span className="relative shrink-0"><Icon className="size-5 md:size-4" />{tab === UserSettingTab.PASSWORD && profileQuery.data?.data?.hasPassword === false && <span aria-hidden className="absolute -right-1 -top-1 size-2 rounded-full bg-warning-content ring-2 ring-border" />}</span><span>{label}</span>{summaries[tab]?.dirty && <span className="text-xs"><span aria-hidden>*</span><span className="sr-only">Unsaved changes</span></span>}
+              {PANES.map(({ tab, label, icon: Icon }) => <TabsTrigger unstyled key={tab} value={tab} disabled={pending} className={cn("flex min-w-fit shrink-0 items-center justify-center gap-1.5 rounded-control px-3 py-2 text-xs font-semibold md:min-w-0 md:justify-start md:gap-3 md:px-4 md:py-3 md:text-sm", activeTab === tab ? "bg-primary-soft text-primary-soft-foreground" : "text-muted-foreground hover:bg-muted")}>
+                <span className="relative shrink-0"><Icon className="size-4" />{tab === UserSettingTab.PASSWORD && profileQuery.data?.data?.hasPassword === false && <span aria-hidden className="absolute -right-1 -top-1 size-2 rounded-full bg-warning-content ring-2 ring-border" />}</span><span className="whitespace-nowrap">{label}</span>{summaries[tab]?.dirty && <span className="text-xs"><span aria-hidden>*</span><span className="sr-only">Unsaved changes</span></span>}
               </TabsTrigger>)}
             </TabsList>
-            <div className="mt-3 shrink-0 border-t border-border pt-3 md:mt-auto md:pt-4">
+            <div className="mt-3 hidden shrink-0 border-t border-border pt-3 md:mt-auto md:block md:pt-4">
               <Button type="button" variant="ghost" aria-label={SIGN_OUT_COPY.label} onClick={() => requestExit("sign-out")} disabled={pending} aria-busy={isSigningOut || undefined}
                 className="min-h-11 w-full justify-start gap-3 rounded-control px-4 text-sm font-medium text-destructive-content hover:bg-destructive-soft hover:text-destructive-content">
                 <LogOut aria-hidden="true" className="size-4" />{isSigningOut ? SIGN_OUT_COPY.pending : SIGN_OUT_COPY.label}
               </Button>
             </div>
           </div>
-          <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto p-5 md:p-6">
+          <div className="relative min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-5 md:p-6">
             <Button type="button" variant="ghost" size="icon" className="absolute right-6 top-6 hidden md:inline-flex" aria-label="Close settings" disabled={pending} onClick={() => requestExit("close")}><X /></Button>
-            {PANES.map(({ tab }) => visited.has(tab) && <TabsContent className="mx-auto mt-4 max-w-2xl" key={tab} value={tab} forceMount hidden={activeTab !== tab} data-settings-pane={tab}>
+            {PANES.map(({ tab }) => visited.has(tab) && <TabsContent className="mx-auto mt-2 max-w-2xl md:mt-4 md:pr-12" key={tab} value={tab} forceMount hidden={activeTab !== tab} data-settings-pane={tab}>
               {tab === UserSettingTab.PROFILE && <ProfileTab />}
               {tab === UserSettingTab.GENERAL && <SettingsTab />}
               {tab === UserSettingTab.POMODORO && <PomodoroTab />}

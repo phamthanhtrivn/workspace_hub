@@ -147,7 +147,7 @@ export function LandingHeroDashboard() {
           </div>
         </aside>
 
-        <div className="min-w-0 p-4 sm:p-5">
+        <div className="min-w-0 p-4 sm:p-5 sm:pb-14">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <m.span
               key={activeNav.id}
@@ -159,7 +159,15 @@ export function LandingHeroDashboard() {
             </m.span>
             <span className="flex items-center gap-2">
               <Search aria-hidden="true" className="size-3.5" />
-              <Bell aria-hidden="true" className="size-3.5" />
+              <span className="relative inline-flex items-center justify-center">
+                <Bell aria-hidden="true" className="size-3.5" />
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1.5 -top-1.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-destructive px-0.5 text-[8px] font-bold leading-none tabular-nums text-destructive-foreground ring-1 ring-card"
+                >
+                  3
+                </span>
+              </span>
               <Image
                 src="/assets/avatars/tri.svg"
                 alt="Tri"
@@ -180,7 +188,7 @@ export function LandingHeroDashboard() {
             Here&apos;s what&apos;s happening in your workspace today.
           </p>
 
-          <div className="mt-4 grid grid-cols-3 gap-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-3">
             <m.div
               whileHover={reducedMotion ? undefined : { y: -2 }}
               transition={{ duration: 0.15 }}
@@ -343,7 +351,7 @@ export function LandingHeroDashboard() {
         }
         whileHover={reducedMotion ? undefined : { y: -4, scale: 1.03 }}
         whileTap={reducedMotion ? undefined : { scale: 0.98 }}
-        className="mt-3 inline-flex cursor-pointer items-center gap-2.5 rounded-panel border border-border bg-card px-3.5 py-2.5 text-left shadow-panel transition-shadow hover:shadow-dialog sm:absolute sm:-right-4 sm:bottom-8 sm:mt-0"
+        className="mt-3 inline-flex cursor-pointer items-center gap-2.5 rounded-panel border border-border bg-card px-3.5 py-2.5 text-left shadow-panel transition-shadow hover:shadow-dialog sm:absolute sm:right-3 sm:bottom-3 sm:mt-0 lg:-right-3"
       >
         <span className="grid size-8 place-items-center rounded-control bg-info-soft text-info-content">
           <Sparkles aria-hidden="true" className="size-4" />

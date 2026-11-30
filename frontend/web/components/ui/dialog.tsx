@@ -133,7 +133,7 @@ function DialogContent({
           onFocusCapture?.(event);
         }}
         className={cn(
-          "fixed left-1/2 top-1/2 z-[110] max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-dialog border bg-popover text-popover-foreground shadow-dialog",
+          "fixed left-1/2 top-1/2 z-[110] max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-dialog border bg-popover text-popover-foreground shadow-dialog",
           className,
         )}
         {...props}
@@ -187,7 +187,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("space-y-1.5 px-5 py-4", className)}
+      className={cn("space-y-1.5 px-5 py-4 pr-12", className)}
       {...props}
     />
   );
@@ -197,7 +197,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn("flex justify-end gap-2 border-t px-5 py-4", className)}
+      className={cn("flex flex-wrap justify-end gap-2 border-t px-5 py-4", className)}
       {...props}
     />
   );

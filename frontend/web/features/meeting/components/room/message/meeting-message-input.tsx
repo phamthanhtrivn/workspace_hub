@@ -274,7 +274,7 @@ export const MeetingMessageInput = forwardRef<
       {isEmojiOpen && (
         <AnchoredPopover id={`${controlledPopupId}-isEmojiOpen`} onClose={() => setIsEmojiOpen(false)} side="top" align="end" aria-label="Message emoji"
           ref={emojiPickerRef}
-          className="overflow-hidden rounded-lg border border-border bg-card shadow-panel"
+          className="max-h-[min(340px,55dvh)] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-lg border border-border bg-card p-0 shadow-panel"
         >
           <EmojiPicker
             onEmojiClick={(emojiData) => {
@@ -285,7 +285,7 @@ export const MeetingMessageInput = forwardRef<
             theme={resolvedTheme === "dark" ? Theme.DARK : Theme.LIGHT}
             emojiStyle={EmojiStyle.NATIVE}
             lazyLoadEmojis
-            width="100%"
+            width="min(320px, calc(100vw - 2rem))"
             height={340}
             searchPlaceHolder="Search emoji..."
             previewConfig={{ showPreview: false }}
