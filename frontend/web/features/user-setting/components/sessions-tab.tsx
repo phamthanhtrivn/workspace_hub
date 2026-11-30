@@ -68,7 +68,7 @@ const SessionsTab = React.memo(function SessionsTab() {
               key={session.id}
               className="flex flex-col gap-4 rounded-panel border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 flex-1 items-center gap-4">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
                   {isDesktop ? (
                     <Monitor className="h-5 w-5" />
@@ -76,8 +76,8 @@ const SessionsTab = React.memo(function SessionsTab() {
                     <Smartphone className="h-5 w-5" />
                   )}
                 </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-2 break-words text-sm font-semibold text-foreground">
                     {session.deviceName || "Unknown device"}
                     {session.currentSession && (
                       <Badge className="bg-success-soft text-success-content hover:bg-success-soft border-none font-semibold uppercase text-xs px-1.5 py-0.5">
@@ -85,10 +85,10 @@ const SessionsTab = React.memo(function SessionsTab() {
                       </Badge>
                     )}
                   </p>
-                  <p className="text-xs font-semibold text-muted-foreground">
+                  <p className="break-words [overflow-wrap:anywhere] text-xs font-semibold text-muted-foreground">
                     {session.platform || "Unknown platform"}
                   </p>
-                  <p className="text-xs font-semibold text-muted-foreground mt-0.5">
+                  <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs font-semibold text-muted-foreground">
                     {session.location || session.ipAddress} • Expires:{" "}
                     {formatInTimezone(session.expiresAt, "en-US", { year: "numeric", month: "numeric", day: "numeric" })}
                   </p>
@@ -100,7 +100,7 @@ const SessionsTab = React.memo(function SessionsTab() {
                   variant="outline"
                   size="sm"
                   onClick={() => setRevokingSessionId(session.id)}
-                  className="flex items-center justify-center gap-2 rounded-control border-border bg-destructive-soft text-xs font-semibold text-destructive-content hover:bg-destructive-soft hover:text-destructive-content cursor-pointer"
+                  className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-control border-border bg-destructive-soft text-xs font-semibold text-destructive-content hover:bg-destructive-soft hover:text-destructive-content sm:w-auto"
                 >
                   <LogOut className="h-3 w-3" />
                   Sign out

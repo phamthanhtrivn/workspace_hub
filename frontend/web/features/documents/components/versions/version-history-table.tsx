@@ -87,7 +87,7 @@ export function VersionHistoryTable({
         </p>
       )}
       <div className="border border-border rounded-panel overflow-x-auto">
-        <Table unstyled className="w-full text-left border-collapse text-xs">
+        <Table unstyled className="w-full min-w-[34rem] text-left border-collapse text-xs">
           <TableHeader unstyled>
             <TableRow
               unstyled
@@ -98,19 +98,19 @@ export function VersionHistoryTable({
                   <span className="sr-only">Select current version</span>
                 </TableHead>
               )}
-              <TableHead unstyled className="px-5 py-3">
+              <TableHead unstyled className="px-3 py-3 sm:px-5">
                 Version
               </TableHead>
-              <TableHead unstyled className="px-5 py-3">
+              <TableHead unstyled className="px-3 py-3 sm:px-5">
                 Date
               </TableHead>
-              <TableHead unstyled className="px-5 py-3">
+              <TableHead unstyled className="px-3 py-3 sm:px-5">
                 Size
               </TableHead>
-              <TableHead unstyled className="px-5 py-3">
+              <TableHead unstyled className="px-3 py-3 sm:px-5">
                 Uploaded By
               </TableHead>
-              <TableHead unstyled className="px-5 py-3 text-right">
+              <TableHead unstyled className="px-3 py-3 text-right sm:px-5">
                 Actions
               </TableHead>
             </TableRow>
@@ -131,7 +131,7 @@ export function VersionHistoryTable({
                   }`}
                 >
                   {canChangeCurrent && (
-                    <TableCell unstyled className="w-14 px-3 py-4 align-middle">
+                    <TableCell unstyled className="w-14 px-3 py-3 align-middle sm:py-4">
                       <label className="flex size-8 cursor-pointer items-center justify-center">
                         <RadioGroupItem
                           value={version.id}
@@ -141,7 +141,7 @@ export function VersionHistoryTable({
                       </label>
                     </TableCell>
                   )}
-                  <TableCell unstyled className="px-5 py-4 align-middle">
+                  <TableCell unstyled className="px-3 py-3 align-middle sm:px-5 sm:py-4">
                     <div className="flex min-h-8 items-center gap-2 whitespace-nowrap">
                       <span>v{version.versionNumber}</span>
                       {isCurrent && (
@@ -153,19 +153,19 @@ export function VersionHistoryTable({
                   </TableCell>
                   <TableCell
                     unstyled
-                    className="whitespace-nowrap px-5 py-4 align-middle tabular-nums text-muted-foreground"
+                    className="whitespace-nowrap px-3 py-3 align-middle tabular-nums text-muted-foreground sm:px-5 sm:py-4"
                   >
                     {formatDateShort(version.createdAt)}
                   </TableCell>
                   <TableCell
                     unstyled
-                    className="whitespace-nowrap px-5 py-4 align-middle tabular-nums text-muted-foreground"
+                    className="whitespace-nowrap px-3 py-3 align-middle tabular-nums text-muted-foreground sm:px-5 sm:py-4"
                   >
                     {formatBytes(Number(version.sizeBytes))}
                   </TableCell>
                   <TableCell
                     unstyled
-                    className="px-5 py-4 align-middle text-muted-foreground"
+                    className="px-3 py-3 align-middle text-muted-foreground sm:px-5 sm:py-4"
                     title={version.uploadedByEmail}
                   >
                     <span className="block max-w-[120px] truncate">
@@ -174,7 +174,7 @@ export function VersionHistoryTable({
                   </TableCell>
                   <TableCell
                     unstyled
-                    className="px-5 py-4 align-middle text-right"
+                    className="px-3 py-3 text-right align-middle sm:px-5 sm:py-4"
                   >
                     <div className="flex min-h-8 items-center justify-end">
                       <VersionActionsMenu

@@ -120,16 +120,16 @@ const PollMessage = React.memo(function PollMessage({
   return (
     <div className="flex flex-col items-center my-4 w-full">
       <div className="bg-card border border-border rounded-panel p-5 max-w-md min-w-0 w-full [overflow-wrap:anywhere] relative overflow-hidden transition-all duration-200">
-        <div className="flex items-start gap-3.5 mb-4 justify-between">
-          <div className="flex items-start gap-3">
-            <div className="bg-info-soft p-2.5 rounded-panel text-info-content mt-1 border border-border">
+        <div className="flex min-w-0 items-start gap-3.5 mb-4 justify-between">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <div className="bg-info-soft p-2.5 rounded-panel text-info-content mt-1 border border-border shrink-0">
               <BarChart2 size={24} />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <h3 className="font-semibold text-foreground text-[17px] leading-snug tracking-tight mb-1">
                 {poll.title}
               </h3>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground font-medium">
                 <span>Created by</span>
                 <span className="font-semibold text-muted-foreground">
                   <Button variant="unstyled" type="button"
@@ -310,7 +310,7 @@ const PollMessage = React.memo(function PollMessage({
           </div>
         )}
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-3 mt-1.5">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             {!poll.anonymous && totalUniqueVoters > 0 ? (
               <Button variant="unstyled"
@@ -338,7 +338,7 @@ const PollMessage = React.memo(function PollMessage({
               </span>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {poll.multipleChoice && (
               <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded-lg text-xs font-semibold">
                 Multiple Choice

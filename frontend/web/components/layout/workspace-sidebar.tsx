@@ -118,7 +118,7 @@ export function WorkspaceSidebar({
       modal={!desktop}
       onClose={onClose}
       className={cn(
-        "fixed inset-y-0 left-0 z-50 flex w-[280px] shrink-0 flex-col border-r border-border bg-sidebar px-3 py-4 shadow-dialog outline-none transition-[width,transform] duration-200 ease-in-out motion-reduce:transition-none lg:relative lg:flex",
+        "fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[calc(100vw-3rem)] shrink-0 flex-col border-r border-border bg-sidebar px-3 py-4 shadow-dialog outline-none transition-[width,transform] duration-200 ease-in-out motion-reduce:transition-none lg:relative lg:flex lg:max-w-none",
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         collapsed ? "lg:w-[68px] lg:px-2" : "lg:w-[280px]",
       )}

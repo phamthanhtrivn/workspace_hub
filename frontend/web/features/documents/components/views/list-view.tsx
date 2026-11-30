@@ -68,7 +68,7 @@ function ListView({
       >
         <Table
           unstyled
-          className="w-full min-w-[640px] border-collapse text-left text-sm text-foreground"
+          className="w-full min-w-0 border-collapse text-left text-sm text-foreground sm:min-w-[520px] md:min-w-[640px]"
         >
           <TableBody unstyled className="divide-y divide-border">
             {items.map((item) => (

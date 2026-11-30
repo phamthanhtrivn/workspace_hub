@@ -27,6 +27,7 @@ export default function ChatLayout() {
   const activeChatId = useAppSelector((state) => state.chat.activeChatId);
   const canvasRef = useRef<HTMLDivElement>(null);
   const wideCanvas = useElementMinWidth(canvasRef, 1060);
+  const canCollapseSidebar = useElementMinWidth(canvasRef, 720);
   const dispatch = useAppDispatch();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [showRightPanel, setShowRightPanel] = useState(
@@ -130,7 +131,7 @@ export default function ChatLayout() {
       >
         <ChatSidebar
           onSelectChat={handleSelectChat}
-          collapsed={isSidebarCollapsed}
+          collapsed={canCollapseSidebar && isSidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
         />
       </div>

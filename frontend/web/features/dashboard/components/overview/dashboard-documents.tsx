@@ -62,7 +62,7 @@ export function DashboardDocuments({
       <QueryFeedback query={quotaQuery} label="storage quota" />
       {quota && (
         <div className="mb-4 rounded-control border border-border bg-muted/40 p-3">
-          <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-medium text-muted-foreground">
               Storage used
             </span>

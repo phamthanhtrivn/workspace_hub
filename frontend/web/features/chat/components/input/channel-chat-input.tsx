@@ -120,7 +120,9 @@ const ChannelChatInput = React.memo(
       const [message, setMessage] = useState("");
       const [showPreview, setShowPreview] = useState(false);
       const [showOptions, setShowOptions] = useState(false);
-      const [showFormatting, setShowFormatting] = useState(true);
+      const [showFormatting, setShowFormatting] = useState(() =>
+        typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false,
+      );
       const [showEmojiPicker, setShowEmojiPicker] = useState(false);
       const [showMicOptions, setShowMicOptions] = useState(false);
       const [uploadingMedia, setUploadingMedia] = useState<UploadingMedia[]>(
@@ -980,7 +982,7 @@ const ChannelChatInput = React.memo(
               <div className="flex-1 flex flex-col min-w-0 @max-[480px]/composer:order-first @max-[480px]/composer:basis-full">
                 {/* Formatting Toolbar */}
                 {showFormatting && (
-                  <div className="flex items-center gap-0.5 pb-1.5 mb-1 border-b border-border/60 overflow-x-auto">
+                  <div className="flex items-center gap-0.5 pb-1.5 mb-1 border-b border-border/60 overflow-x-auto [&>button]:shrink-0">
                     <IconButton label="Bold" showTooltip={false} size="icon-sm"
                       type="button"
                       disabled={isSending}

@@ -172,7 +172,7 @@ export default function TaskDocumentsSection({
 
   return (
     <section className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           <Paperclip className="h-3.5 w-3.5" />
           Attachments

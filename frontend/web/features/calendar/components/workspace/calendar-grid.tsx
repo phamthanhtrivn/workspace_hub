@@ -222,7 +222,7 @@ export const CalendarGrid = memo(function CalendarGrid({
   return (
     <div
       ref={containerRef}
-      className="calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card"
+      className="calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card [&_.fc-timeGridWeek-view]:min-w-[36rem] sm:[&_.fc-timeGridWeek-view]:min-w-0 [&_.fc-list-event-title]:[overflow-wrap:anywhere]"
     >
       {loading && (
         <LoadingState label="Loading..." className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" />

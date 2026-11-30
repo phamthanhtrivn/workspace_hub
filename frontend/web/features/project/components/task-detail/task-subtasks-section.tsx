@@ -59,7 +59,7 @@ export default function TaskSubtasksSection({
       </div>
 
       {canMarkParentDone && (
-        <div className="flex items-center justify-between gap-3 rounded-panel border border-border bg-success-soft px-3 py-2 text-xs text-success-content">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-border bg-success-soft px-3 py-2 text-xs text-success-content">
           <span className="font-semibold">All subtasks are done.</span>
           <Button
             type="button"

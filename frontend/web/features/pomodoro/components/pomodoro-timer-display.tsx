@@ -165,7 +165,7 @@ export function PomodoroTimerDisplay({
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Target aria-hidden="true" className="size-4 shrink-0" />
-          <span className="shrink-0 font-medium opacity-75">Focusing on:</span>
+          <span className="hidden shrink-0 font-medium opacity-75 sm:inline">Focusing on:</span>
           <strong
             className="truncate font-bold"
             title={activeTaskTitle || "Free focus"}
@@ -312,7 +312,7 @@ export function PomodoroTimerDisplay({
         </div>
 
         {/* Cycle Dots Progress */}
-        <div className="mb-5 flex w-full items-center justify-between border-t border-border/70 pt-4 text-xs text-muted-foreground">
+        <div className="mb-5 flex w-full flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
           <span className="font-medium">
             {copy.cycle(
               cycle.focusNumber,

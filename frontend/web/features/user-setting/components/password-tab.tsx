@@ -200,7 +200,7 @@ const PasswordTab = React.memo(function PasswordTab() {
     <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2">
       {/* Warning banner — only for Google users without a password */}
       {!hasPassword && (
-        <div className="flex items-start gap-3 rounded-panel border border-warning-outline bg-warning-soft px-4 py-3 mt-10">
+        <div className="mt-0 flex items-start gap-3 rounded-panel border border-warning-outline bg-warning-soft px-4 py-3 md:mt-2">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning-content" />
           <div>
             <p className="text-sm font-semibold text-warning-content">
@@ -273,12 +273,12 @@ const PasswordTab = React.memo(function PasswordTab() {
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
             We&apos;ll send a one-time code to{" "}
-            <span className="font-semibold text-foreground">{email} </span> to
+            <span className="break-all font-semibold text-foreground">{email} </span> to
             verify it&apos;s you before setting a password.
           </p>
 
           {/* OTP trigger / countdown */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button aria-busy={sendOtpMutation.isPending || undefined}
               id="send-otp-btn"
               type="button"
@@ -318,7 +318,7 @@ const PasswordTab = React.memo(function PasswordTab() {
               }}
               placeholder="6-digit code"
               error={pwErrors.otp}
-              className="w-40 text-center font-semibold tracking-widest"
+              className="w-40 max-w-full text-center font-semibold tracking-widest"
             />
           )}
 

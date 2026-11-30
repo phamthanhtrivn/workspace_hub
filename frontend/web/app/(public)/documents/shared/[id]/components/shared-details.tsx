@@ -39,12 +39,12 @@ export function SharedDetails({
   const AccessIcon = linkAccess === LinkAccess.NONE ? Lock : Globe;
 
   return (
-    <div className="bg-card rounded-dialog border border-border p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-      <div className="flex items-center gap-4 min-w-0">
-        <DocumentIcon item={item} iconSize={28} className="rounded-panel p-3" />
-        <div className="min-w-0">
-          <h1 className="text-base font-semibold text-foreground truncate max-w-xs md:max-w-md leading-tight flex items-center gap-1.5">
-            <span>{item.name}</span>
+    <div className="flex flex-col items-start justify-between gap-4 rounded-dialog border border-border bg-card p-4 sm:p-6 md:flex-row md:items-center">
+      <div className="flex w-full min-w-0 items-center gap-3 sm:gap-4 md:w-auto md:flex-1">
+        <DocumentIcon item={item} iconSize={28} className="shrink-0 rounded-panel p-3" />
+        <div className="min-w-0 flex-1">
+          <h1 className="flex min-w-0 max-w-full items-center gap-1.5 text-base font-semibold leading-tight text-foreground md:max-w-md">
+            <span className="min-w-0 truncate">{item.name}</span>
             {onRename && (
               <Button
                 variant="unstyled"
@@ -59,7 +59,7 @@ export function SharedDetails({
           <div className="flex items-center gap-3 text-xs text-muted-foreground font-semibold mt-1.5 flex-wrap">
             <span>Size: {formatBytes(item.sizeBytes)}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-            <span className="truncate">Owner: {item.ownerEmail}</span>
+            <span className="max-w-full truncate">Owner: {item.ownerEmail}</span>
             <span className="w-1.5 h-1.5 rounded-full bg-accent" />
 
             {/* General Link Access Badge */}
@@ -79,7 +79,7 @@ export function SharedDetails({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 w-full md:w-auto shrink-0 border-t md:border-t-0 border-border pt-4 md:pt-0">
+      <div className="flex w-full shrink-0 flex-col items-stretch gap-2 border-t border-border pt-4 sm:flex-row sm:items-center md:w-auto md:border-t-0 md:pt-0">
         {onViewVersions && (
           <Button
             variant="unstyled"

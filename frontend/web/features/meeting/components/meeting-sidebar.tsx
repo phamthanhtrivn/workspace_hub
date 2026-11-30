@@ -93,14 +93,14 @@ export function MeetingSidebar({
   return (
     <aside
       className={cn(
-        "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-sidebar transition-[width] duration-200 @min-[1120px]/meetings:border-b-0 @min-[1120px]/meetings:border-r",
+        "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-sidebar transition-[width] duration-200 @min-[880px]/meetings:border-b-0 @min-[880px]/meetings:border-r",
         collapsed
-          ? "px-4 py-3 @min-[1120px]/meetings:w-14 @min-[1120px]/meetings:items-center @min-[1120px]/meetings:px-2 @min-[1120px]/meetings:py-3"
-          : "px-4 py-4 @min-[1120px]/meetings:w-[276px] @min-[1120px]/meetings:py-4",
+          ? "px-4 py-3 @min-[880px]/meetings:w-14 @min-[880px]/meetings:items-center @min-[880px]/meetings:px-2 @min-[880px]/meetings:py-3"
+          : "px-4 py-4 @min-[880px]/meetings:w-60 @min-[1120px]/meetings:w-[276px] @min-[880px]/meetings:py-4",
       )}
     >
       {collapsed ? (
-        <div className="hidden h-full w-full flex-col items-center justify-between @min-[1120px]/meetings:flex">
+        <div className="hidden h-full w-full flex-col items-center justify-between @min-[880px]/meetings:flex">
           <div className="flex flex-col items-center gap-2.5">
             <IconButton
               label="Expand Meetings sidebar"
@@ -174,15 +174,15 @@ export function MeetingSidebar({
 
       <div
         className={cn(
-          "flex min-h-0 min-w-0 flex-col justify-between gap-5 overflow-auto overscroll-contain @min-[1120px]/meetings:flex-1",
-          collapsed && "@min-[1120px]/meetings:hidden",
+          "flex min-h-0 min-w-0 flex-col justify-between gap-5 overflow-auto overscroll-contain @min-[880px]/meetings:flex-1",
+          collapsed && "@min-[880px]/meetings:hidden",
         )}
         role="region"
         aria-label="Meeting sidebar"
         tabIndex={0}
       >
         <div className="space-y-3">
-          <div className="hidden items-center justify-between px-1 @min-[1120px]/meetings:flex">
+          <div className="hidden items-center justify-between px-1 @min-[880px]/meetings:flex">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
               Meetings
             </span>
@@ -199,7 +199,7 @@ export function MeetingSidebar({
           </div>
 
           <nav
-            className="flex w-max min-w-full shrink-0 gap-1.5 pb-2 @min-[1120px]/meetings:w-full @min-[1120px]/meetings:flex-col @min-[1120px]/meetings:gap-1 @min-[1120px]/meetings:pb-0"
+            className="flex w-max min-w-full shrink-0 gap-1.5 pb-2 @min-[880px]/meetings:w-full @min-[880px]/meetings:flex-col @min-[880px]/meetings:gap-1 @min-[880px]/meetings:pb-0"
             aria-label="Meeting dashboard"
           >
             {meetingDashboardNavItems.map((item) => {

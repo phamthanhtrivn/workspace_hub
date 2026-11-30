@@ -104,8 +104,13 @@ export const OtpInput = React.memo(function OtpInput({
   };
 
   return (
-    <div role="group" aria-label={label} aria-describedby={error || description ? `${id}-description` : undefined}>
-    <div className={cn("flex justify-between items-center gap-2", className)}>
+    <div
+      role="group"
+      aria-label={label}
+      aria-describedby={error || description ? `${id}-description` : undefined}
+      className="mx-auto w-full max-w-xs"
+    >
+    <div className={cn("flex items-center justify-between gap-1.5 sm:gap-2", className)}>
       {Array.from({ length }, (_, index) => (
         <Input
           key={index}
@@ -132,7 +137,7 @@ export const OtpInput = React.memo(function OtpInput({
           onPaste={handlePaste}
           onFocus={() => setActiveInput(index)}
           className={cn(
-            "min-w-0 w-12 h-14 text-center text-2xl font-semibold border-2 rounded-xl bg-transparent transition-all outline-none",
+            "h-12 min-w-0 max-w-12 flex-1 rounded-xl border-2 bg-transparent px-0 text-center text-xl font-semibold transition-all outline-none sm:h-14 sm:text-2xl",
             activeInput === index
               ? "border-primary"
               : "border-input dark:border-input",

@@ -54,7 +54,7 @@ export default function TaskInlineCreator({
   if (isOpen) {
     return (
       <div
-        className={`flex items-center gap-2.5 border-t border-input bg-card px-4 py-2 ${
+        className={`flex flex-wrap items-center gap-2.5 border-t border-input bg-card px-4 py-2 sm:flex-nowrap ${
           className ?? ""
         }`}
       >
@@ -72,26 +72,28 @@ export default function TaskInlineCreator({
               handleCancel();
             }
           }}
-          className="h-8 flex-1 border-input bg-transparent text-xs font-semibold text-foreground placeholder:text-muted-foreground"
+          className="h-8 min-w-[10rem] flex-1 border-input bg-transparent text-xs font-semibold text-foreground placeholder:text-muted-foreground"
         />
-        <Button loading={isSubmitting}
-          type="button"
-          size="sm"
-          onClick={() => void handleSubmit()}
-          disabled={!title.trim() || isSubmitting}
-          className="h-8 rounded-control bg-primary hover:bg-primary-hover px-3 text-xs font-semibold text-primary-foreground cursor-pointer"
-        >
-          {isSubmitting ? "Creating..." : "Create"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleCancel}
-          className="h-8 rounded-control border-border px-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer"
-        >
-          Cancel
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <Button loading={isSubmitting}
+            type="button"
+            size="sm"
+            onClick={() => void handleSubmit()}
+            disabled={!title.trim() || isSubmitting}
+            className="h-8 rounded-control bg-primary hover:bg-primary-hover px-3 text-xs font-semibold text-primary-foreground cursor-pointer"
+          >
+            {isSubmitting ? "Creating..." : "Create"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCancel}
+            className="h-8 rounded-control border-border px-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer"
+          >
+            Cancel
+          </Button>
+        </div>
       </div>
     );
   }

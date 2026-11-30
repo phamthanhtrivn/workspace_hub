@@ -490,13 +490,13 @@ const NotificationDropdown = React.memo(function NotificationDropdown() {
 
           <Separator />
 
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 sm:px-4">
             <CustomTabs
               value={tab}
               options={readTabOptions}
               onChange={handleTabChange}
               ariaLabel="Notification read status"
-              className="min-w-0 shrink-0"
+              className="min-w-0 max-w-full shrink-0 overflow-x-auto"
             />
             <div className="flex min-w-0 items-center justify-end py-2">
               {tab === "READ" && hasCategoryData ? (
@@ -531,7 +531,7 @@ const NotificationDropdown = React.memo(function NotificationDropdown() {
 
           <Separator />
 
-          <div ref={listRef} role="region" aria-label="Notification list" aria-busy={loading || isLoadingMore} tabIndex={0} className="min-h-0 max-h-[52vh] overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          <div ref={listRef} role="region" aria-label="Notification list" aria-busy={loading || isLoadingMore} tabIndex={0} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:max-h-[52vh]">
             <QueryFeedback label="notifications" error={listError} retrying={isFetching} onRetry={refresh} />
             {(!listError || visibleNotifications.length > 0) && <NotificationList
               notifications={visibleNotifications}

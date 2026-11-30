@@ -239,13 +239,15 @@ export default function SharedDocumentView({ id }: { id: string }) {
 
   if (error || !item) {
     return (
-      <div className="min-h-screen bg-background p-6">
+      <div className="min-h-screen bg-background flex flex-col">
         <SharedHeader isLoggedIn={isLoggedIn} />
-        <QueryFeedback
-          label="shared document"
-          error
-          onRetry={() => setRetryKey((value) => value + 1)}
-        />
+        <div className="mx-auto w-full max-w-4xl px-4 py-5 sm:p-6">
+          <QueryFeedback
+            label="shared document"
+            error
+            onRetry={() => setRetryKey((value) => value + 1)}
+          />
+        </div>
       </div>
     );
   }
@@ -255,7 +257,7 @@ export default function SharedDocumentView({ id }: { id: string }) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <SharedHeader isLoggedIn={isLoggedIn} />
-        <main className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 flex flex-col gap-6">
+        <main className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:p-6 md:p-8">
           <SharedDetails
             item={item}
             userRole={userRole}
@@ -280,7 +282,7 @@ export default function SharedDocumentView({ id }: { id: string }) {
       <SharedHeader isLoggedIn={isLoggedIn} />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-4xl w-full mx-auto p-6 md:p-8 flex flex-col gap-6">
+      <main className="mx-auto flex w-full max-w-4xl min-w-0 flex-1 flex-col gap-5 px-4 py-5 sm:gap-6 sm:p-6 md:p-8">
         {/* Document Details Card */}
         <SharedDetails
           item={item}

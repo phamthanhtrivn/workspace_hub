@@ -364,7 +364,7 @@ export function CalendarWorkspace() {
         <Button
           type="button"
           variant="ghost"
-          className="fixed inset-0 z-40 h-auto w-auto cursor-default rounded-none bg-overlay/30 p-0 @min-[960px]/calendar-workspace:hidden"
+          className="absolute inset-0 z-40 h-auto w-auto cursor-default rounded-none bg-overlay/30 p-0 @min-[960px]/calendar-workspace:hidden"
           onClick={() => setMobileSidebarOpen(false)}
           aria-label="Close"
         />
@@ -378,7 +378,7 @@ export function CalendarWorkspace() {
           aria-label="Calendar navigation"
           className={cn(
             "z-50 shrink-0 transition-[width,transform] duration-200 ease-out",
-            "fixed inset-y-0 left-0 w-[272px] @min-[960px]/calendar-workspace:static @min-[960px]/calendar-workspace:inset-auto",
+            "absolute inset-y-0 left-0 w-[272px] max-w-[calc(100%-3rem)] @min-[960px]/calendar-workspace:static @min-[960px]/calendar-workspace:inset-auto @min-[960px]/calendar-workspace:max-w-none",
             mobileSidebarOpen
               ? "translate-x-0"
               : "-translate-x-full @min-[960px]/calendar-workspace:translate-x-0",

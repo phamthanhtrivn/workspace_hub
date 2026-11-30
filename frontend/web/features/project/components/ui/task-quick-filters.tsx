@@ -54,7 +54,7 @@ export default function TaskQuickFilters({
   ];
 
   return (
-    <div className="grid w-full min-w-0 grid-cols-1 gap-2 @min-[480px]/project-detail:grid-cols-3 @min-[800px]/project-detail:w-auto @min-[800px]/project-detail:flex-none">
+    <div className="grid w-full min-w-0 grid-cols-2 gap-2 @min-[480px]/project-detail:grid-cols-3 @min-[800px]/project-detail:w-auto @min-[800px]/project-detail:flex-none">
       <ProjectSelect
         value={status}
         options={statusOptions}

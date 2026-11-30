@@ -31,7 +31,7 @@ export default function WorkAssistantMessage({
           You
         </p>
         <div className="max-w-[85%] rounded-2xl rounded-tr-xs border border-primary/20 bg-primary/10 px-3.5 py-2.5 text-sm leading-relaxed text-foreground shadow-2xs">
-          <div className="break-words [&_p+p]:mt-2">
+          <div className="break-words [overflow-wrap:anywhere] [&_p+p]:mt-2">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               skipHtml
@@ -76,7 +76,7 @@ export default function WorkAssistantMessage({
           </span>
         )}
       </div>
-      <div className="break-words text-sm leading-relaxed text-foreground/95 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_li+li]:mt-1.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2.5 [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:my-2 [&_table]:w-full [&_table]:text-xs [&_td]:border-t [&_td]:border-border/60 [&_td]:py-1.5 [&_td]:pr-2 [&_th]:pb-1.5 [&_th]:pr-2 [&_th]:text-left [&_th]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+      <div className="break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-foreground/95 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_li+li]:mt-1.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p+p]:mt-2.5 [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:my-2 [&_table]:block [&_table]:w-full [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:text-xs [&_td]:border-t [&_td]:border-border/60 [&_td]:py-1.5 [&_td]:pr-2 [&_th]:pb-1.5 [&_th]:pr-2 [&_th]:text-left [&_th]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
         <ReactMarkdown
           remarkPlugins={[
             remarkGfm,
