@@ -428,6 +428,9 @@
   .inset-x-1 {
     inset-inline: var(--spacing);
   }
+  .inset-x-4 {
+    inset-inline: calc(var(--spacing) * 4);
+  }
   .inset-y-0 {
     inset-block: 0px;
   }
@@ -1203,6 +1206,9 @@
   .h-\[1px\] {
     height: 1px;
   }
+  .h-\[2px\] {
+    height: 2px;
+  }
   .h-\[18px\] {
     height: 18px;
   }
@@ -1412,6 +1418,9 @@
   }
   .max-h-\[min\(64dvh\,32rem\)\] {
     max-height: min(64dvh, 32rem);
+  }
+  .max-h-\[min\(70vh\,24rem\)\] {
+    max-height: min(70vh, 24rem);
   }
   .max-h-\[min\(92dvh\,760px\)\] {
     max-height: min(92dvh, 760px);
@@ -1856,6 +1865,9 @@
   }
   .max-w-\[120px\] {
     max-width: 120px;
+  }
+  .max-w-\[140px\] {
+    max-width: 140px;
   }
   .max-w-\[180px\] {
     max-width: 180px;
@@ -2584,6 +2596,9 @@
   .gap-y-5 {
     row-gap: calc(var(--spacing) * 5);
   }
+  .gap-y-6 {
+    row-gap: calc(var(--spacing) * 6);
+  }
   .gap-y-\[var\(--calendar-task-gap\)\] {
     row-gap: var(--calendar-task-gap);
   }
@@ -2596,6 +2611,12 @@
   }
   :where(.divide-border > :not(:last-child)) {
     border-color: var(--border);
+  }
+  :where(.divide-border\/70 > :not(:last-child)) {
+    border-color: var(--border);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--border) 70%, transparent);
+    }
   }
   :where(.divide-input\/40 > :not(:last-child)) {
     border-color: var(--input);
@@ -3582,6 +3603,12 @@
       background-color: color-mix(in oklab, var(--primary) 14%, transparent);
     }
   }
+  .bg-primary\/15 {
+    background-color: var(--primary);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--primary) 15%, transparent);
+    }
+  }
   .bg-primary\/16 {
     background-color: var(--primary);
     @supports (color: color-mix(in lab, red, red)) {
@@ -4545,6 +4572,12 @@
       color: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
     }
   }
+  .text-muted-foreground\/80 {
+    color: var(--muted-foreground);
+    @supports (color: color-mix(in lab, red, red)) {
+      color: color-mix(in oklab, var(--muted-foreground) 80%, transparent);
+    }
+  }
   .text-on-color {
     color: var(--on-color);
   }
@@ -4923,6 +4956,12 @@
     --tw-ring-color: var(--primary);
     @supports (color: color-mix(in lab, red, red)) {
       --tw-ring-color: color-mix(in oklab, var(--primary) 20%, transparent);
+    }
+  }
+  .ring-primary\/40 {
+    --tw-ring-color: var(--primary);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-ring-color: color-mix(in oklab, var(--primary) 40%, transparent);
     }
   }
   .ring-ring {
@@ -5783,6 +5822,14 @@
         background-color: color-mix(in oklab, var(--muted) 50%, transparent);
       }
     }
+    .hover\:bg-muted\/60:hover {
+      background-color: var(--muted);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-muted\/60:hover {
+        background-color: color-mix(in oklab, var(--muted) 60%, transparent);
+      }
+    }
     .hover\:bg-muted\/65:hover {
       background-color: var(--muted);
     }
@@ -5797,6 +5844,14 @@
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-muted\/70:hover {
         background-color: color-mix(in oklab, var(--muted) 70%, transparent);
+      }
+    }
+    .hover\:bg-muted\/80:hover {
+      background-color: var(--muted);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-muted\/80:hover {
+        background-color: color-mix(in oklab, var(--muted) 80%, transparent);
       }
     }
     .hover\:bg-overlay:hover {
@@ -5859,12 +5914,28 @@
         background-color: color-mix(in oklab, var(--primary-soft) 30%, transparent);
       }
     }
+    .hover\:bg-primary\/10:hover {
+      background-color: var(--primary);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-primary\/10:hover {
+        background-color: color-mix(in oklab, var(--primary) 10%, transparent);
+      }
+    }
     .hover\:bg-primary\/15:hover {
       background-color: var(--primary);
     }
     @supports (color: color-mix(in lab, red, red)) {
       .hover\:bg-primary\/15:hover {
         background-color: color-mix(in oklab, var(--primary) 15%, transparent);
+      }
+    }
+    .hover\:bg-primary\/90:hover {
+      background-color: var(--primary);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-primary\/90:hover {
+        background-color: color-mix(in oklab, var(--primary) 90%, transparent);
       }
     }
     .hover\:bg-secondary\/80:hover {
@@ -6649,6 +6720,9 @@
     .sm\:absolute {
       position: absolute;
     }
+    .sm\:inset-x-auto {
+      inset-inline: auto;
+    }
     .sm\:right-3 {
       right: calc(var(--spacing) * 3);
     }
@@ -6663,6 +6737,9 @@
     }
     .sm\:bottom-5 {
       bottom: calc(var(--spacing) * 5);
+    }
+    .sm\:bottom-auto {
+      bottom: auto;
     }
     .sm\:left-4 {
       left: calc(var(--spacing) * 4);
@@ -6777,6 +6854,9 @@
     }
     .sm\:w-24 {
       width: calc(var(--spacing) * 24);
+    }
+    .sm\:w-28 {
+      width: calc(var(--spacing) * 28);
     }
     .sm\:w-32 {
       width: calc(var(--spacing) * 32);
@@ -7545,6 +7625,11 @@
       translate: var(--tw-translate-x) var(--tw-translate-y);
     }
   }
+  @container calendar-canvas (width >= 480px) {
+    .\@min-\[480px\]\/calendar-canvas\:grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   @container document-items (width >= 480px) {
     .\@min-\[480px\]\/document-items\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7623,6 +7708,23 @@
   @container performance (width >= 520px) {
     .\@min-\[520px\]\/performance\:grid-cols-4 {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @container calendar-canvas (width >= 560px) {
+    .\@min-\[560px\]\/calendar-canvas\:w-36 {
+      width: calc(var(--spacing) * 36);
+    }
+    .\@min-\[560px\]\/calendar-canvas\:flex-row {
+      flex-direction: row;
+    }
+    .\@min-\[560px\]\/calendar-canvas\:items-start {
+      align-items: flex-start;
+    }
+    .\@min-\[560px\]\/calendar-canvas\:gap-4 {
+      gap: calc(var(--spacing) * 4);
+    }
+    .\@min-\[560px\]\/calendar-canvas\:pt-1 {
+      padding-top: var(--spacing);
     }
   }
   @container meeting-content (width >= 600px) {
@@ -7835,6 +7937,11 @@
       line-height: var(--tw-leading, var(--text-4xl--line-height));
     }
   }
+  @container calendar-canvas (width >= 700px) {
+    .\@min-\[700px\]\/calendar-canvas\:inline {
+      display: inline;
+    }
+  }
   @container preview-module (width >= 700px) {
     .\@min-\[700px\]\/preview-module\:grid-cols-2 {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7955,6 +8062,11 @@
   @container preview-documents (width >= 750px) {
     .\@min-\[750px\]\/preview-documents\:max-w-sm {
       max-width: var(--container-sm);
+    }
+  }
+  @container calendar-canvas (width >= 760px) {
+    .\@min-\[760px\]\/calendar-canvas\:grid-cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   @container document-items (width >= 760px) {
@@ -8383,6 +8495,13 @@
     .\@min-\[1120px\]\/preview-module\:w-\[276px\] {
       width: 276px;
     }
+  }
+  @container calendar-canvas (width >= 1120px) {
+    .\@min-\[1120px\]\/calendar-canvas\:grid-cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @container preview-module (width >= 1120px) {
     .\@min-\[1120px\]\/preview-module\:flex-col {
       flex-direction: column;
     }
@@ -8548,9 +8667,6 @@
   .\[\&_\.EmojiPickerReact\]\:\!border-0 .EmojiPickerReact {
     border-style: var(--tw-border-style) !important;
     border-width: 0px !important;
-  }
-  .\[\&_\.fc-list-event-title\]\:\[overflow-wrap\:anywhere\] .fc-list-event-title {
-    overflow-wrap: anywhere;
   }
   .\[\&_\.fc-timeGridWeek-view\]\:min-w-\[36rem\] .fc-timeGridWeek-view {
     min-width: 36rem;
@@ -9815,12 +9931,6 @@
   border-bottom-color: transparent;
   border-top-color: transparent;
   margin-top: -5px;
-}
-.calendar-shell .fc-list {
-  border: 0;
-  border-radius: 0;
-  overflow: hidden;
-  background: var(--card);
 }
 .calendar-shell .fc-timegrid-slot {
   height: 2.75rem;

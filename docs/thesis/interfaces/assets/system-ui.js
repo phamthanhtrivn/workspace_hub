@@ -12231,12 +12231,11 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
 /* harmony import */ var _fullcalendar_daygrid__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! @fullcalendar/daygrid */ "./node_modules/@fullcalendar/daygrid/index.js");
 /* harmony import */ var _fullcalendar_interaction__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! @fullcalendar/interaction */ "./node_modules/@fullcalendar/interaction/index.js");
-/* harmony import */ var _fullcalendar_list__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @fullcalendar/list */ "./node_modules/@fullcalendar/list/index.js");
-/* harmony import */ var _fullcalendar_luxon3__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! @fullcalendar/luxon3 */ "./node_modules/@fullcalendar/luxon3/index.js");
-/* harmony import */ var _fullcalendar_react__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! @fullcalendar/react */ "./node_modules/@fullcalendar/react/dist/index.js");
+/* harmony import */ var _fullcalendar_luxon3__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! @fullcalendar/luxon3 */ "./node_modules/@fullcalendar/luxon3/index.js");
+/* harmony import */ var _fullcalendar_react__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! @fullcalendar/react */ "./node_modules/@fullcalendar/react/dist/index.js");
 /* harmony import */ var _fullcalendar_timegrid__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! @fullcalendar/timegrid */ "./node_modules/@fullcalendar/timegrid/index.js");
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle-check.mjs");
-/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle-check.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle.mjs");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
 /* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _components_ui_checkbox__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @/components/ui/checkbox */ "./components/ui/checkbox.tsx");
@@ -12258,16 +12257,14 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
-
 const FULL_CALENDAR_PLUGINS = [
     _fullcalendar_daygrid__WEBPACK_IMPORTED_MODULE_7__["default"],
     _fullcalendar_timegrid__WEBPACK_IMPORTED_MODULE_8__["default"],
     _fullcalendar_interaction__WEBPACK_IMPORTED_MODULE_9__["default"],
-    _fullcalendar_list__WEBPACK_IMPORTED_MODULE_10__["default"],
-    _fullcalendar_luxon3__WEBPACK_IMPORTED_MODULE_11__["default"],
+    _fullcalendar_luxon3__WEBPACK_IMPORTED_MODULE_10__["default"],
 ];
 const renderMoreLinkText = (count) => `+${count} nữa`;
-const CalendarGrid = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function CalendarGrid({ calendarRef, events, timeZone, loading, onDatesSet, onSelect, onDateClick, onEventClick, onEventMove, onTaskCompletionToggle, taskCompletionBusy, }) {
+const CalendarGrid = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function CalendarGrid({ calendarRef, hidden = false, events, timeZone, loading, onDatesSet, onSelect, onDateClick, onEventClick, onEventMove, onTaskCompletionToggle, taskCompletionBusy, }) {
     const containerRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
     const lastSelectionEventRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
     const handleSelect = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((selection) => {
@@ -12307,7 +12304,7 @@ const CalendarGrid = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function Calend
                                             onTaskCompletionToggle(taskEvent);
                                     }, className: `group/task-toggle relative mr-1 inline-grid h-4 w-4 place-items-center rounded-full align-text-bottom outline-none ring-border/90 focus-visible:ring-2 ${taskCompletionBusy
                                         ? "cursor-wait opacity-70"
-                                        : "cursor-pointer"}` })) : isTask && isCompletedTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"], { "aria-hidden": "true", className: "calendar-event-status mr-1 inline-block h-3.5 w-3.5 align-text-bottom" })) : isTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_13__["default"], { "aria-hidden": "true", className: "calendar-event-status mr-1 inline-block h-3.5 w-3.5 align-text-bottom" })) : null, arg.event.title] }), !arg.event.allDay && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: `mt-0.5 truncate text-xs font-medium leading-[1.2] tabular-nums ${isCompletedTask || isDeclined ? "line-through" : ""}`, children: arg.timeText }))] })] }));
+                                        : "cursor-pointer"}` })) : isTask && isCompletedTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"], { "aria-hidden": "true", className: "calendar-event-status mr-1 inline-block h-3.5 w-3.5 align-text-bottom" })) : isTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"], { "aria-hidden": "true", className: "calendar-event-status mr-1 inline-block h-3.5 w-3.5 align-text-bottom" })) : null, arg.event.title] }), !arg.event.allDay && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: `mt-0.5 truncate text-xs font-medium leading-[1.2] tabular-nums ${isCompletedTask || isDeclined ? "line-through" : ""}`, children: arg.timeText }))] })] }));
     }, [onTaskCompletionToggle, taskCompletionBusy]);
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
         if (!containerRef.current)
@@ -12318,9 +12315,111 @@ const CalendarGrid = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function Calend
         observer.observe(containerRef.current);
         return () => observer.disconnect();
     }, [calendarRef]);
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { ref: containerRef, className: "calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card [&_.fc-timeGridWeek-view]:min-w-[36rem] sm:[&_.fc-timeGridWeek-view]:min-w-0 [&_.fc-list-event-title]:[overflow-wrap:anywhere]", children: [loading && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_loading_state__WEBPACK_IMPORTED_MODULE_6__.LoadingState, { label: "Loading...", className: "absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_fullcalendar_react__WEBPACK_IMPORTED_MODULE_14__["default"], { ref: calendarRef, plugins: FULL_CALENDAR_PLUGINS, initialView: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_INITIAL_VIEW, headerToolbar: false, locale: "en", timeZone: timeZone, firstDay: 1, height: "100%", nowIndicator: true, selectable: true, selectMinDistance: 5, selectMirror: true, editable: true, eventResizableFromStart: true, dayMaxEvents: 3, moreLinkText: renderMoreLinkText, moreLinkClick: "popover", moreLinkDidMount: ({ el }) => el.setAttribute("role", "button"), slotEventOverlap: false, displayEventEnd: true, eventTimeFormat: { hour: "numeric", minute: "2-digit", hour12: false }, views: {
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { ref: containerRef, hidden: hidden, className: hidden
+            ? "hidden"
+            : "calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card [&_.fc-timeGridWeek-view]:min-w-[36rem] sm:[&_.fc-timeGridWeek-view]:min-w-0", children: [loading && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_loading_state__WEBPACK_IMPORTED_MODULE_6__.LoadingState, { label: "Loading...", className: "absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_fullcalendar_react__WEBPACK_IMPORTED_MODULE_13__["default"], { ref: calendarRef, plugins: FULL_CALENDAR_PLUGINS, initialView: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_INITIAL_VIEW, headerToolbar: false, locale: "en", timeZone: timeZone, firstDay: 1, height: "100%", nowIndicator: true, selectable: true, selectMinDistance: 5, selectMirror: true, editable: true, eventResizableFromStart: true, dayMaxEvents: 3, moreLinkText: renderMoreLinkText, moreLinkClick: "popover", moreLinkDidMount: ({ el }) => el.setAttribute("role", "button"), slotEventOverlap: false, displayEventEnd: true, eventTimeFormat: { hour: "numeric", minute: "2-digit", hour12: false }, views: {
                     timeGridWeek: { eventMaxStack: 2 },
                 }, expandRows: true, navLinks: true, navLinkDayClick: "timeGridDay", slotDuration: "00:30:00", snapDuration: "00:15:00", defaultTimedEventDuration: "01:00:00", scrollTime: "08:00:00", selectLongPressDelay: 250, slotMinTime: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_SLOT_MIN_TIME, slotMaxTime: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_SLOT_MAX_TIME, allDayMaintainDuration: true, events: events, datesSet: onDatesSet, select: handleSelect, dateClick: handleDateClick, eventClick: onEventClick, eventDrop: onEventMove, eventResize: onEventMove, eventContent: renderEventContent })] }));
+});
+
+
+/***/ }),
+
+/***/ "./features/calendar/components/workspace/calendar-schedule-view.tsx":
+/*!***************************************************************************!*\
+  !*** ./features/calendar/components/workspace/calendar-schedule-view.tsx ***!
+  \***************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CalendarScheduleView: () => (/* binding */ CalendarScheduleView)
+/* harmony export */ });
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/calendar-days.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/plus.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle-check.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/video.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/map-pin.mjs");
+/* harmony import */ var _components_ui_button__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @/components/ui/button */ "./components/ui/button.tsx");
+/* harmony import */ var _components_ui_checkbox__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @/components/ui/checkbox */ "./components/ui/checkbox.tsx");
+/* harmony import */ var _components_ui_loading_state__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @/components/ui/loading-state */ "./components/ui/loading-state.tsx");
+/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
+/* harmony import */ var _lib_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! @/lib/utils */ "./lib/utils.ts");
+/* harmony import */ var _utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../../utils/calendar-view-items.utils */ "./features/calendar/utils/calendar-view-items.utils.ts");
+/* harmony import */ var _utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../../utils/calendar-view-range.utils */ "./features/calendar/utils/calendar-view-range.utils.ts");
+"use client";
+
+
+
+
+
+
+
+
+
+
+function NowIndicatorLine() {
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { "data-schedule-now-line": true, "aria-label": "Current time", className: "relative my-1 flex items-center", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "-ml-1 h-2.5 w-2.5 shrink-0 rounded-full bg-destructive" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "h-[2px] flex-1 bg-destructive" })] }));
+}
+const CalendarScheduleView = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function CalendarScheduleView({ currentDate, events, timeZone, loading, taskCompletionBusy, onOpenDayView, onCreateEventOnDate, onSelectEntry, onTaskCompletionToggle, }) {
+    const containerRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+    const [nowMinute, setNowMinute] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(() => (0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_7__.getCurrentMinuteInZone)(timeZone));
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+        setNowMinute((0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_7__.getCurrentMinuteInZone)(timeZone));
+        const intervalId = window.setInterval(() => {
+            setNowMinute((0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_7__.getCurrentMinuteInZone)(timeZone));
+        }, 60_000);
+        return () => window.clearInterval(intervalId);
+    }, [timeZone]);
+    const plainCurrent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_8__.getPlainDateInZone)(currentDate, timeZone), [currentDate, timeZone]);
+    const { year, month } = plainCurrent;
+    const todayKey = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_5__.zonedDateKey)(new Date(), timeZone);
+    const monthStartKey = `${year}-${String(month).padStart(2, "0")}-01`;
+    const monthEndKey = `${year}-${String(month).padStart(2, "0")}-${String(plainCurrent.daysInMonth).padStart(2, "0")}`;
+    const groupedEvents = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_7__.groupCalendarEventsByDateKey)(events, timeZone, monthStartKey, monthEndKey), [events, timeZone, monthStartKey, monthEndKey]);
+    const dayGroups = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_7__.buildScheduleMonthGroups)(year, month, groupedEvents, todayKey, timeZone), [year, month, groupedEvents, todayKey, timeZone]);
+    const monthLabel = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => new Intl.DateTimeFormat("en", {
+        month: "long",
+        year: "numeric",
+    }).format(new Date(Date.UTC(year, month - 1, 15))), [year, month]);
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+        const todayRow = containerRef.current?.querySelector("[data-schedule-today='true']");
+        if (todayRow) {
+            todayRow.scrollIntoView({ block: "nearest" });
+        }
+    }, [year, month]);
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { ref: containerRef, "data-calendar-schedule-view": true, className: "relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-card", children: [loading && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_loading_state__WEBPACK_IMPORTED_MODULE_4__.LoadingState, { label: "Loading...", className: "sticky left-1/2 top-3 z-20 mx-auto w-fit rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" })), dayGroups.length === 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex h-full min-h-[18rem] flex-col items-center justify-center gap-3 px-6 py-12 text-center", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"], { className: "h-6 w-6" }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "space-y-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("p", { className: "text-sm font-semibold text-foreground", children: ["No events scheduled in ", monthLabel] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: "text-xs text-muted-foreground", children: "Create an event or task to see it in your schedule." })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "outline", size: "sm", onClick: () => onCreateEventOnDate(new Date(`${monthStartKey}T12:00:00`)), className: "mt-1 h-8 cursor-pointer gap-1.5 text-xs font-semibold", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"], { className: "h-3.5 w-3.5" }), "Create event"] })] })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "divide-y divide-border/70 px-3 py-2 sm:px-6", children: dayGroups.map((group) => {
+                    const nowInsertionIndex = group.isToday
+                        ? group.entries.findIndex((entry) => !entry.allDay && entry.startMinute > nowMinute)
+                        : -1;
+                    const showNowAtEnd = group.isToday &&
+                        group.entries.length > 0 &&
+                        nowInsertionIndex === -1;
+                    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { "data-schedule-date": group.dateKey, "data-schedule-today": group.isToday ? "true" : undefined, className: "flex flex-col gap-2 py-3 @min-[560px]/calendar-canvas:flex-row @min-[560px]/calendar-canvas:items-start @min-[560px]/calendar-canvas:gap-4", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex shrink-0 items-center gap-2.5 @min-[560px]/calendar-canvas:w-36 @min-[560px]/calendar-canvas:pt-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => onOpenDayView(new Date(`${group.dateKey}T12:00:00`)), title: "Open Day view", className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_6__.cn)("flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-base font-semibold tabular-nums transition", group.isToday
+                                            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                                            : "text-foreground hover:bg-muted"), children: group.dayNumber }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_6__.cn)("text-[11px] font-semibold uppercase tracking-wider", group.isToday ? "text-primary" : "text-muted-foreground"), children: group.monthWeekdayLabel })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "min-w-0 flex-1 space-y-0.5", children: group.entries.length === 0 && group.isToday ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "space-y-1.5 py-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(NowIndicatorLine, {}), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex items-center justify-between gap-2 rounded-control px-2 py-1.5 text-xs text-muted-foreground", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: "No events scheduled for today" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "sm", onClick: () => onCreateEventOnDate(new Date(`${group.dateKey}T12:00:00`)), className: "h-7 cursor-pointer gap-1 px-2 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"], { className: "h-3.5 w-3.5" }), "Create"] })] })] })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [group.entries.map((entry, idx) => {
+                                            const isStrike = entry.isCompleted || entry.isDeclined;
+                                            const toggleLabel = entry.isCompleted
+                                                ? "Mark task incomplete"
+                                                : "Mark task completed";
+                                            return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { children: [group.isToday && idx === nowInsertionIndex && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(NowIndicatorLine, {})), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { role: "button", tabIndex: 0, onClick: () => onSelectEntry(entry), onKeyDown: (e) => {
+                                                            if (e.key === "Enter" || e.key === " ") {
+                                                                e.preventDefault();
+                                                                onSelectEntry(entry);
+                                                            }
+                                                        }, className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_6__.cn)("group flex cursor-pointer items-center gap-3 rounded-control px-2.5 py-2 transition hover:bg-muted/60", entry.isDeclined && "opacity-70"), children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "flex w-4 shrink-0 items-center justify-center", children: entry.canToggleTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_checkbox__WEBPACK_IMPORTED_MODULE_3__.Checkbox, { checked: entry.isCompleted, "aria-label": toggleLabel, disabled: taskCompletionBusy, "data-task-completion-toggle": true, onPointerDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), onCheckedChange: () => {
+                                                                        if (entry.model) {
+                                                                            onTaskCompletionToggle(entry.model);
+                                                                        }
+                                                                    }, className: "h-4 w-4 rounded-full" })) : entry.isTask && entry.isCompleted ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"], { "aria-hidden": "true", className: "h-4 w-4", style: { color: entry.color } })) : entry.isTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"], { "aria-hidden": "true", className: "h-4 w-4", style: { color: entry.color } })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { "aria-hidden": "true", className: "h-2.5 w-2.5 rounded-full", style: { backgroundColor: entry.color } })) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "w-24 shrink-0 text-xs font-medium tabular-nums text-muted-foreground sm:w-28", children: entry.timeLabel }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_6__.cn)("min-w-0 truncate text-sm font-medium text-foreground", isStrike &&
+                                                                            "line-through text-muted-foreground"), children: entry.title }), entry.hasConference && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: "inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_13__["default"], { className: "h-3 w-3" }), "Meet"] })), entry.location && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: "inline-flex max-w-[180px] shrink-0 items-center gap-1 truncate text-xs text-muted-foreground", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_14__["default"], { className: "h-3 w-3 shrink-0" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "truncate", children: entry.location })] })), entry.calendarName && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "hidden shrink-0 text-[11px] text-muted-foreground/80 @min-[700px]/calendar-canvas:inline", children: entry.calendarName }))] })] })] }, entry.id));
+                                        }), showNowAtEnd && (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(NowIndicatorLine, {})] })) })] }, group.dateKey));
+                }) }))] }));
 });
 
 
@@ -12353,21 +12452,27 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _sidebar_calendar_sidebar__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../sidebar/calendar-sidebar */ "./features/calendar/components/sidebar/calendar-sidebar.tsx");
 /* harmony import */ var _toolbar_calendar_toolbar__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../toolbar/calendar-toolbar */ "./features/calendar/components/toolbar/calendar-toolbar.tsx");
 /* harmony import */ var _calendar_grid__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./calendar-grid */ "./features/calendar/components/workspace/calendar-grid.tsx");
-/* harmony import */ var _drawer_calendar_tasks_drawer__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ../drawer/calendar-tasks-drawer */ "./features/calendar/components/drawer/calendar-tasks-drawer.tsx");
-/* harmony import */ var _modal_calendar_modal__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ../modal/calendar-modal */ "./features/calendar/components/modal/calendar-modal.tsx");
-/* harmony import */ var _modal_event_detail_modal__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ../modal/event-detail-modal */ "./features/calendar/components/modal/event-detail-modal.tsx");
-/* harmony import */ var _modal_event_form_modal__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ../modal/event-form-modal */ "./features/calendar/components/modal/event-form-modal.tsx");
-/* harmony import */ var _hooks_use_calendar_workspace__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ../../hooks/use-calendar-workspace */ "./features/calendar/hooks/use-calendar-workspace.ts");
-/* harmony import */ var _hooks_use_calendar_projects__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ../../hooks/use-calendar-projects */ "./features/calendar/hooks/use-calendar-projects.ts");
-/* harmony import */ var _utils_project_task_event_utils__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ../../utils/project-task-event.utils */ "./features/calendar/utils/project-task-event.utils.ts");
-/* harmony import */ var _modal_project_task_detail_modal__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ../modal/project-task-detail-modal */ "./features/calendar/components/modal/project-task-detail-modal.tsx");
-/* harmony import */ var _tanstack_react_query__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! @tanstack/react-query */ "../../docs/thesis/interfaces/source/queries.jsx");
-/* harmony import */ var _hooks_use_calendar_keyboard_shortcuts__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ../../hooks/use-calendar-keyboard-shortcuts */ "./features/calendar/hooks/use-calendar-keyboard-shortcuts.ts");
-/* harmony import */ var _hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! ../../hooks/use-calendar-queries */ "./features/calendar/hooks/use-calendar-queries.ts");
-/* harmony import */ var _utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ../../utils/calendar-event.utils */ "./features/calendar/utils/calendar-event.utils.ts");
-/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
-/* harmony import */ var _types_calendar_types__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ../../types/calendar.types */ "./features/calendar/types/calendar.types.ts");
+/* harmony import */ var _calendar_schedule_view__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./calendar-schedule-view */ "./features/calendar/components/workspace/calendar-schedule-view.tsx");
+/* harmony import */ var _calendar_year_view__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./calendar-year-view */ "./features/calendar/components/workspace/calendar-year-view.tsx");
+/* harmony import */ var _drawer_calendar_tasks_drawer__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ../drawer/calendar-tasks-drawer */ "./features/calendar/components/drawer/calendar-tasks-drawer.tsx");
+/* harmony import */ var _modal_calendar_modal__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ../modal/calendar-modal */ "./features/calendar/components/modal/calendar-modal.tsx");
+/* harmony import */ var _modal_event_detail_modal__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ../modal/event-detail-modal */ "./features/calendar/components/modal/event-detail-modal.tsx");
+/* harmony import */ var _modal_event_form_modal__WEBPACK_IMPORTED_MODULE_20__ = __webpack_require__(/*! ../modal/event-form-modal */ "./features/calendar/components/modal/event-form-modal.tsx");
+/* harmony import */ var _hooks_use_calendar_workspace__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! ../../hooks/use-calendar-workspace */ "./features/calendar/hooks/use-calendar-workspace.ts");
+/* harmony import */ var _hooks_use_calendar_projects__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! ../../hooks/use-calendar-projects */ "./features/calendar/hooks/use-calendar-projects.ts");
+/* harmony import */ var _utils_project_task_event_utils__WEBPACK_IMPORTED_MODULE_23__ = __webpack_require__(/*! ../../utils/project-task-event.utils */ "./features/calendar/utils/project-task-event.utils.ts");
+/* harmony import */ var _modal_project_task_detail_modal__WEBPACK_IMPORTED_MODULE_24__ = __webpack_require__(/*! ../modal/project-task-detail-modal */ "./features/calendar/components/modal/project-task-detail-modal.tsx");
+/* harmony import */ var _tanstack_react_query__WEBPACK_IMPORTED_MODULE_25__ = __webpack_require__(/*! @tanstack/react-query */ "../../docs/thesis/interfaces/source/queries.jsx");
+/* harmony import */ var _hooks_use_calendar_keyboard_shortcuts__WEBPACK_IMPORTED_MODULE_26__ = __webpack_require__(/*! ../../hooks/use-calendar-keyboard-shortcuts */ "./features/calendar/hooks/use-calendar-keyboard-shortcuts.ts");
+/* harmony import */ var _hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_27__ = __webpack_require__(/*! ../../hooks/use-calendar-queries */ "./features/calendar/hooks/use-calendar-queries.ts");
+/* harmony import */ var _utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_28__ = __webpack_require__(/*! ../../utils/calendar-event.utils */ "./features/calendar/utils/calendar-event.utils.ts");
+/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_29__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
+/* harmony import */ var _types_calendar_constants__WEBPACK_IMPORTED_MODULE_30__ = __webpack_require__(/*! ../../types/calendar.constants */ "./features/calendar/types/calendar.constants.ts");
+/* harmony import */ var _types_calendar_types__WEBPACK_IMPORTED_MODULE_31__ = __webpack_require__(/*! ../../types/calendar.types */ "./features/calendar/types/calendar.types.ts");
 "use client";
+
+
+
 
 
 
@@ -12400,30 +12505,30 @@ __webpack_require__.r(__webpack_exports__);
 const RecurrenceScopeModal = (0,next_dynamic__WEBPACK_IMPORTED_MODULE_2__["default"])(() => Promise.resolve(/*! import() */).then(__webpack_require__.bind(__webpack_require__, /*! ../modal/recurrence-scope-modal */ "./features/calendar/components/modal/recurrence-scope-modal.tsx")).then((module) => module.RecurrenceScopeModal));
 function CalendarWorkspace() {
     const calendarRef = (0,react__WEBPACK_IMPORTED_MODULE_4__.useRef)(null);
-    const calendar = (0,_hooks_use_calendar_workspace__WEBPACK_IMPORTED_MODULE_19__.useCalendarWorkspace)(calendarRef);
-    const projectsQuery = (0,_hooks_use_calendar_projects__WEBPACK_IMPORTED_MODULE_20__.useCalendarProjects)();
+    const calendar = (0,_hooks_use_calendar_workspace__WEBPACK_IMPORTED_MODULE_21__.useCalendarWorkspace)(calendarRef);
+    const projectsQuery = (0,_hooks_use_calendar_projects__WEBPACK_IMPORTED_MODULE_22__.useCalendarProjects)();
     const [selectedProjectId, setSelectedProjectId] = (0,react__WEBPACK_IMPORTED_MODULE_4__.useState)(null);
     const [selectedProjectTask, setSelectedProjectTask] = (0,react__WEBPACK_IMPORTED_MODULE_4__.useState)(null);
     const projects = projectsQuery.data ?? [];
     const selectedProject = projects.find((project) => project.id === selectedProjectId);
     const projectTasksQuery = (0,_features_project_hooks_use_tasks__WEBPACK_IMPORTED_MODULE_11__.useProjectTasks)(selectedProject?.id ?? "");
-    const projectTaskEvents = (0,react__WEBPACK_IMPORTED_MODULE_4__.useMemo)(() => (0,_utils_project_task_event_utils__WEBPACK_IMPORTED_MODULE_21__.mapProjectTasksToCalendarEvents)(projectTasksQuery.data ?? [], selectedProject), [projectTasksQuery.data, selectedProject]);
-    const domainProjectTaskEvents = (0,react__WEBPACK_IMPORTED_MODULE_4__.useMemo)(() => (0,_utils_project_task_event_utils__WEBPACK_IMPORTED_MODULE_21__.mapProjectTasksToDomainCalendarEvents)(projectTasksQuery.data ?? [], selectedProject), [projectTasksQuery.data, selectedProject]);
+    const projectTaskEvents = (0,react__WEBPACK_IMPORTED_MODULE_4__.useMemo)(() => (0,_utils_project_task_event_utils__WEBPACK_IMPORTED_MODULE_23__.mapProjectTasksToCalendarEvents)(projectTasksQuery.data ?? [], selectedProject), [projectTasksQuery.data, selectedProject]);
+    const domainProjectTaskEvents = (0,react__WEBPACK_IMPORTED_MODULE_4__.useMemo)(() => (0,_utils_project_task_event_utils__WEBPACK_IMPORTED_MODULE_23__.mapProjectTasksToDomainCalendarEvents)(projectTasksQuery.data ?? [], selectedProject), [projectTasksQuery.data, selectedProject]);
     const displayEvents = (0,react__WEBPACK_IMPORTED_MODULE_4__.useMemo)(() => [...calendar.fullCalendarEvents, ...projectTaskEvents], [calendar.fullCalendarEvents, projectTaskEvents]);
-    const tasksQuery = (0,_hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_25__.useCalendarTasks)();
-    const createCalendar = (0,_hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_25__.useCreateCalendar)();
+    const tasksQuery = (0,_hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_27__.useCalendarTasks)();
+    const createCalendar = (0,_hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_27__.useCreateCalendar)();
     const workspaceRef = (0,react__WEBPACK_IMPORTED_MODULE_4__.useRef)(null);
     const wideWorkspace = (0,_components_ui_use_element_min_width__WEBPACK_IMPORTED_MODULE_7__.useElementMinWidth)(workspaceRef, 960);
     const [desktopSidebarOpen, setDesktopSidebarOpen] = (0,react__WEBPACK_IMPORTED_MODULE_4__.useState)(true);
     const [mobileSidebarOpen, setMobileSidebarOpen] = (0,react__WEBPACK_IMPORTED_MODULE_4__.useState)(false);
     const [tasksDrawerOpen, setTasksDrawerOpen] = (0,react__WEBPACK_IMPORTED_MODULE_4__.useState)(false);
     const [createCalendarOpen, setCreateCalendarOpen] = (0,react__WEBPACK_IMPORTED_MODULE_4__.useState)(false);
-    const queryClient = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_23__.useQueryClient)();
+    const queryClient = (0,_tanstack_react_query__WEBPACK_IMPORTED_MODULE_25__.useQueryClient)();
     const searchParams = (0,next_navigation__WEBPACK_IMPORTED_MODULE_3__.useSearchParams)();
     const eventParam = searchParams.get("event") || searchParams.get("eventId");
     const timeParam = searchParams.get("t");
     const lastOpenedKeyRef = (0,react__WEBPACK_IMPORTED_MODULE_4__.useRef)(null);
-    const directEventQuery = (0,_hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_25__.useCalendarEvent)(eventParam);
+    const directEventQuery = (0,_hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_27__.useCalendarEvent)(eventParam);
     const handleCreateCalendar = async (values) => {
         try {
             await createCalendar.mutateAsync({
@@ -12451,7 +12556,7 @@ function CalendarWorkspace() {
     }, [calendar]);
     (0,react__WEBPACK_IMPORTED_MODULE_4__.useEffect)(() => {
         if (eventParam) {
-            void queryClient.invalidateQueries({ queryKey: _hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_25__.calendarKeys.all });
+            void queryClient.invalidateQueries({ queryKey: _hooks_use_calendar_queries__WEBPACK_IMPORTED_MODULE_27__.calendarKeys.all });
         }
     }, [eventParam, timeParam, queryClient]);
     (0,react__WEBPACK_IMPORTED_MODULE_4__.useEffect)(() => {
@@ -12527,7 +12632,7 @@ function CalendarWorkspace() {
     const navigateTodayFromShortcut = (0,react__WEBPACK_IMPORTED_MODULE_4__.useCallback)(() => {
         handleCalendarNavigate("today");
     }, [handleCalendarNavigate]);
-    (0,_hooks_use_calendar_keyboard_shortcuts__WEBPACK_IMPORTED_MODULE_24__.useCalendarKeyboardShortcuts)({
+    (0,_hooks_use_calendar_keyboard_shortcuts__WEBPACK_IMPORTED_MODULE_26__.useCalendarKeyboardShortcuts)({
         onCreate: createFromShortcut,
         onToday: navigateTodayFromShortcut,
         onViewChange: handleViewChange,
@@ -12572,8 +12677,8 @@ function CalendarWorkspace() {
         // 1. Tasks from dedicated paginated task query (across all dates)
         if (Array.isArray(tasksData)) {
             for (const t of tasksData) {
-                if ((0,_utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_26__.isTaskCalendarEvent)(t) &&
-                    t.status !== _types_calendar_types__WEBPACK_IMPORTED_MODULE_28__.EventStatus.CANCELLED &&
+                if ((0,_utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_28__.isTaskCalendarEvent)(t) &&
+                    t.status !== _types_calendar_types__WEBPACK_IMPORTED_MODULE_31__.EventStatus.CANCELLED &&
                     !t.calendar?.projectId &&
                     !projectCalendarIds.has(t.calendarId)) {
                     taskMap.set(t.id, t);
@@ -12583,8 +12688,8 @@ function CalendarWorkspace() {
         // 2. Tasks from current workspace calendar events (guarantees tasks visible on grid are never missing)
         const workspaceEvents = Array.isArray(calendarEvents) ? calendarEvents : [];
         for (const e of workspaceEvents) {
-            if ((0,_utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_26__.isTaskCalendarEvent)(e) &&
-                e.status !== _types_calendar_types__WEBPACK_IMPORTED_MODULE_28__.EventStatus.CANCELLED &&
+            if ((0,_utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_28__.isTaskCalendarEvent)(e) &&
+                e.status !== _types_calendar_types__WEBPACK_IMPORTED_MODULE_31__.EventStatus.CANCELLED &&
                 !e.calendar?.projectId &&
                 !projectCalendarIds.has(e.calendarId)) {
                 taskMap.set(e.id, e);
@@ -12596,7 +12701,7 @@ function CalendarWorkspace() {
         const dates = new Set();
         for (const item of calendarEvents) {
             if (item.startAt) {
-                const key = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_27__.zonedDateKey)(new Date(item.startAt), calendar.displayTimeZone);
+                const key = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_29__.zonedDateKey)(new Date(item.startAt), calendar.displayTimeZone);
                 if (key)
                     dates.add(key);
             }
@@ -12617,6 +12722,20 @@ function CalendarWorkspace() {
         openDetail(item);
         setMobileSidebarOpen(false);
     }, [handleMiniCalendarDateSelect, openDetail]);
+    const handleSelectAgendaEntry = (0,react__WEBPACK_IMPORTED_MODULE_4__.useCallback)((entry) => {
+        if (entry.projectTask) {
+            setSelectedProjectTask(entry.projectTask);
+            return;
+        }
+        if (entry.model) {
+            openDetail(entry.model);
+        }
+    }, [openDetail]);
+    const handleCreateEventOnDate = (0,react__WEBPACK_IMPORTED_MODULE_4__.useCallback)((date) => {
+        calendar.handleDateClick(date, true);
+    }, [calendar]);
+    const isYearView = calendar.activeView === _types_calendar_constants__WEBPACK_IMPORTED_MODULE_30__.CALENDAR_CUSTOM_VIEWS.YEAR;
+    const isScheduleView = calendar.activeView === _types_calendar_constants__WEBPACK_IMPORTED_MODULE_30__.CALENDAR_CUSTOM_VIEWS.SCHEDULE;
     return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("section", { "data-calendar-workspace": true, ref: workspaceRef, className: "@container/calendar-workspace relative h-full min-h-0 min-w-0 w-full overflow-hidden bg-card", children: [mobileSidebarOpen && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_9__.Button, { type: "button", variant: "ghost", className: "absolute inset-0 z-40 h-auto w-auto cursor-default rounded-none bg-overlay/30 p-0 @min-[960px]/calendar-workspace:hidden", onClick: () => setMobileSidebarOpen(false), "aria-label": "Close" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex h-full min-h-0 w-full overflow-hidden", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_sheet__WEBPACK_IMPORTED_MODULE_6__.SheetPanel, { id: "calendar-navigation", open: wideWorkspace ? true : mobileSidebarOpen, modal: !wideWorkspace, onClose: () => setMobileSidebarOpen(false), "aria-label": "Calendar navigation", className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_10__.cn)("z-50 shrink-0 transition-[width,transform] duration-200 ease-out", "absolute inset-y-0 left-0 w-[272px] max-w-[calc(100%-3rem)] @min-[960px]/calendar-workspace:static @min-[960px]/calendar-workspace:inset-auto @min-[960px]/calendar-workspace:max-w-none", mobileSidebarOpen
                             ? "translate-x-0"
                             : "-translate-x-full @min-[960px]/calendar-workspace:translate-x-0", desktopSidebarOpen
@@ -12627,7 +12746,7 @@ function CalendarWorkspace() {
                                 }, onCreateCalendar: () => {
                                     setCreateCalendarOpen(true);
                                     setMobileSidebarOpen(false);
-                                } }) }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { "data-calendar-canvas": true, className: "@container/calendar-canvas relative flex min-h-0 min-w-0 flex-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex min-h-0 min-w-0 flex-1 flex-col bg-background", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_toolbar_calendar_toolbar__WEBPACK_IMPORTED_MODULE_13__.CalendarToolbar, { navigationOpen: wideWorkspace ? desktopSidebarOpen : mobileSidebarOpen, title: calendar.title, activeView: calendar.activeView, onViewChange: calendar.handleViewChange, onNavigate: calendar.handleCalendarNavigate, onToggleSidebar: handleToggleSidebar }), calendar.hasError && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_common_query_feedback__WEBPACK_IMPORTED_MODULE_5__.QueryFeedback, { label: "calendar events", error: true, retrying: calendar.retrying, onRetry: calendar.retry })), (!calendar.hasError || calendar.hasLoadedContent) && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_calendar_grid__WEBPACK_IMPORTED_MODULE_14__.CalendarGrid, { calendarRef: calendarRef, events: displayEvents, timeZone: calendar.displayTimeZone, loading: calendar.loading || projectTasksQuery.isLoading, onDatesSet: calendar.handleDatesSet, onSelect: calendar.handleSelect, onDateClick: calendar.handleDateClick, onEventClick: handleEventClick, onEventMove: calendar.handleEventMove, onTaskCompletionToggle: calendar.handleTaskCompletionQuickToggle, taskCompletionBusy: calendar.taskCompletionBusy }))] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_drawer_calendar_tasks_drawer__WEBPACK_IMPORTED_MODULE_15__.CalendarTasksDrawer, { open: tasksDrawerOpen, coveredByModal: Boolean(calendar.detailEvent ||
+                                } }) }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { "data-calendar-canvas": true, className: "@container/calendar-canvas relative flex min-h-0 min-w-0 flex-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex min-h-0 min-w-0 flex-1 flex-col bg-background", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_toolbar_calendar_toolbar__WEBPACK_IMPORTED_MODULE_13__.CalendarToolbar, { navigationOpen: wideWorkspace ? desktopSidebarOpen : mobileSidebarOpen, title: calendar.title, activeView: calendar.activeView, onViewChange: calendar.handleViewChange, onNavigate: calendar.handleCalendarNavigate, onToggleSidebar: handleToggleSidebar }), calendar.hasError && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_common_query_feedback__WEBPACK_IMPORTED_MODULE_5__.QueryFeedback, { label: "calendar events", error: true, retrying: calendar.retrying, onRetry: calendar.retry })), (!calendar.hasError || calendar.hasLoadedContent) && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [isYearView && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_calendar_year_view__WEBPACK_IMPORTED_MODULE_16__.CalendarYearView, { currentDate: calendar.currentDate, selectedDate: calendar.selectedDate, events: displayEvents, timeZone: calendar.displayTimeZone, loading: calendar.loading || projectTasksQuery.isLoading, taskCompletionBusy: calendar.taskCompletionBusy, onSelectDate: calendar.setSelectedDate, onOpenMonthView: (date) => calendar.navigateToViewOnDate("dayGridMonth", date), onOpenDayView: (date) => calendar.navigateToViewOnDate("timeGridDay", date), onCreateEventOnDate: handleCreateEventOnDate, onSelectEntry: handleSelectAgendaEntry, onTaskCompletionToggle: calendar.handleTaskCompletionQuickToggle })), isScheduleView && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_calendar_schedule_view__WEBPACK_IMPORTED_MODULE_15__.CalendarScheduleView, { currentDate: calendar.currentDate, events: displayEvents, timeZone: calendar.displayTimeZone, loading: calendar.loading || projectTasksQuery.isLoading, taskCompletionBusy: calendar.taskCompletionBusy, onOpenDayView: (date) => calendar.navigateToViewOnDate("timeGridDay", date), onCreateEventOnDate: handleCreateEventOnDate, onSelectEntry: handleSelectAgendaEntry, onTaskCompletionToggle: calendar.handleTaskCompletionQuickToggle })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_calendar_grid__WEBPACK_IMPORTED_MODULE_14__.CalendarGrid, { calendarRef: calendarRef, hidden: isYearView || isScheduleView, events: displayEvents, timeZone: calendar.displayTimeZone, loading: calendar.loading || projectTasksQuery.isLoading, onDatesSet: calendar.handleDatesSet, onSelect: calendar.handleSelect, onDateClick: calendar.handleDateClick, onEventClick: handleEventClick, onEventMove: calendar.handleEventMove, onTaskCompletionToggle: calendar.handleTaskCompletionQuickToggle, taskCompletionBusy: calendar.taskCompletionBusy })] }))] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_drawer_calendar_tasks_drawer__WEBPACK_IMPORTED_MODULE_17__.CalendarTasksDrawer, { open: tasksDrawerOpen, coveredByModal: Boolean(calendar.detailEvent ||
                                     calendar.draft ||
                                     calendar.editingEvent ||
                                     calendar.pendingEventMove ||
@@ -12643,8 +12762,241 @@ function CalendarWorkspace() {
                                     if (task.startAt) {
                                         handleMiniCalendarDateSelect(new Date(task.startAt));
                                     }
-                                } })] })] }), (calendar.draft || calendar.editingEvent) && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_event_form_modal__WEBPACK_IMPORTED_MODULE_18__.EventFormModal, { open: true, calendars: calendar.calendars, initialDraft: calendar.draft, event: calendar.editingEvent, tasksColor: calendar.tasksColor, onClose: calendar.closeForm, onSubmit: calendar.handleSubmitEvent, submitting: calendar.formSubmitting }, calendar.editingEvent?.id || calendar.draft?.startAt.toISOString())), calendar.detailEvent && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_event_detail_modal__WEBPACK_IMPORTED_MODULE_17__.EventDetailModal, { open: true, event: calendar.detailEvent, tasksColor: calendar.tasksColor, onClose: handleCloseDetail, onEdit: calendar.startEditingDetailEvent, onCancelEvent: calendar.handleCancelEvent, onRespond: calendar.handleRespond, onTaskCompletionChange: calendar.handleTaskCompletionChange, busy: calendar.detailBusy }, calendar.detailEvent.id)), selectedProject && selectedProjectTask && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_project_task_detail_modal__WEBPACK_IMPORTED_MODULE_22__.ProjectTaskDetailModal, { task: selectedProjectTask, project: selectedProject, onClose: () => setSelectedProjectTask(null) })), calendar.pendingEventMove && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(RecurrenceScopeModal, { open: true, onClose: calendar.cancelPendingEventMove, onSelect: calendar.confirmEventMove })), createCalendarOpen && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_calendar_modal__WEBPACK_IMPORTED_MODULE_16__.CalendarModal, { mode: "create", pending: createCalendar.isPending, onClose: () => setCreateCalendarOpen(false), onSave: handleCreateCalendar }))] }));
+                                } })] })] }), (calendar.draft || calendar.editingEvent) && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_event_form_modal__WEBPACK_IMPORTED_MODULE_20__.EventFormModal, { open: true, calendars: calendar.calendars, initialDraft: calendar.draft, event: calendar.editingEvent, tasksColor: calendar.tasksColor, onClose: calendar.closeForm, onSubmit: calendar.handleSubmitEvent, submitting: calendar.formSubmitting }, calendar.editingEvent?.id || calendar.draft?.startAt.toISOString())), calendar.detailEvent && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_event_detail_modal__WEBPACK_IMPORTED_MODULE_19__.EventDetailModal, { open: true, event: calendar.detailEvent, tasksColor: calendar.tasksColor, onClose: handleCloseDetail, onEdit: calendar.startEditingDetailEvent, onCancelEvent: calendar.handleCancelEvent, onRespond: calendar.handleRespond, onTaskCompletionChange: calendar.handleTaskCompletionChange, busy: calendar.detailBusy }, calendar.detailEvent.id)), selectedProject && selectedProjectTask && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_project_task_detail_modal__WEBPACK_IMPORTED_MODULE_24__.ProjectTaskDetailModal, { task: selectedProjectTask, project: selectedProject, onClose: () => setSelectedProjectTask(null) })), calendar.pendingEventMove && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(RecurrenceScopeModal, { open: true, onClose: calendar.cancelPendingEventMove, onSelect: calendar.confirmEventMove })), createCalendarOpen && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_modal_calendar_modal__WEBPACK_IMPORTED_MODULE_18__.CalendarModal, { mode: "create", pending: createCalendar.isPending, onClose: () => setCreateCalendarOpen(false), onSave: handleCreateCalendar }))] }));
 }
+
+
+/***/ }),
+
+/***/ "./features/calendar/components/workspace/calendar-year-day-popover.tsx":
+/*!******************************************************************************!*\
+  !*** ./features/calendar/components/workspace/calendar-year-day-popover.tsx ***!
+  \******************************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CalendarYearDayPopover: () => (/* binding */ CalendarYearDayPopover)
+/* harmony export */ });
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var temporal_polyfill__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! temporal-polyfill */ "./node_modules/temporal-polyfill/index.js");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/plus.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/x.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle-check.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/circle.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/video.mjs");
+/* harmony import */ var lucide_react__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! lucide-react */ "./node_modules/lucide-react/dist/esm/icons/map-pin.mjs");
+/* harmony import */ var _components_ui_button__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @/components/ui/button */ "./components/ui/button.tsx");
+/* harmony import */ var _components_ui_checkbox__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @/components/ui/checkbox */ "./components/ui/checkbox.tsx");
+/* harmony import */ var _lib_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @/lib/utils */ "./lib/utils.ts");
+"use client";
+
+
+
+
+
+
+
+function CalendarYearDayPopover({ anchor, entries, todayKey, timeZone, taskCompletionBusy, onClose, onOpenDayView, onCreateEvent, onSelectEntry, onTaskCompletionToggle, }) {
+    const popoverRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
+    (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
+        if (!anchor)
+            return;
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                onClose();
+            }
+        };
+        const handlePointerDown = (event) => {
+            const target = event.target;
+            if (!target)
+                return;
+            if (popoverRef.current?.contains(target))
+                return;
+            if (target instanceof Element &&
+                target.closest(`[data-year-date="${anchor.dateKey}"]`)) {
+                return;
+            }
+            onClose();
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        document.addEventListener("pointerdown", handlePointerDown);
+        return () => {
+            window.removeEventListener("keydown", handleKeyDown);
+            document.removeEventListener("pointerdown", handlePointerDown);
+        };
+    }, [anchor, onClose]);
+    const headerInfo = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+        if (!anchor)
+            return null;
+        const plain = temporal_polyfill__WEBPACK_IMPORTED_MODULE_5__.Temporal.PlainDate.from(anchor.dateKey);
+        const instantMs = plain
+            .toZonedDateTime({
+            timeZone,
+            plainTime: temporal_polyfill__WEBPACK_IMPORTED_MODULE_5__.Temporal.PlainTime.from("12:00"),
+        })
+            .toInstant().epochMilliseconds;
+        const weekday = new Intl.DateTimeFormat("en", {
+            weekday: "short",
+            timeZone,
+        })
+            .format(new Date(instantMs))
+            .toUpperCase();
+        const monthLabel = new Intl.DateTimeFormat("en", {
+            month: "long",
+            year: "numeric",
+            timeZone,
+        }).format(new Date(instantMs));
+        return {
+            dayNumber: plain.day,
+            weekday,
+            monthLabel,
+            isToday: anchor.dateKey === todayKey,
+        };
+    }, [anchor, timeZone, todayKey]);
+    const desktopPosition = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+        if (!anchor || typeof window === "undefined")
+            return undefined;
+        const popoverWidth = 316;
+        const popoverMaxHeight = 360;
+        const gap = 8;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const fitsRight = anchor.rect.right + gap + popoverWidth <= vw - 12;
+        const left = fitsRight
+            ? anchor.rect.right + gap
+            : Math.max(12, anchor.rect.left - popoverWidth - gap);
+        const top = Math.min(Math.max(12, anchor.rect.top - 12), Math.max(12, vh - popoverMaxHeight - 12));
+        return { left, top, width: popoverWidth };
+    }, [anchor]);
+    if (!anchor || !headerInfo)
+        return null;
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.Fragment, { children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { "aria-hidden": "true", className: "fixed inset-0 z-40 bg-overlay/30 sm:hidden", onClick: onClose }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { ref: popoverRef, role: "dialog", "aria-label": `Events for ${anchor.dateKey}`, style: typeof window !== "undefined" && window.innerWidth >= 640
+                    ? desktopPosition
+                    : undefined, className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_4__.cn)("fixed z-50 flex max-h-[min(70vh,24rem)] flex-col overflow-hidden rounded-panel border border-border bg-card shadow-panel", "inset-x-4 bottom-4 sm:inset-x-auto sm:bottom-auto"), children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex items-start justify-between gap-2 border-b border-border/70 px-4 py-3", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex items-center gap-2.5", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => onOpenDayView(anchor.dateKey), title: "Open Day view", className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_4__.cn)("flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-sm font-semibold transition", headerInfo.isToday
+                                            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                                            : "bg-muted text-foreground hover:bg-muted/80"), children: headerInfo.dayNumber }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "min-w-0", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground", children: headerInfo.weekday }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: "truncate text-xs font-medium text-foreground", children: headerInfo.monthLabel })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex items-center gap-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "icon-sm", "aria-label": "Create event on this day", title: "Create event", onClick: () => onCreateEvent(anchor.dateKey), className: "h-7 w-7 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], { className: "h-4 w-4" }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "icon-sm", "aria-label": "Close day popover", onClick: onClose, className: "h-7 w-7 cursor-pointer rounded-full text-muted-foreground hover:bg-muted hover:text-foreground", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], { className: "h-4 w-4" }) })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "min-h-0 flex-1 overflow-y-auto px-2 py-2", children: entries.length === 0 ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex flex-col items-center justify-center gap-2 py-6 text-center", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: "text-xs text-muted-foreground", children: "No events scheduled on this day." }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "outline", size: "sm", onClick: () => onCreateEvent(anchor.dateKey), className: "h-8 cursor-pointer gap-1.5 text-xs", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], { className: "h-3.5 w-3.5" }), "Create event"] })] })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("ul", { className: "space-y-1", children: entries.map((entry) => {
+                                const isStrike = entry.isCompleted || entry.isDeclined;
+                                const toggleLabel = entry.isCompleted
+                                    ? "Mark task incomplete"
+                                    : "Mark task completed";
+                                return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("li", { children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { role: "button", tabIndex: 0, onClick: () => onSelectEntry(entry), onKeyDown: (e) => {
+                                            if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault();
+                                                onSelectEntry(entry);
+                                            }
+                                        }, className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_4__.cn)("flex cursor-pointer items-start gap-2.5 rounded-control px-2.5 py-2 text-left transition hover:bg-muted/70", entry.isDeclined && "opacity-70"), children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "mt-0.5 flex shrink-0 items-center", children: entry.canToggleTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_checkbox__WEBPACK_IMPORTED_MODULE_3__.Checkbox, { checked: entry.isCompleted, "aria-label": toggleLabel, disabled: taskCompletionBusy, "data-task-completion-toggle": true, onPointerDown: (e) => e.stopPropagation(), onClick: (e) => e.stopPropagation(), onCheckedChange: () => {
+                                                        if (entry.model) {
+                                                            onTaskCompletionToggle(entry.model);
+                                                        }
+                                                    }, className: "h-4 w-4 rounded-full" })) : entry.isTask && entry.isCompleted ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_8__["default"], { "aria-hidden": "true", className: "h-3.5 w-3.5", style: { color: entry.color } })) : entry.isTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_9__["default"], { "aria-hidden": "true", className: "h-3.5 w-3.5", style: { color: entry.color } })) : ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { "aria-hidden": "true", className: "mt-1 h-2.5 w-2.5 rounded-full", style: { backgroundColor: entry.color } })) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "min-w-0 flex-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_4__.cn)("truncate text-xs font-semibold text-foreground", isStrike && "line-through text-muted-foreground"), children: entry.title }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "tabular-nums", children: entry.timeLabel }), entry.hasConference && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: "inline-flex items-center gap-0.5", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_10__["default"], { className: "h-3 w-3" }), "Meet"] })), entry.location && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("span", { className: "inline-flex max-w-[140px] items-center gap-0.5 truncate", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"], { className: "h-3 w-3 shrink-0" }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "truncate", children: entry.location })] }))] })] })] }) }, entry.id));
+                            }) })) })] })] }));
+}
+
+
+/***/ }),
+
+/***/ "./features/calendar/components/workspace/calendar-year-view.tsx":
+/*!***********************************************************************!*\
+  !*** ./features/calendar/components/workspace/calendar-year-view.tsx ***!
+  \***********************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CalendarYearView: () => (/* binding */ CalendarYearView)
+/* harmony export */ });
+/* harmony import */ var react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react/jsx-runtime */ "./node_modules/react/jsx-runtime.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_1__);
+/* harmony import */ var _components_ui_loading_state__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! @/components/ui/loading-state */ "./components/ui/loading-state.tsx");
+/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
+/* harmony import */ var _lib_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @/lib/utils */ "./lib/utils.ts");
+/* harmony import */ var _utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../../utils/calendar-view-items.utils */ "./features/calendar/utils/calendar-view-items.utils.ts");
+/* harmony import */ var _utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ../../utils/calendar-view-range.utils */ "./features/calendar/utils/calendar-view-range.utils.ts");
+/* harmony import */ var _calendar_year_day_popover__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./calendar-year-day-popover */ "./features/calendar/components/workspace/calendar-year-day-popover.tsx");
+"use client";
+
+
+
+
+
+
+
+
+const WEEKDAY_INITIALS = ["M", "T", "W", "T", "F", "S", "S"];
+const CalendarYearView = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function CalendarYearView({ currentDate, selectedDate, events, timeZone, loading, taskCompletionBusy, onSelectDate, onOpenMonthView, onOpenDayView, onCreateEventOnDate, onSelectEntry, onTaskCompletionToggle, }) {
+    const [popoverAnchor, setPopoverAnchor] = (0,react__WEBPACK_IMPORTED_MODULE_1__.useState)(null);
+    const plainCurrent = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_6__.getPlainDateInZone)(currentDate, timeZone), [currentDate, timeZone]);
+    const year = plainCurrent.year;
+    const todayKey = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_3__.zonedDateKey)(new Date(), timeZone);
+    const selectedKey = selectedDate ? (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_3__.zonedDateKey)(selectedDate, timeZone) : null;
+    const yearStartKey = `${year}-01-01`;
+    const yearEndKey = `${year}-12-31`;
+    const months = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_5__.buildYearMonthsGrid)(year), [year]);
+    const groupedEvents = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => (0,_utils_calendar_view_items_utils__WEBPACK_IMPORTED_MODULE_5__.groupCalendarEventsByDateKey)(events, timeZone, yearStartKey, yearEndKey), [events, timeZone, yearStartKey, yearEndKey]);
+    const activePopoverEntries = (0,react__WEBPACK_IMPORTED_MODULE_1__.useMemo)(() => {
+        if (!popoverAnchor)
+            return [];
+        return groupedEvents.get(popoverAnchor.dateKey) ?? [];
+    }, [groupedEvents, popoverAnchor]);
+    const handleClosePopover = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)(() => {
+        setPopoverAnchor(null);
+    }, []);
+    const handleDayClick = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((dateKey, element) => {
+        const targetDate = new Date(`${dateKey}T12:00:00`);
+        onSelectDate(targetDate);
+        const rect = element.getBoundingClientRect();
+        setPopoverAnchor((prev) => prev?.dateKey === dateKey
+            ? null
+            : {
+                dateKey,
+                rect: {
+                    top: rect.top,
+                    left: rect.left,
+                    right: rect.right,
+                    bottom: rect.bottom,
+                },
+            });
+    }, [onSelectDate]);
+    const handleOpenDay = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((dateKey) => {
+        setPopoverAnchor(null);
+        onOpenDayView(new Date(`${dateKey}T12:00:00`));
+    }, [onOpenDayView]);
+    const handleCreateOnDate = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((dateKey) => {
+        setPopoverAnchor(null);
+        onCreateEventOnDate(new Date(`${dateKey}T12:00:00`));
+    }, [onCreateEventOnDate]);
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { "data-calendar-year-view": true, className: "relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-card", children: [loading && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_loading_state__WEBPACK_IMPORTED_MODULE_2__.LoadingState, { label: "Loading...", className: "sticky left-1/2 top-3 z-20 mx-auto w-fit rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { className: "mx-auto grid max-w-[1440px] grid-cols-1 gap-x-6 gap-y-6 p-4 @min-[480px]/calendar-canvas:grid-cols-2 @min-[760px]/calendar-canvas:grid-cols-3 @min-[1120px]/calendar-canvas:grid-cols-4 sm:p-6", children: months.map((monthData) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("section", { "aria-label": `${monthData.label} ${monthData.year}`, className: "min-w-0", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", onClick: () => onOpenMonthView(new Date(`${year}-${String(monthData.month).padStart(2, "0")}-01T12:00:00`)), className: "mb-2 inline-flex cursor-pointer items-center rounded px-1.5 py-0.5 text-sm font-semibold text-foreground transition hover:bg-muted", children: monthData.label }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "grid grid-cols-7 text-center", children: [WEEKDAY_INITIALS.map((weekday, idx) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "py-1 text-[11px] font-medium text-muted-foreground", children: weekday }, `${monthData.month}-wd-${idx}`))), monthData.cells.map((cell) => {
+                                    const isToday = cell.inMonth && cell.dateKey === todayKey;
+                                    const isSelected = cell.inMonth &&
+                                        (popoverAnchor?.dateKey === cell.dateKey ||
+                                            selectedKey === cell.dateKey);
+                                    const dayEntries = cell.inMonth
+                                        ? groupedEvents.get(cell.dateKey) ?? []
+                                        : [];
+                                    const dotColors = [];
+                                    for (const entry of dayEntries) {
+                                        if (!dotColors.includes(entry.color)) {
+                                            dotColors.push(entry.color);
+                                        }
+                                        if (dotColors.length >= 3)
+                                            break;
+                                    }
+                                    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex flex-col items-center py-0.5", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("button", { type: "button", "data-year-date": cell.inMonth ? cell.dateKey : undefined, onClick: (e) => handleDayClick(cell.dateKey, e.currentTarget), onDoubleClick: () => handleOpenDay(cell.dateKey), "aria-label": `${cell.dateKey}${dayEntries.length > 0 ? `, ${dayEntries.length} items` : ""}`, className: (0,_lib_utils__WEBPACK_IMPORTED_MODULE_4__.cn)("flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-xs tabular-nums transition", !cell.inMonth &&
+                                                    "text-muted-foreground/40 hover:bg-muted/50", cell.inMonth &&
+                                                    !isToday &&
+                                                    !isSelected &&
+                                                    "text-foreground hover:bg-muted", isSelected &&
+                                                    !isToday &&
+                                                    "bg-primary/15 font-semibold text-primary ring-1 ring-primary/40", isToday &&
+                                                    "bg-primary font-semibold text-primary-foreground hover:bg-primary/90"), children: cell.day }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("div", { "aria-hidden": "true", className: "mt-0.5 flex h-1.5 items-center justify-center gap-0.5", children: dotColors.map((color, idx) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { className: "h-1 w-1 rounded-full", style: { backgroundColor: color } }, `${cell.dateKey}-dot-${idx}`))) })] }, `${monthData.month}-${cell.dateKey}`));
+                                })] })] }, monthData.month))) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_calendar_year_day_popover__WEBPACK_IMPORTED_MODULE_7__.CalendarYearDayPopover, { anchor: popoverAnchor, entries: activePopoverEntries, todayKey: todayKey, timeZone: timeZone, taskCompletionBusy: taskCompletionBusy, onClose: handleClosePopover, onOpenDayView: handleOpenDay, onCreateEvent: handleCreateOnDate, onSelectEntry: onSelectEntry, onTaskCompletionToggle: onTaskCompletionToggle })] }));
+});
 
 
 /***/ }),
@@ -13995,38 +14347,86 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../types/calendar.constants */ "./features/calendar/types/calendar.constants.ts");
 /* harmony import */ var _utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../utils/calendar-event.utils */ "./features/calendar/utils/calendar-event.utils.ts");
 /* harmony import */ var _utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../utils/calendar-date.utils */ "./features/calendar/utils/calendar-date.utils.ts");
-/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
+/* harmony import */ var _utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../utils/calendar-view-range.utils */ "./features/calendar/utils/calendar-view-range.utils.ts");
+/* harmony import */ var _features_user_setting_hooks_use_account_timezone__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! @/features/user-setting/hooks/use-account-timezone */ "./features/user-setting/hooks/use-account-timezone.ts");
 "use client";
 
 
 
 
 
-const calendarDay = (date = new Date()) => new Date(`${(0,_lib_timezone__WEBPACK_IMPORTED_MODULE_4__.zonedDateKey)(date)}T12:00:00`);
+
 function useCalendarView(calendarRef) {
+    const timeZone = (0,_features_user_setting_hooks_use_account_timezone__WEBPACK_IMPORTED_MODULE_5__.useAccountTimezone)();
     const [calendarApi, setCalendarApi] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(null);
     const [range, setRange] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(_utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_2__.createInitialCalendarRange);
     const [title, setTitle] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)("");
     const [activeView, setActiveView] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(_types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_INITIAL_VIEW);
-    const [currentDate, setCurrentDate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(calendarDay);
-    const [selectedDate, setSelectedDate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(calendarDay);
+    const [currentDate, setCurrentDate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone));
+    const [selectedDate, setSelectedDate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone));
+    const syncCustomViewState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view, anchorDate) => {
+        const next = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.getCustomViewRangeAndTitle)(view, anchorDate, timeZone);
+        setRange({ startAt: next.startAt, endAt: next.endAt });
+        setTitle(next.title);
+        setCurrentDate(anchorDate);
+    }, [timeZone]);
+    (0,react__WEBPACK_IMPORTED_MODULE_0__.useEffect)(() => {
+        if (!(0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView))
+            return;
+        syncCustomViewState(activeView, currentDate);
+    }, [activeView, currentDate, syncCustomViewState]);
     const handleDatesSet = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((arg) => {
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView))
+            return;
         setRange({
             startAt: arg.start.toISOString(),
             endAt: arg.end.toISOString(),
         });
         setTitle(arg.view.title);
         setActiveView(arg.view.type);
-        setCurrentDate(calendarDay(arg.view.calendar.getDate()));
+        setCurrentDate((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(arg.view.calendar.getDate(), timeZone));
         setCalendarApi(calendarRef.current?.getApi() ?? null);
-    }, [calendarRef]);
+    }, [activeView, calendarRef, timeZone]);
     const handleViewChange = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view) => {
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(view)) {
+            setActiveView(view);
+            syncCustomViewState(view, currentDate);
+            return;
+        }
+        setActiveView(view);
         const api = calendarApi ?? calendarRef.current?.getApi();
         if (!api)
             return;
+        api.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(currentDate));
         api.changeView(view);
-    }, [calendarApi, calendarRef]);
+        requestAnimationFrame(() => api.updateSize());
+    }, [calendarApi, calendarRef, currentDate, syncCustomViewState]);
+    const navigateToViewOnDate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view, date) => {
+        const anchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(date, timeZone);
+        setSelectedDate(anchor);
+        setCurrentDate(anchor);
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(view)) {
+            setActiveView(view);
+            syncCustomViewState(view, anchor);
+            return;
+        }
+        setActiveView(view);
+        const api = calendarApi ?? calendarRef.current?.getApi();
+        if (!api)
+            return;
+        api.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(anchor));
+        api.changeView(view);
+        requestAnimationFrame(() => api.updateSize());
+    }, [calendarApi, calendarRef, syncCustomViewState, timeZone]);
     const handleCalendarNavigate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((direction) => {
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView)) {
+            const nextAnchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.shiftAnchorDateForCustomView)(activeView, currentDate, direction, timeZone);
+            if (direction === "today") {
+                setSelectedDate(nextAnchor);
+            }
+            syncCustomViewState(activeView, nextAnchor);
+            return;
+        }
         const api = calendarApi ?? calendarRef.current?.getApi();
         if (!api)
             return;
@@ -14036,17 +14436,22 @@ function useCalendarView(calendarRef) {
             api.next();
         if (direction !== "today")
             return;
-        const today = calendarDay();
+        const today = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone);
         api.today();
         setSelectedDate(today);
         setCurrentDate(today);
-    }, [calendarApi, calendarRef]);
+    }, [activeView, calendarApi, calendarRef, currentDate, syncCustomViewState, timeZone]);
     const handleMiniCalendarDateSelect = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((date) => {
-        setSelectedDate(date);
+        const anchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(date, timeZone);
+        setSelectedDate(anchor);
+        setCurrentDate(anchor);
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView)) {
+            syncCustomViewState(activeView, anchor);
+            return;
+        }
         const api = calendarApi ?? calendarRef.current?.getApi();
-        api?.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(date));
-        setCurrentDate(date);
-    }, [calendarApi, calendarRef]);
+        api?.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(anchor));
+    }, [activeView, calendarApi, calendarRef, syncCustomViewState, timeZone]);
     return {
         activeView,
         currentDate,
@@ -14054,8 +14459,10 @@ function useCalendarView(calendarRef) {
         handleDatesSet,
         handleMiniCalendarDateSelect,
         handleViewChange,
+        navigateToViewOnDate,
         range,
         selectedDate,
+        setSelectedDate,
         title,
     };
 }
@@ -14362,6 +14769,7 @@ const calendarEventFormSchema = createCalendarEventFormSchema("edit");
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   CALENDAR_COLOR_CHOICES: () => (/* reexport safe */ _components_ui_custom_appearance_constants__WEBPACK_IMPORTED_MODULE_0__.WORKSPACE_COLOR_OPTIONS),
+/* harmony export */   CALENDAR_CUSTOM_VIEWS: () => (/* binding */ CALENDAR_CUSTOM_VIEWS),
 /* harmony export */   CALENDAR_DEFAULT_EVENT_COLOR: () => (/* binding */ CALENDAR_DEFAULT_EVENT_COLOR),
 /* harmony export */   CALENDAR_DEFAULT_EVENT_DURATION_MS: () => (/* binding */ CALENDAR_DEFAULT_EVENT_DURATION_MS),
 /* harmony export */   CALENDAR_DEFAULT_ICON: () => (/* binding */ CALENDAR_DEFAULT_ICON),
@@ -14408,12 +14816,16 @@ const CALENDAR_INITIAL_VIEW = "timeGridWeek";
 const CALENDAR_SLOT_MIN_TIME = "00:00:00";
 const CALENDAR_SLOT_MAX_TIME = "24:00:00";
 
+const CALENDAR_CUSTOM_VIEWS = {
+    YEAR: "year",
+    SCHEDULE: "schedule",
+};
 const CALENDAR_VIEW_OPTIONS = [
-    { value: "listYear", label: "Year" },
+    { value: CALENDAR_CUSTOM_VIEWS.YEAR, label: "Year" },
     { value: "dayGridMonth", label: "Month" },
     { value: "timeGridWeek", label: "Week" },
     { value: "timeGridDay", label: "Day" },
-    { value: "listWeek", label: "List" },
+    { value: CALENDAR_CUSTOM_VIEWS.SCHEDULE, label: "Schedule" },
 ];
 const CALENDAR_RECURRENCE_PRESET_VALUES = {
     NONE: "none",
@@ -15839,6 +16251,364 @@ function createEndTimeOptions(startAt, currentEndAt, locale) {
             label: `${formatTime((0,_calendar_date_utils__WEBPACK_IMPORTED_MODULE_0__.getTimeInputValue)(end), locale)} (${formatDuration(minutes, locale)})`,
         };
     }).filter(option => (0,_calendar_date_utils__WEBPACK_IMPORTED_MODULE_0__.hasMinimumEventDuration)(startAt, option.value));
+}
+
+
+/***/ }),
+
+/***/ "./features/calendar/utils/calendar-view-items.utils.ts":
+/*!**************************************************************!*\
+  !*** ./features/calendar/utils/calendar-view-items.utils.ts ***!
+  \**************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   Temporal: () => (/* reexport safe */ temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal),
+/* harmony export */   buildScheduleMonthGroups: () => (/* binding */ buildScheduleMonthGroups),
+/* harmony export */   buildYearMonths: () => (/* binding */ buildYearMonthsGrid),
+/* harmony export */   buildYearMonthsGrid: () => (/* binding */ buildYearMonthsGrid),
+/* harmony export */   getCurrentMinuteInZone: () => (/* binding */ getCurrentMinuteInZone),
+/* harmony export */   groupCalendarEventsByDateKey: () => (/* binding */ groupCalendarEventsByDateKey)
+/* harmony export */ });
+/* harmony import */ var temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! temporal-polyfill */ "./node_modules/temporal-polyfill/index.js");
+/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
+/* harmony import */ var _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../types/calendar.constants */ "./features/calendar/types/calendar.constants.ts");
+/* harmony import */ var _types_calendar_types__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../types/calendar.types */ "./features/calendar/types/calendar.types.ts");
+
+
+
+
+function formatTime24(instant, timeZone) {
+    const zdt = instant.toZonedDateTimeISO(timeZone);
+    return `${String(zdt.hour).padStart(2, "0")}:${String(zdt.minute).padStart(2, "0")}`;
+}
+function parsePlainDateSafe(value) {
+    if (typeof value !== "string" || !value)
+        return null;
+    const datePart = value.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(datePart))
+        return null;
+    try {
+        return temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from(datePart);
+    }
+    catch {
+        return null;
+    }
+}
+function resolveDateRangeForEvent(event, timeZone) {
+    if (!event.start)
+        return null;
+    if (event.allDay) {
+        const startPlain = parsePlainDateSafe(event.start) ??
+            temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from((0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.zonedDateKey)(event.start, timeZone));
+        const rawEndPlain = event.end
+            ? (parsePlainDateSafe(event.end) ??
+                temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from((0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.zonedDateKey)(event.end, timeZone)))
+            : startPlain.add({ days: 1 });
+        // FullCalendar allDay end is exclusive; subtract 1 day for inclusive last day.
+        const inclusiveEndPlain = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.compare(rawEndPlain, startPlain) > 0
+            ? rawEndPlain.subtract({ days: 1 })
+            : startPlain;
+        return {
+            startKey: startPlain.toString(),
+            endKey: inclusiveEndPlain.toString(),
+            startInstant: null,
+            endInstant: null,
+        };
+    }
+    const startDate = event.start instanceof Date ? event.start : new Date(String(event.start));
+    if (Number.isNaN(startDate.getTime()))
+        return null;
+    const endDate = event.end
+        ? event.end instanceof Date
+            ? event.end
+            : new Date(String(event.end))
+        : startDate;
+    const validEndDate = Number.isNaN(endDate.getTime()) ? startDate : endDate;
+    const startInstant = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.Instant.from(startDate.toISOString());
+    const endInstant = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.Instant.from(validEndDate.toISOString());
+    const startKey = startInstant
+        .toZonedDateTimeISO(timeZone)
+        .toPlainDate()
+        .toString();
+    // If a timed event ends exactly at 00:00:00 of the next day, treat previous day as its last day.
+    const adjustedEndInstant = endInstant.epochMilliseconds > startInstant.epochMilliseconds
+        ? temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.Instant.fromEpochMilliseconds(endInstant.epochMilliseconds - 1)
+        : startInstant;
+    const endKey = adjustedEndInstant
+        .toZonedDateTimeISO(timeZone)
+        .toPlainDate()
+        .toString();
+    return {
+        startKey,
+        endKey: endKey < startKey ? startKey : endKey,
+        startInstant,
+        endInstant,
+    };
+}
+function groupCalendarEventsByDateKey(events, timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)(), filterStartKey, filterEndKey) {
+    const grouped = new Map();
+    for (const event of events) {
+        const resolved = resolveDateRangeForEvent(event, timeZone);
+        if (!resolved)
+            continue;
+        const { startKey, endKey, startInstant, endInstant } = resolved;
+        const clampedStartKey = filterStartKey && filterStartKey > startKey ? filterStartKey : startKey;
+        const clampedEndKey = filterEndKey && filterEndKey < endKey ? filterEndKey : endKey;
+        if (clampedEndKey < clampedStartKey)
+            continue;
+        const extended = (event.extendedProps ?? {});
+        const model = extended.model;
+        const projectTask = extended.projectTask;
+        const isTask = extended.sourceType === _types_calendar_types__WEBPACK_IMPORTED_MODULE_2__.EventSourceType.TASK || Boolean(projectTask);
+        const isProjectTask = Boolean(projectTask);
+        const isCompleted = isTask && Boolean(extended.completedAt);
+        const isDeclined = Boolean(extended.isDeclined);
+        const canToggleTask = isTask && !isProjectTask && Boolean(model?.permissions?.canManage);
+        const color = String(event.backgroundColor ||
+            extended.eventColor ||
+            extended.calendarColor ||
+            _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_DEFAULT_EVENT_COLOR);
+        let cursor = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from(clampedStartKey);
+        const limit = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from(clampedEndKey);
+        while (temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.compare(cursor, limit) <= 0) {
+            const dateKey = cursor.toString();
+            let allDayForDay = Boolean(event.allDay);
+            let startMinute = 0;
+            let endMinute = 24 * 60;
+            let timeLabel = "All day";
+            if (!allDayForDay && startInstant && endInstant) {
+                const startsBeforeDay = dateKey > startKey;
+                const endsAfterDay = dateKey < endKey;
+                if (startsBeforeDay && endsAfterDay) {
+                    allDayForDay = true;
+                    timeLabel = "All day";
+                }
+                else {
+                    const startZdt = startInstant.toZonedDateTimeISO(timeZone);
+                    const endZdt = endInstant.toZonedDateTimeISO(timeZone);
+                    startMinute = startsBeforeDay
+                        ? 0
+                        : startZdt.hour * 60 + startZdt.minute;
+                    endMinute = endsAfterDay ? 24 * 60 : endZdt.hour * 60 + endZdt.minute;
+                    if (startsBeforeDay) {
+                        timeLabel = `Until ${formatTime24(endInstant, timeZone)}`;
+                    }
+                    else if (endsAfterDay) {
+                        timeLabel = `From ${formatTime24(startInstant, timeZone)}`;
+                    }
+                    else if (endInstant.epochMilliseconds <= startInstant.epochMilliseconds) {
+                        timeLabel = formatTime24(startInstant, timeZone);
+                    }
+                    else {
+                        timeLabel = `${formatTime24(startInstant, timeZone)} – ${formatTime24(endInstant, timeZone)}`;
+                    }
+                }
+            }
+            const entry = {
+                id: `${String(event.id ?? event.title ?? "item")}:${dateKey}`,
+                dateKey,
+                title: String(event.title || "(No title)"),
+                allDay: allDayForDay,
+                startMinute,
+                endMinute,
+                timeLabel,
+                color: isDeclined ? "var(--muted-foreground)" : color,
+                calendarName: model?.calendar?.name ?? undefined,
+                location: extended.location ?? model?.location ?? null,
+                hasConference: Boolean(model?.conference?.enabled),
+                isTask,
+                isProjectTask,
+                isCompleted,
+                isDeclined,
+                canToggleTask,
+                model,
+                projectTask,
+                rawEvent: event,
+            };
+            const bucket = grouped.get(dateKey);
+            if (bucket) {
+                bucket.push(entry);
+            }
+            else {
+                grouped.set(dateKey, [entry]);
+            }
+            cursor = cursor.add({ days: 1 });
+        }
+    }
+    for (const entries of grouped.values()) {
+        entries.sort((a, b) => {
+            if (a.allDay !== b.allDay)
+                return a.allDay ? -1 : 1;
+            if (a.startMinute !== b.startMinute)
+                return a.startMinute - b.startMinute;
+            if (a.endMinute !== b.endMinute)
+                return a.endMinute - b.endMinute;
+            return a.title.localeCompare(b.title);
+        });
+    }
+    return grouped;
+}
+function buildYearMonthsGrid(year) {
+    const monthFormatter = new Intl.DateTimeFormat("en", { month: "long" });
+    return Array.from({ length: 12 }, (_, index) => {
+        const month = index + 1;
+        const firstOfMonth = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from({ year, month, day: 1 });
+        // Monday-first grid: dayOfWeek is 1 (Mon) .. 7 (Sun).
+        const leadingDays = firstOfMonth.dayOfWeek - 1;
+        const gridStart = firstOfMonth.subtract({ days: leadingDays });
+        const totalNeeded = leadingDays + firstOfMonth.daysInMonth;
+        const cellCount = totalNeeded <= 35 ? 35 : 42;
+        const cells = Array.from({ length: cellCount }, (_, i) => {
+            const cellDate = gridStart.add({ days: i });
+            return {
+                dateKey: cellDate.toString(),
+                day: cellDate.day,
+                inMonth: cellDate.month === month,
+            };
+        });
+        return {
+            year,
+            month,
+            label: monthFormatter.format(new Date(Date.UTC(year, index, 15))),
+            cells,
+        };
+    });
+}
+function buildScheduleMonthGroups(year, month, groupedEvents, todayKey, timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)()) {
+    const monthPrefix = `${year}-${String(month).padStart(2, "0")}-`;
+    const monthWeekdayFormatter = new Intl.DateTimeFormat("en", {
+        month: "short",
+        weekday: "short",
+        timeZone,
+    });
+    const dateKeys = new Set();
+    for (const key of groupedEvents.keys()) {
+        if (key.startsWith(monthPrefix)) {
+            dateKeys.add(key);
+        }
+    }
+    if (todayKey.startsWith(monthPrefix)) {
+        dateKeys.add(todayKey);
+    }
+    const sortedKeys = Array.from(dateKeys).sort();
+    return sortedKeys.map((dateKey) => {
+        const plain = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainDate.from(dateKey);
+        const instantMs = plain
+            .toZonedDateTime({ timeZone, plainTime: temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.PlainTime.from("12:00") })
+            .toInstant().epochMilliseconds;
+        const parts = monthWeekdayFormatter.formatToParts(new Date(instantMs));
+        const monthShort = parts.find((p) => p.type === "month")?.value?.toUpperCase() ?? "";
+        const weekdayShort = parts.find((p) => p.type === "weekday")?.value?.toUpperCase() ?? "";
+        return {
+            dateKey,
+            dayNumber: String(plain.day),
+            monthWeekdayLabel: `${monthShort}, ${weekdayShort}`,
+            isToday: dateKey === todayKey,
+            entries: groupedEvents.get(dateKey) ?? [],
+        };
+    });
+}
+function getCurrentMinuteInZone(timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)()) {
+    const now = temporal_polyfill__WEBPACK_IMPORTED_MODULE_3__.Temporal.Now.zonedDateTimeISO(timeZone);
+    return now.hour * 60 + now.minute;
+}
+
+
+
+/***/ }),
+
+/***/ "./features/calendar/utils/calendar-view-range.utils.ts":
+/*!**************************************************************!*\
+  !*** ./features/calendar/utils/calendar-view-range.utils.ts ***!
+  \**************************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   getCustomViewRangeAndTitle: () => (/* binding */ getCustomViewRangeAndTitle),
+/* harmony export */   getPlainDateInZone: () => (/* binding */ getPlainDateInZone),
+/* harmony export */   isCustomCalendarView: () => (/* binding */ isCustomCalendarView),
+/* harmony export */   shiftAnchorDateForCustomView: () => (/* binding */ shiftAnchorDateForCustomView),
+/* harmony export */   toCalendarAnchorDate: () => (/* binding */ toCalendarAnchorDate)
+/* harmony export */ });
+/* harmony import */ var temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! temporal-polyfill */ "./node_modules/temporal-polyfill/index.js");
+/* harmony import */ var _lib_timezone__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @/lib/timezone */ "./lib/timezone.ts");
+/* harmony import */ var _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../types/calendar.constants */ "./features/calendar/types/calendar.constants.ts");
+
+
+
+function isCustomCalendarView(view) {
+    return (view === _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_CUSTOM_VIEWS.YEAR ||
+        view === _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_CUSTOM_VIEWS.SCHEDULE);
+}
+function toCalendarAnchorDate(date = new Date(), timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)()) {
+    const key = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.zonedDateKey)(date, timeZone);
+    return new Date(`${key}T12:00:00`);
+}
+function getPlainDateInZone(date, timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)()) {
+    return temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.PlainDate.from((0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.zonedDateKey)(date, timeZone));
+}
+function getCustomViewRangeAndTitle(view, anchorDate, timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)()) {
+    const plainDate = getPlainDateInZone(anchorDate, timeZone);
+    if (view === _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_CUSTOM_VIEWS.YEAR) {
+        const startDate = temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.PlainDate.from({
+            year: plainDate.year,
+            month: 1,
+            day: 1,
+        });
+        const nextYearStart = temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.PlainDate.from({
+            year: plainDate.year + 1,
+            month: 1,
+            day: 1,
+        });
+        const startInstant = startDate.toZonedDateTime(timeZone).toInstant();
+        // Subtract 1ms so leap years stay strictly within the 366-day API limit even across DST transitions.
+        const endInstant = temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.Instant.fromEpochMilliseconds(nextYearStart.toZonedDateTime(timeZone).toInstant().epochMilliseconds - 1);
+        return {
+            startAt: startInstant.toString({ smallestUnit: "millisecond" }),
+            endAt: endInstant.toString({ smallestUnit: "millisecond" }),
+            title: String(plainDate.year),
+        };
+    }
+    const monthStart = temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.PlainDate.from({
+        year: plainDate.year,
+        month: plainDate.month,
+        day: 1,
+    });
+    const nextMonthStart = monthStart.add({ months: 1 });
+    const startInstant = monthStart.toZonedDateTime(timeZone).toInstant();
+    const endInstant = temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.Instant.fromEpochMilliseconds(nextMonthStart.toZonedDateTime(timeZone).toInstant().epochMilliseconds - 1);
+    const title = new Intl.DateTimeFormat("en", {
+        month: "long",
+        year: "numeric",
+        timeZone,
+    }).format(new Date(startInstant.epochMilliseconds));
+    return {
+        startAt: startInstant.toString({ smallestUnit: "millisecond" }),
+        endAt: endInstant.toString({ smallestUnit: "millisecond" }),
+        title,
+    };
+}
+function shiftAnchorDateForCustomView(view, anchorDate, direction, timeZone = (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_0__.getDisplayTimezone)()) {
+    if (direction === "today") {
+        return toCalendarAnchorDate(new Date(), timeZone);
+    }
+    const plainDate = getPlainDateInZone(anchorDate, timeZone);
+    const step = direction === "next" ? 1 : -1;
+    if (view === _types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_CUSTOM_VIEWS.YEAR) {
+        const target = plainDate.add({ years: step });
+        return new Date(`${target.toString()}T12:00:00`);
+    }
+    const targetMonth = temporal_polyfill__WEBPACK_IMPORTED_MODULE_2__.Temporal.PlainDate.from({
+        year: plainDate.year,
+        month: plainDate.month,
+        day: 1,
+    }).add({ months: step });
+    return new Date(`${targetMonth.toString()}T12:00:00`);
 }
 
 
@@ -44044,7 +44814,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   SHORTCUT_PREFERENCE_KEY: () => (/* binding */ SHORTCUT_PREFERENCE_KEY),
 /* harmony export */   SHORTCUT_SEQUENCE_TIMEOUT_MS: () => (/* binding */ SHORTCUT_SEQUENCE_TIMEOUT_MS)
 /* harmony export */ });
-/* harmony import */ var _help_topics__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./help-topics */ "./features/help/constants/help-topics.ts");
+/* harmony import */ var _features_calendar_types_calendar_constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @/features/calendar/types/calendar.constants */ "./features/calendar/types/calendar.constants.ts");
+/* harmony import */ var _help_topics__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./help-topics */ "./features/help/constants/help-topics.ts");
+
 
 const HELP_OPEN_KEY = "?";
 const NAVIGATION_PREFIX_KEY = "g";
@@ -44054,8 +44826,8 @@ const CALENDAR_VIEW_SHORTCUTS = [
     { key: "d", view: "timeGridDay", action: "Day view" },
     { key: "w", view: "timeGridWeek", action: "Week view" },
     { key: "m", view: "dayGridMonth", action: "Month view" },
-    { key: "a", view: "listWeek", action: "Week agenda" },
-    { key: "y", view: "listYear", action: "Year list" },
+    { key: "a", view: _features_calendar_types_calendar_constants__WEBPACK_IMPORTED_MODULE_0__.CALENDAR_CUSTOM_VIEWS.SCHEDULE, action: "Schedule view" },
+    { key: "y", view: _features_calendar_types_calendar_constants__WEBPACK_IMPORTED_MODULE_0__.CALENDAR_CUSTOM_VIEWS.YEAR, action: "Year view" },
 ];
 const CALENDAR_SHORTCUT_VIEWS = Object.fromEntries(CALENDAR_VIEW_SHORTCUTS.map(({ key, view }) => [key, view]));
 const CALENDAR_CREATE_KEY = "c";
@@ -44070,7 +44842,7 @@ const HELP_SHORTCUTS = [
         note: "Outside text fields and overlays. Available even when app shortcuts are off.",
         alwaysEnabled: true,
     },
-    ..._help_topics__WEBPACK_IMPORTED_MODULE_0__.HELP_TOPICS.flatMap((topic) => "href" in topic
+    ..._help_topics__WEBPACK_IMPORTED_MODULE_1__.HELP_TOPICS.flatMap((topic) => "href" in topic
         ? [
             {
                 id: `go-${topic.id}`,
@@ -119048,360 +119820,6 @@ var index = (0,_fullcalendar_core_index_js__WEBPACK_IMPORTED_MODULE_1__.createPl
     optionRefiners: OPTION_REFINERS,
     listenerRefiners: LISTENER_REFINERS,
 });
-
-
-
-
-/***/ }),
-
-/***/ "./node_modules/@fullcalendar/list/index.js":
-/*!**************************************************!*\
-  !*** ./node_modules/@fullcalendar/list/index.js ***!
-  \**************************************************/
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   "default": () => (/* binding */ index)
-/* harmony export */ });
-/* harmony import */ var _fullcalendar_core_index_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @fullcalendar/core/index.js */ "./node_modules/@fullcalendar/core/index.js");
-/* harmony import */ var _internal_js__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./internal.js */ "./node_modules/@fullcalendar/list/internal.js");
-/* harmony import */ var _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @fullcalendar/core/internal.js */ "./node_modules/@fullcalendar/core/internal-common.js");
-
-
-
-
-
-const OPTION_REFINERS = {
-    listDayFormat: createFalsableFormatter,
-    listDaySideFormat: createFalsableFormatter,
-    noEventsClassNames: _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.n,
-    noEventsContent: _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.n,
-    noEventsDidMount: _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.n,
-    noEventsWillUnmount: _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.n,
-    // noEventsText is defined in base options
-};
-function createFalsableFormatter(input) {
-    return input === false ? null : (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.x)(input);
-}
-
-var index = (0,_fullcalendar_core_index_js__WEBPACK_IMPORTED_MODULE_1__.createPlugin)({
-    name: '@fullcalendar/list',
-    optionRefiners: OPTION_REFINERS,
-    views: {
-        list: {
-            component: _internal_js__WEBPACK_IMPORTED_MODULE_2__.ListView,
-            buttonTextKey: 'list',
-            listDayFormat: { month: 'long', day: 'numeric', year: 'numeric' }, // like "January 1, 2016"
-        },
-        listDay: {
-            type: 'list',
-            duration: { days: 1 },
-            listDayFormat: { weekday: 'long' }, // day-of-week is all we need. full date is probably in headerToolbar
-        },
-        listWeek: {
-            type: 'list',
-            duration: { weeks: 1 },
-            listDayFormat: { weekday: 'long' },
-            listDaySideFormat: { month: 'long', day: 'numeric', year: 'numeric' },
-        },
-        listMonth: {
-            type: 'list',
-            duration: { month: 1 },
-            listDaySideFormat: { weekday: 'long' }, // day-of-week is nice-to-have
-        },
-        listYear: {
-            type: 'list',
-            duration: { year: 1 },
-            listDaySideFormat: { weekday: 'long' }, // day-of-week is nice-to-have
-        },
-    },
-});
-
-
-
-
-/***/ }),
-
-/***/ "./node_modules/@fullcalendar/list/internal.js":
-/*!*****************************************************!*\
-  !*** ./node_modules/@fullcalendar/list/internal.js ***!
-  \*****************************************************/
-/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
-
-"use strict";
-__webpack_require__.r(__webpack_exports__);
-/* harmony export */ __webpack_require__.d(__webpack_exports__, {
-/* harmony export */   ListView: () => (/* binding */ ListView)
-/* harmony export */ });
-/* harmony import */ var _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! @fullcalendar/core/internal.js */ "./node_modules/@fullcalendar/core/internal-common.js");
-/* harmony import */ var _fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! @fullcalendar/core/preact.js */ "./node_modules/preact/dist/preact.module.js");
-
-
-
-class ListViewHeaderRow extends _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.B {
-    constructor() {
-        super(...arguments);
-        this.state = {
-            textId: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a3)(),
-        };
-    }
-    render() {
-        let { theme, dateEnv, options, viewApi } = this.context;
-        let { cellId, dayDate, todayRange } = this.props;
-        let { textId } = this.state;
-        let dayMeta = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.aY)(dayDate, todayRange);
-        // will ever be falsy?
-        let text = options.listDayFormat ? dateEnv.format(dayDate, options.listDayFormat) : '';
-        // will ever be falsy? also, BAD NAME "alt"
-        let sideText = options.listDaySideFormat ? dateEnv.format(dayDate, options.listDaySideFormat) : '';
-        let renderProps = Object.assign({ date: dateEnv.toDate(dayDate), view: viewApi, textId,
-            text,
-            sideText, navLinkAttrs: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a_)(this.context, dayDate), sideNavLinkAttrs: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a_)(this.context, dayDate, 'day', false) }, dayMeta);
-        // TODO: make a reusable HOC for dayHeader (used in daygrid/timegrid too)
-        return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.C, { elTag: "tr", elClasses: [
-                'fc-list-day',
-                ...(0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.aX)(dayMeta, theme),
-            ], elAttrs: {
-                'data-date': (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bt)(dayDate),
-            }, renderProps: renderProps, generatorName: "dayHeaderContent", customGenerator: options.dayHeaderContent, defaultGenerator: renderInnerContent, classNameGenerator: options.dayHeaderClassNames, didMount: options.dayHeaderDidMount, willUnmount: options.dayHeaderWillUnmount }, (InnerContent) => ( // TODO: force-hide top border based on :first-child
-        (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("th", { scope: "colgroup", colSpan: 3, id: cellId, "aria-labelledby": textId },
-            (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(InnerContent, { elTag: "div", elClasses: [
-                    'fc-list-day-cushion',
-                    theme.getClass('tableCellShaded'),
-                ] })))));
-    }
-}
-function renderInnerContent(props) {
-    return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.Fragment, null,
-        props.text && ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("a", Object.assign({ id: props.textId, className: "fc-list-day-text" }, props.navLinkAttrs), props.text)),
-        props.sideText && ( /* not keyboard tabbable */(0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("a", Object.assign({ "aria-hidden": true, className: "fc-list-day-side-text" }, props.sideNavLinkAttrs), props.sideText))));
-}
-
-const DEFAULT_TIME_FORMAT = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.x)({
-    hour: 'numeric',
-    minute: '2-digit',
-    meridiem: 'short',
-});
-class ListViewEventRow extends _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.B {
-    render() {
-        let { props, context } = this;
-        let { options } = context;
-        let { seg, timeHeaderId, eventHeaderId, dateHeaderId } = props;
-        let timeFormat = options.eventTimeFormat || DEFAULT_TIME_FORMAT;
-        return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.ck, Object.assign({}, props, { elTag: "tr", elClasses: [
-                'fc-list-event',
-                seg.eventRange.def.url && 'fc-event-forced-url',
-            ], defaultGenerator: () => renderEventInnerContent(seg, context) /* weird */, seg: seg, timeText: "", disableDragging: true, disableResizing: true }), (InnerContent, eventContentArg) => ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.Fragment, null,
-            buildTimeContent(seg, timeFormat, context, timeHeaderId, dateHeaderId),
-            (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("td", { "aria-hidden": true, className: "fc-list-event-graphic" },
-                (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("span", { className: "fc-list-event-dot", style: {
-                        borderColor: eventContentArg.borderColor || eventContentArg.backgroundColor,
-                    } })),
-            (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(InnerContent, { elTag: "td", elClasses: ['fc-list-event-title'], elAttrs: { headers: `${eventHeaderId} ${dateHeaderId}` } })))));
-    }
-}
-function renderEventInnerContent(seg, context) {
-    let interactiveAttrs = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bS)(seg, context);
-    return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("a", Object.assign({}, interactiveAttrs), seg.eventRange.def.title));
-}
-function buildTimeContent(seg, timeFormat, context, timeHeaderId, dateHeaderId) {
-    let { options } = context;
-    if (options.displayEventTime !== false) {
-        let eventDef = seg.eventRange.def;
-        let eventInstance = seg.eventRange.instance;
-        let doAllDay = false;
-        let timeText;
-        if (eventDef.allDay) {
-            doAllDay = true;
-        }
-        else if ((0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.ax)(seg.eventRange.range)) { // TODO: use (!isStart || !isEnd) instead?
-            if (seg.isStart) {
-                timeText = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bO)(seg, timeFormat, context, null, null, eventInstance.range.start, seg.end);
-            }
-            else if (seg.isEnd) {
-                timeText = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bO)(seg, timeFormat, context, null, null, seg.start, eventInstance.range.end);
-            }
-            else {
-                doAllDay = true;
-            }
-        }
-        else {
-            timeText = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bO)(seg, timeFormat, context);
-        }
-        if (doAllDay) {
-            let renderProps = {
-                text: context.options.allDayText,
-                view: context.viewApi,
-            };
-            return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.C, { elTag: "td", elClasses: ['fc-list-event-time'], elAttrs: {
-                    headers: `${timeHeaderId} ${dateHeaderId}`,
-                }, renderProps: renderProps, generatorName: "allDayContent", customGenerator: options.allDayContent, defaultGenerator: renderAllDayInner, classNameGenerator: options.allDayClassNames, didMount: options.allDayDidMount, willUnmount: options.allDayWillUnmount }));
-        }
-        return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("td", { className: "fc-list-event-time" }, timeText));
-    }
-    return null;
-}
-function renderAllDayInner(renderProps) {
-    return renderProps.text;
-}
-
-/*
-Responsible for the scroller, and forwarding event-related actions into the "grid".
-*/
-class ListView extends _fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bc {
-    constructor() {
-        super(...arguments);
-        this.computeDateVars = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.z)(computeDateVars);
-        this.eventStoreToSegs = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.z)(this._eventStoreToSegs);
-        this.state = {
-            timeHeaderId: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a3)(),
-            eventHeaderId: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a3)(),
-            dateHeaderIdRoot: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a3)(),
-        };
-        this.setRootEl = (rootEl) => {
-            if (rootEl) {
-                this.context.registerInteractiveComponent(this, {
-                    el: rootEl,
-                });
-            }
-            else {
-                this.context.unregisterInteractiveComponent(this);
-            }
-        };
-    }
-    render() {
-        let { props, context } = this;
-        let { dayDates, dayRanges } = this.computeDateVars(props.dateProfile);
-        let eventSegs = this.eventStoreToSegs(props.eventStore, props.eventUiBases, dayRanges);
-        return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.cq, { elRef: this.setRootEl, elClasses: [
-                'fc-list',
-                context.theme.getClass('table'),
-                context.options.stickyHeaderDates !== false ?
-                    'fc-list-sticky' :
-                    '',
-            ], viewSpec: context.viewSpec },
-            (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.cb, { liquid: !props.isHeightAuto, overflowX: props.isHeightAuto ? 'visible' : 'hidden', overflowY: props.isHeightAuto ? 'visible' : 'auto' }, eventSegs.length > 0 ?
-                this.renderSegList(eventSegs, dayDates) :
-                this.renderEmptyMessage())));
-    }
-    renderEmptyMessage() {
-        let { options, viewApi } = this.context;
-        let renderProps = {
-            text: options.noEventsText,
-            view: viewApi,
-        };
-        return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.C, { elTag: "div", elClasses: ['fc-list-empty'], renderProps: renderProps, generatorName: "noEventsContent", customGenerator: options.noEventsContent, defaultGenerator: renderNoEventsInner, classNameGenerator: options.noEventsClassNames, didMount: options.noEventsDidMount, willUnmount: options.noEventsWillUnmount }, (InnerContent) => ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(InnerContent, { elTag: "div", elClasses: ['fc-list-empty-cushion'] }))));
-    }
-    renderSegList(allSegs, dayDates) {
-        let { theme, options } = this.context;
-        let { timeHeaderId, eventHeaderId, dateHeaderIdRoot } = this.state;
-        let segsByDay = groupSegsByDay(allSegs); // sparse array
-        return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.a6, { unit: "day" }, (nowDate, todayRange) => {
-            let innerNodes = [];
-            for (let dayIndex = 0; dayIndex < segsByDay.length; dayIndex += 1) {
-                let daySegs = segsByDay[dayIndex];
-                if (daySegs) { // sparse array, so might be undefined
-                    let dayStr = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bt)(dayDates[dayIndex]);
-                    let dateHeaderId = dateHeaderIdRoot + '-' + dayStr;
-                    // append a day header
-                    innerNodes.push((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(ListViewHeaderRow, { key: dayStr, cellId: dateHeaderId, dayDate: dayDates[dayIndex], todayRange: todayRange }));
-                    daySegs = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bP)(daySegs, options.eventOrder);
-                    for (let seg of daySegs) {
-                        innerNodes.push((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)(ListViewEventRow, Object.assign({ key: dayStr + ':' + seg.eventRange.instance.instanceId /* are multiple segs for an instanceId */, seg: seg, isDragging: false, isResizing: false, isDateSelecting: false, isSelected: false, timeHeaderId: timeHeaderId, eventHeaderId: eventHeaderId, dateHeaderId: dateHeaderId }, (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.bQ)(seg, todayRange, nowDate))));
-                    }
-                }
-            }
-            return ((0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("table", { className: 'fc-list-table ' + theme.getClass('table') },
-                (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("thead", null,
-                    (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("tr", null,
-                        (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("th", { scope: "col", id: timeHeaderId }, options.timeHint),
-                        (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("th", { scope: "col", "aria-hidden": true }),
-                        (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("th", { scope: "col", id: eventHeaderId }, options.eventHint))),
-                (0,_fullcalendar_core_preact_js__WEBPACK_IMPORTED_MODULE_1__.createElement)("tbody", null, innerNodes)));
-        }));
-    }
-    _eventStoreToSegs(eventStore, eventUiBases, dayRanges) {
-        return this.eventRangesToSegs((0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.ad)(eventStore, eventUiBases, this.props.dateProfile.activeRange, this.context.options.nextDayThreshold).fg, dayRanges);
-    }
-    eventRangesToSegs(eventRanges, dayRanges) {
-        let segs = [];
-        for (let eventRange of eventRanges) {
-            segs.push(...this.eventRangeToSegs(eventRange, dayRanges));
-        }
-        return segs;
-    }
-    eventRangeToSegs(eventRange, dayRanges) {
-        let { dateEnv } = this.context;
-        let { nextDayThreshold } = this.context.options;
-        let range = eventRange.range;
-        let allDay = eventRange.def.allDay;
-        let dayIndex;
-        let segRange;
-        let seg;
-        let segs = [];
-        for (dayIndex = 0; dayIndex < dayRanges.length; dayIndex += 1) {
-            segRange = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.o)(range, dayRanges[dayIndex]);
-            if (segRange) {
-                seg = {
-                    component: this,
-                    eventRange,
-                    start: segRange.start,
-                    end: segRange.end,
-                    isStart: eventRange.isStart && segRange.start.valueOf() === range.start.valueOf(),
-                    isEnd: eventRange.isEnd && segRange.end.valueOf() === range.end.valueOf(),
-                    dayIndex,
-                };
-                segs.push(seg);
-                // detect when range won't go fully into the next day,
-                // and mutate the latest seg to the be the end.
-                if (!seg.isEnd && !allDay &&
-                    dayIndex + 1 < dayRanges.length &&
-                    range.end <
-                        dateEnv.add(dayRanges[dayIndex + 1].start, nextDayThreshold)) {
-                    seg.end = range.end;
-                    seg.isEnd = true;
-                    break;
-                }
-            }
-        }
-        return segs;
-    }
-}
-function renderNoEventsInner(renderProps) {
-    return renderProps.text;
-}
-function computeDateVars(dateProfile) {
-    let dayStart = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.q)(dateProfile.renderRange.start);
-    let viewEnd = dateProfile.renderRange.end;
-    let dayDates = [];
-    let dayRanges = [];
-    while (dayStart < viewEnd) {
-        dayDates.push(dayStart);
-        dayRanges.push({
-            start: dayStart,
-            end: (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.t)(dayStart, 1),
-        });
-        dayStart = (0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.t)(dayStart, 1);
-    }
-    return { dayDates, dayRanges };
-}
-// Returns a sparse array of arrays, segs grouped by their dayIndex
-function groupSegsByDay(segs) {
-    let segsByDay = []; // sparse array
-    let i;
-    let seg;
-    for (i = 0; i < segs.length; i += 1) {
-        seg = segs[i];
-        (segsByDay[seg.dayIndex] || (segsByDay[seg.dayIndex] = []))
-            .push(seg);
-    }
-    return segsByDay;
-}
-
-var css_248z = ":root{--fc-list-event-dot-width:10px;--fc-list-event-hover-bg-color:#f5f5f5}.fc-theme-standard .fc-list{border:1px solid var(--fc-border-color)}.fc .fc-list-empty{align-items:center;background-color:var(--fc-neutral-bg-color);display:flex;height:100%;justify-content:center}.fc .fc-list-empty-cushion{margin:5em 0}.fc .fc-list-table{border-style:hidden;width:100%}.fc .fc-list-table tr>*{border-left:0;border-right:0}.fc .fc-list-sticky .fc-list-day>*{background:var(--fc-page-bg-color);position:sticky;top:0}.fc .fc-list-table thead{left:-10000px;position:absolute}.fc .fc-list-table tbody>tr:first-child th{border-top:0}.fc .fc-list-table th{padding:0}.fc .fc-list-day-cushion,.fc .fc-list-table td{padding:8px 14px}.fc .fc-list-day-cushion:after{clear:both;content:\"\";display:table}.fc-theme-standard .fc-list-day-cushion{background-color:var(--fc-neutral-bg-color)}.fc-direction-ltr .fc-list-day-text,.fc-direction-rtl .fc-list-day-side-text{float:left}.fc-direction-ltr .fc-list-day-side-text,.fc-direction-rtl .fc-list-day-text{float:right}.fc-direction-ltr .fc-list-table .fc-list-event-graphic{padding-right:0}.fc-direction-rtl .fc-list-table .fc-list-event-graphic{padding-left:0}.fc .fc-list-event.fc-event-forced-url{cursor:pointer}.fc .fc-list-event:hover td{background-color:var(--fc-list-event-hover-bg-color)}.fc .fc-list-event-graphic,.fc .fc-list-event-time{white-space:nowrap;width:1px}.fc .fc-list-event-dot{border:calc(var(--fc-list-event-dot-width)/2) solid var(--fc-event-border-color);border-radius:calc(var(--fc-list-event-dot-width)/2);box-sizing:content-box;display:inline-block;height:0;width:0}.fc .fc-list-event-title a{color:inherit;text-decoration:none}.fc .fc-list-event.fc-event-forced-url:hover a{text-decoration:underline}";
-(0,_fullcalendar_core_internal_js__WEBPACK_IMPORTED_MODULE_0__.ct)(css_248z);
 
 
 
