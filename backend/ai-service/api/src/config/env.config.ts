@@ -129,7 +129,7 @@ export const config = z
     LLM_TIMEOUT_MS: z.coerce.number().min(1000).max(120000).default(90000),
     LLM_MAX_TOKENS: z.coerce.number().int().min(256).max(10000).default(4096),
     LLM_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
-    LLM_TOKENS_PER_MINUTE: z.coerce.number().int().min(1000).default(20000),
+    LLM_TOKENS_PER_MINUTE: z.coerce.number().int().min(1000).default(100000),
     LLM_REQUESTS_PER_DAY: z.coerce.number().int().min(1).default(100),
     LLM_INTERACTIVE_RESERVE_PER_DAY: z.coerce.number().int().min(0).default(50),
   })
