@@ -412,7 +412,12 @@ const NotificationDropdown = React.memo(function NotificationDropdown() {
           >
             <Bell aria-hidden="true" />
             {unreadCount > 0 ? (
-              <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-card" />
+              <span
+                aria-hidden="true"
+                className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none tabular-nums text-destructive-foreground ring-2 ring-card"
+              >
+                {formatNotificationCount(unreadCount)}
+              </span>
             ) : null}
           </Button>
         </PopoverTrigger>

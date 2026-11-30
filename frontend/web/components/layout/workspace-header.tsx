@@ -1,7 +1,13 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight, CircleHelp, Menu } from "lucide-react";
+import {
+  ChevronRight,
+  CircleHelp,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 import { useWorkspaceHelp } from "@/features/help/hooks/use-workspace-help";
 import NotificationDropdown from "@/components/common/notification-dropdown";
 import UserProfileDropdown from "../common/user-profile-dropdown";
@@ -65,9 +71,9 @@ const WorkspaceHeader = React.memo(function WorkspaceHeader({
             className="hidden size-9 shrink-0 rounded-xl border-border bg-card text-muted-foreground hover:bg-info-soft hover:text-info-content lg:inline-flex"
           >
             {sidebarCollapsed ? (
-              <ChevronRight aria-hidden="true" />
+              <PanelLeftOpen aria-hidden="true" />
             ) : (
-              <ChevronLeft aria-hidden="true" />
+              <PanelLeftClose aria-hidden="true" />
             )}
           </Button>
           <div className="min-w-0">
