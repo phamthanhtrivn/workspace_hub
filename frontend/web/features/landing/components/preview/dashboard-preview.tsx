@@ -212,15 +212,15 @@ export function DashboardPreview() {
               <span className="text-xs font-semibold text-link">Open AI</span>
             </div>
             <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between rounded-control border border-border bg-background px-3 py-2">
-                <span className="font-medium">Prototype research</span>
-                <span className="text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-background px-3 py-2">
+                <span className="min-w-0 truncate font-medium">Prototype research</span>
+                <span className="shrink-0 text-muted-foreground">
                   2 sources · 1 note
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-control border border-border bg-background px-3 py-2">
-                <span className="font-medium">Thesis literature review</span>
-                <span className="text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-background px-3 py-2">
+                <span className="min-w-0 truncate font-medium">Thesis literature review</span>
+                <span className="shrink-0 text-muted-foreground">
                   4 sources · 3 notes
                 </span>
               </div>
