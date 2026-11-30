@@ -17,6 +17,8 @@ import type { Task } from "@/features/project/types/project";
 import { CalendarSidebar } from "../sidebar/calendar-sidebar";
 import { CalendarToolbar } from "../toolbar/calendar-toolbar";
 import { CalendarGrid } from "./calendar-grid";
+import { CalendarScheduleView } from "./calendar-schedule-view";
+import { CalendarYearView } from "./calendar-year-view";
 import { CalendarTasksDrawer } from "../drawer/calendar-tasks-drawer";
 import {
   CalendarModal,
@@ -40,7 +42,9 @@ import {
   useCreateCalendar,
 } from "../../hooks/use-calendar-queries";
 import { isTaskCalendarEvent } from "../../utils/calendar-event.utils";
+import type { CalendarDayEntry } from "../../utils/calendar-view-items.utils";
 import { zonedDateKey } from "@/lib/timezone";
+import { CALENDAR_CUSTOM_VIEWS } from "../../types/calendar.constants";
 import { CalendarEvent, EventStatus } from "../../types/calendar.types";
 
 const RecurrenceScopeModal = dynamic(() =>
@@ -354,6 +358,30 @@ export function CalendarWorkspace() {
     [handleMiniCalendarDateSelect, openDetail],
   );
 
+  const handleSelectAgendaEntry = useCallback(
+    (entry: CalendarDayEntry) => {
+      if (entry.projectTask) {
+        setSelectedProjectTask(entry.projectTask);
+        return;
+      }
+      if (entry.model) {
+        openDetail(entry.model);
+      }
+    },
+    [openDetail],
+  );
+
+  const handleCreateEventOnDate = useCallback(
+    (date: Date) => {
+      calendar.handleDateClick(date, true);
+    },
+    [calendar],
+  );
+
+  const isYearView = calendar.activeView === CALENDAR_CUSTOM_VIEWS.YEAR;
+  const isScheduleView =
+    calendar.activeView === CALENDAR_CUSTOM_VIEWS.SCHEDULE;
+
   return (
     <section
       data-calendar-workspace
@@ -456,21 +484,63 @@ export function CalendarWorkspace() {
               />
             )}
             {(!calendar.hasError || calendar.hasLoadedContent) && (
-              <CalendarGrid
-                calendarRef={calendarRef}
-                events={displayEvents}
-                timeZone={calendar.displayTimeZone}
-                loading={calendar.loading || projectTasksQuery.isLoading}
-                onDatesSet={calendar.handleDatesSet}
-                onSelect={calendar.handleSelect}
-                onDateClick={calendar.handleDateClick}
-                onEventClick={handleEventClick}
-                onEventMove={calendar.handleEventMove}
-                onTaskCompletionToggle={
-                  calendar.handleTaskCompletionQuickToggle
-                }
-                taskCompletionBusy={calendar.taskCompletionBusy}
-              />
+              <>
+                {isYearView && (
+                  <CalendarYearView
+                    currentDate={calendar.currentDate}
+                    selectedDate={calendar.selectedDate}
+                    events={displayEvents}
+                    timeZone={calendar.displayTimeZone}
+                    loading={calendar.loading || projectTasksQuery.isLoading}
+                    taskCompletionBusy={calendar.taskCompletionBusy}
+                    onSelectDate={calendar.setSelectedDate}
+                    onOpenMonthView={(date) =>
+                      calendar.navigateToViewOnDate("dayGridMonth", date)
+                    }
+                    onOpenDayView={(date) =>
+                      calendar.navigateToViewOnDate("timeGridDay", date)
+                    }
+                    onCreateEventOnDate={handleCreateEventOnDate}
+                    onSelectEntry={handleSelectAgendaEntry}
+                    onTaskCompletionToggle={
+                      calendar.handleTaskCompletionQuickToggle
+                    }
+                  />
+                )}
+                {isScheduleView && (
+                  <CalendarScheduleView
+                    currentDate={calendar.currentDate}
+                    events={displayEvents}
+                    timeZone={calendar.displayTimeZone}
+                    loading={calendar.loading || projectTasksQuery.isLoading}
+                    taskCompletionBusy={calendar.taskCompletionBusy}
+                    onOpenDayView={(date) =>
+                      calendar.navigateToViewOnDate("timeGridDay", date)
+                    }
+                    onCreateEventOnDate={handleCreateEventOnDate}
+                    onSelectEntry={handleSelectAgendaEntry}
+                    onTaskCompletionToggle={
+                      calendar.handleTaskCompletionQuickToggle
+                    }
+                  />
+                )}
+                <CalendarGrid
+                  calendarRef={calendarRef}
+                  hidden={isYearView || isScheduleView}
+                  events={displayEvents}
+                  timeZone={calendar.displayTimeZone}
+                  loading={calendar.loading || projectTasksQuery.isLoading}
+                  onDatesSet={calendar.handleDatesSet}
+                  onSelect={calendar.handleSelect}
+                  onDateClick={calendar.handleDateClick}
+                  onEventClick={handleEventClick}
+                  onEventMove={calendar.handleEventMove}
+                  onTaskCompletionToggle={
+                    calendar.handleTaskCompletionQuickToggle
+                  }
+                  taskCompletionBusy={calendar.taskCompletionBusy}
+                />
+              </>
             )}
           </div>
 

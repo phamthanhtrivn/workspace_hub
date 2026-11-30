@@ -730,13 +730,6 @@
   margin-top: -5px;
 }
 
-.calendar-shell .fc-list {
-  border: 0;
-  border-radius: 0;
-  overflow: hidden;
-  background: var(--card);
-}
-
 .calendar-shell .fc-timegrid-slot {
   height: 2.75rem;
 }
