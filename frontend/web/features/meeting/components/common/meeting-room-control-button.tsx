@@ -50,7 +50,7 @@ export function MeetingRoomControlButton({
       disabledReason={disabledReason}
       aria-pressed={danger ? undefined : active}
       className={cn(
-        "cursor-pointer relative flex h-12 w-14 sm:h-[68px] sm:w-[76px] shrink-0 flex-col items-center justify-center gap-1.5 overflow-visible rounded-control text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "cursor-pointer relative flex h-12 w-14 @min-[960px]/meeting-room:h-[68px] @min-[960px]/meeting-room:w-[76px] shrink-0 flex-col items-center justify-center gap-1.5 overflow-visible rounded-control text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
         danger
           ? "bg-destructive text-destructive-foreground hover:bg-destructive"
           : active
@@ -59,7 +59,7 @@ export function MeetingRoomControlButton({
       )}
     >
       {shouldShowBadge ? (
-        <span className="absolute right-3.5 top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-semibold leading-none text-destructive-foreground ring-1 ring-border/30">
+        <span className="absolute right-1 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-semibold leading-none text-destructive-foreground ring-1 ring-border/30 @min-[960px]/meeting-room:right-3.5 @min-[960px]/meeting-room:top-1.5">
           <span>{badgeLabel}</span>
         </span>
       ) : null}

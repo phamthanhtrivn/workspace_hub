@@ -123,7 +123,7 @@ export default function TaskDetailDrawer({
               {issueKey}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {isTaskClosed && canEditTask && <TaskReopenButton task={task} parent={tasks.find(parent => parent.id === task.parentTaskId)} onTaskClick={onTaskClick} />}
             <ProjectTaskFocusButton task={task} />
             <TaskChatButton task={task} onOpenChat={onOpenChat} />
@@ -190,7 +190,7 @@ export default function TaskDetailDrawer({
 
         {(isTerminalTaskStatus(task.status) ||
           (!canEditTask && !canContributeTask)) && (
-          <div className="mx-5 mt-3 flex items-center gap-2 rounded-panel border border-border bg-success-soft px-3 py-2 text-xs font-semibold text-success-content">
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-panel border border-border bg-success-soft px-3 py-2 text-xs font-semibold text-success-content sm:mx-5">
             <LockKeyhole className="h-3.5 w-3.5 shrink-0" />
             {isTerminalTaskStatus(task.status)
               ? task.status === TaskStatus.CANCELLED
@@ -249,7 +249,7 @@ export default function TaskDetailDrawer({
               </div>
             ) : (
               <>
-                <h2 className="min-w-0 flex-1">
+                <h2 className="min-w-0 flex-1 basis-full sm:basis-auto">
                 <Button variant="unstyled" type="button" disabled={isReadOnly} disabledReason={isReadOnly ? editReason : undefined} aria-label="Edit task title"
                   onClick={
                     isReadOnly

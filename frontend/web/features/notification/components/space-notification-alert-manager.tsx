@@ -8,7 +8,7 @@ import { useNotificationAlertPreference } from "@/features/user-setting/hooks/us
 
 export default function SpaceNotificationAlertManager() {
   const knownIdsRef = useRef<Set<string>>(new Set());
-  const titleAlert = useFlashingDocumentTitle("You have new space notifications!");
+  const titleAlert = useFlashingDocumentTitle("You have new notifications!");
   const shouldRunNotificationAlert = useNotificationAlertPreference();
 
   useEffect(() => {

@@ -35,6 +35,23 @@ for (const [network, prefix] of [
 ] as const)
   blocked.addSubnet(network, prefix, "ipv6");
 
+const DNS_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+function isAllowedPushHost(hostname: string, allowedEntries: string[]): boolean {
+  const normalizedHost = hostname.toLowerCase();
+  for (const entry of allowedEntries) {
+    if (entry.startsWith(".")) {
+      if (normalizedHost.endsWith(entry) && normalizedHost.length > entry.length) {
+        const prefix = normalizedHost.slice(0, normalizedHost.length - entry.length);
+        if (DNS_LABEL_PATTERN.test(prefix)) return true;
+      }
+      continue;
+    }
+    if (normalizedHost === entry) return true;
+  }
+  return false;
+}
+
 export function assertPushEndpoint(endpoint: string): URL {
   let url: URL;
   try {
@@ -52,7 +69,7 @@ export function assertPushEndpoint(endpoint: string): URL {
     url.username ||
     url.password ||
     url.hash ||
-    !allowed.includes(url.hostname.toLowerCase()) ||
+    !isAllowedPushHost(url.hostname, allowed) ||
     isIP(url.hostname.replace(/^\[|\]$/g, ""))
   )
     throw new BadRequestException("Push endpoint is not allowed");

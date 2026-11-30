@@ -19,7 +19,7 @@ export function MeetingRoomReactionPicker({ label, disabled = false, onSendReact
     <div className="relative shrink-0">
       <DropdownMenuTrigger asChild disabled={disabled}>
         <Button variant="unstyled" type="button" disabled={disabled} aria-label={label}
-          className="relative flex h-12 w-14 sm:h-[68px] sm:w-[76px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-visible rounded-control bg-accent text-xs font-semibold text-muted-foreground ring-1 ring-border/10 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
+          className="relative flex h-12 w-14 @min-[960px]/meeting-room:h-[68px] @min-[960px]/meeting-room:w-[76px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 overflow-visible rounded-control bg-accent text-xs font-semibold text-muted-foreground ring-1 ring-border/10 transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
           <SmilePlus className="h-5 w-5" /><span className="max-w-full truncate px-1">{label}</span>
         </Button>
       </DropdownMenuTrigger>

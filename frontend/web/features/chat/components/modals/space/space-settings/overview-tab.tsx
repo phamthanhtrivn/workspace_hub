@@ -34,7 +34,7 @@ export function OverviewTab({
   const inputFieldId = useInputFieldId();
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <OverviewStat
           label="Members"
           value={isLoadingDetails ? "-" : (detail.memberCount ?? 0)}
@@ -64,7 +64,7 @@ export function OverviewTab({
             value={spaceName}
             disabled={!isOwner || isSaving}
             onChange={(event) => onSpaceNameChange(event.target.value)}
-            className="flex-1 rounded-control border border-input bg-card px-3 py-2 text-sm outline-none disabled:bg-background disabled:text-muted-foreground"
+            className="min-w-0 flex-1 rounded-control border border-input bg-card px-3 py-2 text-sm outline-none disabled:bg-background disabled:text-muted-foreground"
             maxLength={50}
           />
           {(

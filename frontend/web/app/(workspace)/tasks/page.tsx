@@ -5,7 +5,7 @@ export const metadata = createPageMetadata("/tasks");
 
 export default function TasksPage() {
   return (
-    <section className="max-w-2xl">
+    <section className="max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
       <h1 className="text-page-title font-semibold text-foreground">Tasks</h1>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">Manage tasks in Projects, Calendar, and Dashboard.</p>
       <nav className="mt-5 flex flex-wrap gap-5 text-sm font-medium text-link" aria-label="Task workflows">

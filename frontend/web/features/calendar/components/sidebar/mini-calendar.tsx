@@ -5,7 +5,7 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin, { DateClickArg } from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -44,29 +44,60 @@ export const MiniCalendar = memo(function MiniCalendar({
     const api = miniCalendarRef.current?.getApi();
     if (!api || isSameDate(api.getDate(), currentDate)) return;
 
-    api.gotoDate(currentDate);
-    setVisibleDate(currentDate);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const currentApi = miniCalendarRef.current?.getApi();
+      if (!currentApi || isSameDate(currentApi.getDate(), currentDate)) return;
+      currentApi.gotoDate(currentDate);
+      setVisibleDate(currentDate);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentDate]);
 
-  const move = (direction: "prev" | "next") => {
+  const move = useCallback((direction: "prev" | "next") => {
     const api = miniCalendarRef.current?.getApi();
     if (!api) return;
 
-    if (direction === "prev") api.prev();
-    if (direction === "next") api.next();
-    setVisibleDate(api.getDate());
-  };
+    queueMicrotask(() => {
+      if (direction === "prev") api.prev();
+      if (direction === "next") api.next();
+      setVisibleDate(api.getDate());
+    });
+  }, []);
 
-  const handleDatesSet = (arg: DatesSetArg) => {
+  const handleDatesSet = useCallback((arg: DatesSetArg) => {
     setVisibleDate(arg.view.currentStart);
-  };
+  }, []);
 
-  const handleDateClick = (arg: DateClickArg) => {
-    onSelectDate(arg.date);
-  };
+  const handleDateClick = useCallback(
+    (arg: DateClickArg) => {
+      onSelectDate(arg.date);
+    },
+    [onSelectDate],
+  );
 
-  const renderDayHeader = (arg: DayHeaderContentArg) => (
-    <span>{getMiniCalendarWeekdayLabel(arg.date, "en")}</span>
+  const renderDayHeader = useCallback(
+    (arg: DayHeaderContentArg) => getMiniCalendarWeekdayLabel(arg.date, "en"),
+    [],
+  );
+
+  const dayCellClassNames = useCallback(
+    (arg: { date: Date }) => {
+      const classes: string[] = [];
+      if (isSameDate(arg.date, selectedDate)) {
+        classes.push("is-selected-date");
+      }
+      if (eventDates?.has(zonedDateKey(arg.date, timeZone))) {
+        classes.push("has-mini-event");
+      }
+
+      return classes;
+    },
+    [eventDates, selectedDate, timeZone],
   );
 
   return (
@@ -115,17 +146,7 @@ export const MiniCalendar = memo(function MiniCalendar({
         events={[]}
         datesSet={handleDatesSet}
         dateClick={handleDateClick}
-        dayCellClassNames={(arg) => {
-          const classes: string[] = [];
-          if (isSameDate(arg.date, selectedDate)) {
-            classes.push("is-selected-date");
-          }
-          if (eventDates?.has(zonedDateKey(arg.date, timeZone))) {
-            classes.push("has-mini-event");
-          }
-
-          return classes;
-        }}
+        dayCellClassNames={dayCellClassNames}
       />
     </div>
   );

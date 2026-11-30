@@ -53,10 +53,10 @@ export default function WorkAssistantLauncher() {
         aria-label={open ? "Close AI Assistant" : "Open AI Assistant"}
         aria-expanded={open}
         aria-controls={open ? "work-assistant-panel" : undefined}
-        className="fixed bottom-5 right-5 z-50 h-12 gap-2 rounded-full px-4 shadow-lg"
+        className={`fixed bottom-4 right-4 z-40 h-11 w-11 rounded-full p-0 shadow-lg sm:bottom-5 sm:right-5 sm:h-12 sm:w-auto sm:gap-2 sm:px-4 ${open ? "max-sm:hidden" : ""}`}
       >
         <Bot className="size-5" aria-hidden="true" />
-        <span>AI Assistant</span>
+        <span className="hidden sm:inline">AI Assistant</span>
       </Button>
     </>
   );

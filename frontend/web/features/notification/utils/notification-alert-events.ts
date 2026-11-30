@@ -5,20 +5,39 @@ import {
 import { NOTIFICATION_RECEIVED_EVENT } from "./notification-category.utils";
 
 const MAX_REMEMBERED_NOTIFICATIONS = 1000;
-const SPACE_NOTIFICATION_TYPES = new Set<string>([
-  NotificationType.SPACE_INVITATION,
-  NotificationType.SPACE_INVITATION_ACCEPTED,
-  NotificationType.SPACE_INVITATION_DECLINED,
-  NotificationType.SPACE_DISBANDED,
-  NotificationType.SPACE_MEMBER_REMOVED,
-  NotificationType.CHANNEL_DISBANDED,
-]);
+
+export interface NotificationAlertContext {
+  isVisible?: () => boolean;
+  isFocused?: () => boolean;
+}
+
+function isCalendarPushHandledInForeground(
+  notification: Notification,
+  context?: NotificationAlertContext,
+): boolean {
+  if (notification.type !== NotificationType.CALENDAR_REMINDER) return false;
+  const isPushSignal =
+    notification.metadata?.method === "PUSH" ||
+    (Array.isArray(notification.metadata?.channels) &&
+      notification.metadata.channels.includes("PUSH"));
+  if (!isPushSignal) return false;
+
+  const visible =
+    context?.isVisible?.() ??
+    (typeof document !== "undefined" && document.visibilityState === "visible");
+  const focused =
+    context?.isFocused?.() ??
+    (typeof document !== "undefined" && document.hasFocus());
+
+  return visible && focused;
+}
 
 export function listenForNotificationAlerts(
   target: EventTarget,
   seen: Set<string>,
   enabled: boolean,
   alert: () => void,
+  context?: NotificationAlertContext,
 ) {
   const onReceived = (event: Event) => {
     const notification = (event as CustomEvent<Notification>).detail;
@@ -34,7 +53,7 @@ export function listenForNotificationAlerts(
     if (
       enabled &&
       !notification.isRead &&
-      SPACE_NOTIFICATION_TYPES.has(notification.type)
+      !isCalendarPushHandledInForeground(notification, context)
     )
       alert();
   };

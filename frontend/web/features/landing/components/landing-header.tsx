@@ -17,7 +17,7 @@ export function LandingLogo() {
       >
         <WorkspaceLogo alt="" className="size-10" />
       </span>
-      <span className="text-lg font-bold tracking-tight text-foreground">
+      <span className="text-base font-bold tracking-tight text-foreground sm:text-lg">
         WorkspaceHub
       </span>
     </Link>
@@ -27,7 +27,7 @@ export function LandingLogo() {
 export function LandingHeader() {
   return (
     <SlideIn from="top" trigger="mount" duration={0.45} distance={14}>
-      <header className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5 sm:h-22 sm:px-8">
+      <header className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-4 sm:h-22 sm:gap-4 sm:px-8">
         <LandingLogo />
         <nav
           aria-label="Main navigation"
@@ -43,17 +43,17 @@ export function LandingHeader() {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           <Button
             asChild
             variant="ghost"
-            className="hidden font-semibold sm:inline-flex"
+            className="inline-flex px-2.5 text-xs font-semibold sm:px-3 sm:text-sm"
           >
             <Link href="/login">Sign in</Link>
           </Button>
           <Button
             asChild
-            className="landing-action h-10 gap-1.5 px-4 text-xs font-semibold sm:text-sm"
+            className="landing-action h-10 gap-1.5 px-3 text-xs font-semibold sm:px-4 sm:text-sm"
           >
             <Link href="/register">
               Get started

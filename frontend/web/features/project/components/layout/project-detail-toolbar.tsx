@@ -1,8 +1,9 @@
 "use client";
 import { PERMISSION_REASON } from "@/lib/permission-feedback";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Menu, MessageCircle, Plus, RotateCcw, UserPlus } from "lucide-react";
+import { Menu, MessageCircle, Plus, RotateCcw, SlidersHorizontal, UserPlus } from "lucide-react";
 import { TaskAssigneeFilter } from "../ui/task-assignee-filter";
 import { ProjectIdentityIcon } from "../ui/project-identity";
 import { ProjectSearchInput } from "../ui/project-form-controls";
@@ -77,13 +78,13 @@ function TaskStatusCounts({
   return (
     <div className="flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground [&>span:not(:empty)]:whitespace-nowrap">
       <span>{count(TaskStatus.TODO)} To Do</span>
-      <span className="h-3 w-px bg-accent" />
+      <span className="h-3 w-px shrink-0 bg-border hidden sm:block" />
       <span className="text-info-content">{count(TaskStatus.IN_PROGRESS)} In Progress</span>
-      <span className="h-3 w-px bg-accent" />
+      <span className="h-3 w-px shrink-0 bg-border hidden sm:block" />
       <span className="text-warning-content">{count(TaskStatus.IN_REVIEW)} In Review</span>
-      <span className="h-3 w-px bg-accent" />
+      <span className="h-3 w-px shrink-0 bg-border hidden sm:block" />
       <span className="text-success-content">{count(TaskStatus.DONE)} Done</span>
-      <span className="h-3 w-px bg-accent" />
+      <span className="h-3 w-px shrink-0 bg-border hidden sm:block" />
       <span className="text-destructive-content">{count(TaskStatus.CANCELLED)} Cancelled</span>
     </div>
   );
@@ -121,6 +122,7 @@ export default function ProjectDetailToolbar({
   onInviteMembers,
   onOpenProjectChat,
 }: ProjectDetailToolbarProps) {
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const isMembersView = viewMode === "members";
   const isDocumentsView = viewMode === "documents";
   const isTaskView = !isMembersView && !isDocumentsView;
@@ -233,60 +235,75 @@ export default function ProjectDetailToolbar({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-border pb-4">
-            <ProjectSearchInput
-              value={searchQuery}
-              onChange={onSearchChange}
-              placeholder="Search tasks..."
-              ariaLabel="Search tasks"
-              className="w-full min-w-0 flex-none @min-[800px]/project-detail:w-52"
-            />
-
-            <TaskQuickFilters
-              members={members}
-              status={statusFilter}
-              priority={priorityFilter}
-              assignee={assigneeFilter}
-              onStatusChange={onStatusChange}
-              onPriorityChange={onPriorityChange}
-              onAssigneeChange={onAssigneeChange}
-            />
-
-            <div className="flex max-w-full flex-wrap items-center gap-3">
-              <TaskAssigneeFilter
-                members={members}
-                selectedAssigneeIds={selectedAssigneeIds}
-                onToggleAssignee={onToggleAssignee}
+            <div className="flex w-full min-w-0 items-center gap-2 @min-[800px]/project-detail:w-auto @min-[800px]/project-detail:flex-none">
+              <ProjectSearchInput
+                value={searchQuery}
+                onChange={onSearchChange}
+                placeholder="Search tasks..."
+                ariaLabel="Search tasks"
+                className="min-w-0 flex-1 @min-[800px]/project-detail:w-52 @min-[800px]/project-detail:flex-none"
               />
-
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                aria-pressed={onlyMyIssues}
-                onClick={onToggleOnlyMyIssues}
-                className={[
-                  "h-9 rounded-control px-3 text-xs font-semibold transition cursor-pointer",
-                  onlyMyIssues
-                    ? "border-border bg-primary-soft text-info-content hover:bg-primary-soft"
-                    : "border-border bg-card text-muted-foreground hover:bg-background",
-                ].join(" ")}
+                aria-expanded={showMobileFilters}
+                onClick={() => setShowMobileFilters((value) => !value)}
+                className="h-9 shrink-0 gap-1.5 rounded-control px-3 text-xs font-semibold @min-[640px]/project-detail:hidden"
               >
-                Only My Tasks
+                <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+                Filters
               </Button>
             </div>
-            {isFiltersActive && (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                onClick={onClearFilters}
-                aria-label={RESET_FILTERS_LABEL}
-                title={RESET_FILTERS_LABEL}
-                className="size-9"
-              >
-                <RotateCcw aria-hidden="true" className="size-4" />
-              </Button>
-            )}
+
+            <div className={showMobileFilters ? "contents" : "hidden @min-[640px]/project-detail:contents"}>
+              <TaskQuickFilters
+                members={members}
+                status={statusFilter}
+                priority={priorityFilter}
+                assignee={assigneeFilter}
+                onStatusChange={onStatusChange}
+                onPriorityChange={onPriorityChange}
+                onAssigneeChange={onAssigneeChange}
+              />
+
+              <div className="flex max-w-full flex-wrap items-center gap-3">
+                <TaskAssigneeFilter
+                  members={members}
+                  selectedAssigneeIds={selectedAssigneeIds}
+                  onToggleAssignee={onToggleAssignee}
+                />
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={onlyMyIssues}
+                  onClick={onToggleOnlyMyIssues}
+                  className={[
+                    "h-9 rounded-control px-3 text-xs font-semibold transition cursor-pointer",
+                    onlyMyIssues
+                      ? "border-border bg-primary-soft text-info-content hover:bg-primary-soft"
+                      : "border-border bg-card text-muted-foreground hover:bg-background",
+                  ].join(" ")}
+                >
+                  Only My Tasks
+                </Button>
+              </div>
+              {isFiltersActive && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  onClick={onClearFilters}
+                  aria-label={RESET_FILTERS_LABEL}
+                  title={RESET_FILTERS_LABEL}
+                  className="size-9"
+                >
+                  <RotateCcw aria-hidden="true" className="size-4" />
+                </Button>
+              )}
+            </div>
           </div>
         </>
       )}

@@ -155,9 +155,9 @@ export default function TaskCommentsSection({
                 }}
                 size="sm"
               />
-              <div className="flex-1 rounded-panel border border-border bg-background p-3 transition hover:bg-muted">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-foreground">
+              <div className="min-w-0 flex-1 rounded-panel border border-border bg-background p-3 transition hover:bg-muted">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="min-w-0 truncate text-xs font-semibold text-foreground">
                     {comment.authorName}
                   </span>
                   <div className="flex select-none items-center gap-1.5">
@@ -227,7 +227,7 @@ export default function TaskCommentsSection({
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">
+                  <p className="mt-1 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-muted-foreground">
                     {comment.content}
                   </p>
                 )}
@@ -251,7 +251,7 @@ export default function TaskCommentsSection({
             }}
             size="sm"
           />
-          <div className="relative flex-1">
+          <div className="relative min-w-0 flex-1">
             <Input
               type="text"
               maxLength={10000}

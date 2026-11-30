@@ -52,7 +52,7 @@ export function ReminderEditor({
       {fields.map((reminder, index) => (
         <div
           key={reminder.id}
-          className="grid grid-cols-[minmax(4.5rem,0.7fr)_minmax(0,1.3fr)_2rem] items-start gap-2"
+          className="grid grid-cols-[minmax(0,1fr)_2rem] items-start gap-2 sm:grid-cols-[minmax(5.5rem,0.75fr)_minmax(0,1.25fr)_2rem]"
         >
           <Controller
             control={control}
@@ -101,18 +101,20 @@ export function ReminderEditor({
             control={control}
             name={`reminders.${index}.minutesBefore`}
             render={({ field, fieldState }) => (
-              <ReminderTimePicker
-                value={field.value}
-                error={fieldState.error?.message}
-                onChange={field.onChange}
-                isTaken={(minutesBefore) =>
-                  isDuplicateReminder(
-                    reminders,
-                    { method: reminders[index]?.method, minutesBefore },
-                    index,
-                  )
-                }
-              />
+              <div className="col-span-2 sm:col-span-1">
+                <ReminderTimePicker
+                  value={field.value}
+                  error={fieldState.error?.message}
+                  onChange={field.onChange}
+                  isTaken={(minutesBefore) =>
+                    isDuplicateReminder(
+                      reminders,
+                      { method: reminders[index]?.method, minutesBefore },
+                      index,
+                    )
+                  }
+                />
+              </div>
             )}
           />
           <Button
@@ -121,7 +123,7 @@ export function ReminderEditor({
             size="icon"
             onClick={() => remove(index)}
             aria-label={`${copy.delete} ${copy.reminders.toLowerCase()} ${index + 1}`}
-            className="h-9 w-8 rounded-control text-muted-foreground hover:bg-destructive-soft hover:text-destructive-content"
+            className="col-start-2 row-start-1 h-9 w-8 rounded-control text-muted-foreground hover:bg-destructive-soft hover:text-destructive-content sm:col-start-3"
           >
             <Trash2 aria-hidden="true" className="size-3.5" />
           </Button>

@@ -24,7 +24,7 @@ export function NotebookWorkspaceHeader({
   busy: boolean;
 }) {
   return (
-    <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-card px-4 py-3 md:px-5 md:py-3.5">
+    <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-card px-3 py-2.5 sm:px-4 sm:py-3 md:px-5 md:py-3.5">
       <div className="flex min-w-0 items-start gap-3">
         <Button asChild variant="outline" size="icon" className="shrink-0">
           <Link
@@ -39,7 +39,7 @@ export function NotebookWorkspaceHeader({
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1
-              className="line-clamp-2 text-lg font-semibold [overflow-wrap:anywhere]"
+              className="line-clamp-1 text-base font-semibold [overflow-wrap:anywhere] sm:line-clamp-2 sm:text-lg"
               title={notebook.title}
             >
               {notebook.title}
@@ -54,13 +54,14 @@ export function NotebookWorkspaceHeader({
             />
           </div>
           {notebook.description && (
-            <p className="line-clamp-2 max-w-prose text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            <p className="hidden line-clamp-2 max-w-prose text-sm text-muted-foreground [overflow-wrap:anywhere] sm:block">
               {notebook.description}
             </p>
           )}
           <NotebookCounts
             sources={notebook.sources.length}
             notes={notebook.notes.length}
+            className="hidden sm:flex"
           />
         </div>
       </div>

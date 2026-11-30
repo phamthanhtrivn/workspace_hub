@@ -140,13 +140,13 @@ function Conversation({
         <span className="font-medium text-muted-foreground">Context</span>
         <span
           id="work-scope"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background px-2.5 py-0.5 font-medium text-foreground shadow-2xs"
+          className="inline-flex min-w-0 max-w-[75%] items-center gap-1.5 rounded-full border border-border/80 bg-background px-2.5 py-0.5 font-medium text-foreground shadow-2xs"
         >
           <span
-            className="size-1.5 rounded-full bg-primary"
+            className="size-1.5 shrink-0 rounded-full bg-primary"
             aria-hidden="true"
           />
-          {contextLabel}
+          <span className="truncate">{contextLabel}</span>
         </span>
       </div>
       <div
@@ -219,7 +219,7 @@ function Conversation({
                       Ask a question or choose a starting point.
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
                     {WORK_SUGGESTIONS.map(({ label, question: prompt }) => (
                       <Button
                         key={label}

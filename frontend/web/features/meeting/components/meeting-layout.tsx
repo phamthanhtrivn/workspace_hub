@@ -161,7 +161,7 @@ export function MeetingLayout() {
 
   return (
     <div className="@container/meetings h-full min-h-0 min-w-0 w-full overflow-hidden bg-background text-foreground">
-      <div className="flex h-full min-h-0 min-w-0 flex-col @min-[1120px]/meetings:flex-row">
+      <div className="flex h-full min-h-0 min-w-0 flex-col @min-[880px]/meetings:flex-row">
         <MeetingSidebar
           activeItemId={activeNavItemId}
           upcomingCount={upcomingOverviewQuery.data?.data.total}

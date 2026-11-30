@@ -98,7 +98,7 @@ function SharedFolderBrowserInner({
   return (
     <div className="bg-card rounded-dialog border border-border overflow-hidden">
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-background">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 py-3.5 sm:px-5 sm:py-4">
         {/* Breadcrumbs */}
         <div className="flex items-center gap-1 text-xs font-semibold text-muted-foreground overflow-x-auto min-w-0 flex-1">
           {breadcrumbs.map((crumb, index) => (
@@ -119,9 +119,9 @@ function SharedFolderBrowserInner({
                 }
               >
                 {index === 0 ? (
-                  <span className="flex items-center gap-1">
-                    <Home size={11} />
-                    {crumb.name}
+                  <span className="flex min-w-0 items-center gap-1">
+                    <Home size={11} className="shrink-0" />
+                    <span className="min-w-0 truncate">{crumb.name}</span>
                   </span>
                 ) : (
                   crumb.name
@@ -135,7 +135,7 @@ function SharedFolderBrowserInner({
         <Button
           variant="unstyled"
           onClick={() => enqueueDownload(rootId, rootItem.name, true)}
-          className="flex items-center gap-1.5 ml-4 shrink-0 rounded-control bg-primary hover:bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold cursor-pointer transition-all"
+          className="flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-control bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-all hover:bg-primary sm:ml-4 sm:w-auto"
         >
           <FolderArchive size={13} />
           <span>Download all (ZIP)</span>
