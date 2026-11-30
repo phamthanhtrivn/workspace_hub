@@ -160,7 +160,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER is required}:${POSTGRES_PASSWORD_URLENCODED:?POSTGRES_PASSWORD_URLENCODED is required}@${INFRA_PRIVATE_HOST:?INFRA_PRIVATE_HOST is required}:5432/notification_db?schema=public
       REDIS_URL: redis://${INFRA_PRIVATE_HOST:?INFRA_PRIVATE_HOST is required}:6379
       USER_SERVICE_URL: http://user-service:8081
-      WEB_PUSH_ALLOWED_HOSTS: ${WEB_PUSH_ALLOWED_HOSTS:-}
+      WEB_PUSH_ALLOWED_HOSTS: ${WEB_PUSH_ALLOWED_HOSTS:-fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,.push.apple.com,.notify.windows.com}
       NOTIFICATION_TO_USER_KEY: ${NOTIFICATION_TO_USER_KEY:?NOTIFICATION_TO_USER_KEY is required}
       PROJECT_TO_NOTIFICATION_KEY: ${PROJECT_TO_NOTIFICATION_KEY:?PROJECT_TO_NOTIFICATION_KEY is required}
     expose:
