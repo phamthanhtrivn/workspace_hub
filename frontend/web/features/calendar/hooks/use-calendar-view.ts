@@ -2,7 +2,7 @@
 
 import { CalendarApi, DatesSetArg } from "@fullcalendar/core";
 import FullCalendar from "@fullcalendar/react";
-import { RefObject, useCallback, useEffect, useState } from "react";
+import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { CALENDAR_INITIAL_VIEW } from "../types/calendar.constants";
 import { createInitialCalendarRange } from "../utils/calendar-event.utils";
 import { formatLocalDateKey } from "../utils/calendar-date.utils";
@@ -20,6 +20,7 @@ export function useCalendarView(calendarRef: RefObject<FullCalendar | null>) {
   const [range, setRange] = useState(createInitialCalendarRange);
   const [title, setTitle] = useState("");
   const [activeView, setActiveView] = useState<string>(CALENDAR_INITIAL_VIEW);
+  const activeViewRef = useRef<string>(CALENDAR_INITIAL_VIEW);
   const [currentDate, setCurrentDate] = useState(() =>
     toCalendarAnchorDate(new Date(), timeZone),
   );
@@ -44,21 +45,36 @@ export function useCalendarView(calendarRef: RefObject<FullCalendar | null>) {
 
   const handleDatesSet = useCallback(
     (arg: DatesSetArg) => {
-      if (isCustomCalendarView(activeView)) return;
+      if (isCustomCalendarView(activeViewRef.current)) return;
       setRange({
         startAt: arg.start.toISOString(),
         endAt: arg.end.toISOString(),
       });
       setTitle(arg.view.title);
+      activeViewRef.current = arg.view.type;
       setActiveView(arg.view.type);
       setCurrentDate(toCalendarAnchorDate(arg.view.calendar.getDate(), timeZone));
       setCalendarApi(calendarRef.current?.getApi() ?? null);
     },
-    [activeView, calendarRef, timeZone],
+    [calendarRef, timeZone],
+  );
+
+  const scheduleFullCalendarViewChange = useCallback(
+    (view: string, date: Date) => {
+      const dateKey = formatLocalDateKey(date);
+      queueMicrotask(() => {
+        const api = calendarApi ?? calendarRef.current?.getApi();
+        if (!api) return;
+        api.changeView(view, dateKey);
+        requestAnimationFrame(() => api.updateSize());
+      });
+    },
+    [calendarApi, calendarRef],
   );
 
   const handleViewChange = useCallback(
     (view: string) => {
+      activeViewRef.current = view;
       if (isCustomCalendarView(view)) {
         setActiveView(view);
         syncCustomViewState(view, currentDate);
@@ -66,19 +82,15 @@ export function useCalendarView(calendarRef: RefObject<FullCalendar | null>) {
       }
 
       setActiveView(view);
-      const api = calendarApi ?? calendarRef.current?.getApi();
-      if (!api) return;
-
-      api.gotoDate(formatLocalDateKey(currentDate));
-      api.changeView(view);
-      requestAnimationFrame(() => api.updateSize());
+      scheduleFullCalendarViewChange(view, currentDate);
     },
-    [calendarApi, calendarRef, currentDate, syncCustomViewState],
+    [currentDate, scheduleFullCalendarViewChange, syncCustomViewState],
   );
 
   const navigateToViewOnDate = useCallback(
     (view: string, date: Date) => {
       const anchor = toCalendarAnchorDate(date, timeZone);
+      activeViewRef.current = view;
       setSelectedDate(anchor);
       setCurrentDate(anchor);
 
@@ -89,21 +101,17 @@ export function useCalendarView(calendarRef: RefObject<FullCalendar | null>) {
       }
 
       setActiveView(view);
-      const api = calendarApi ?? calendarRef.current?.getApi();
-      if (!api) return;
-
-      api.gotoDate(formatLocalDateKey(anchor));
-      api.changeView(view);
-      requestAnimationFrame(() => api.updateSize());
+      scheduleFullCalendarViewChange(view, anchor);
     },
-    [calendarApi, calendarRef, syncCustomViewState, timeZone],
+    [scheduleFullCalendarViewChange, syncCustomViewState, timeZone],
   );
 
   const handleCalendarNavigate = useCallback(
     (direction: "prev" | "next" | "today") => {
-      if (isCustomCalendarView(activeView)) {
+      const currentView = activeViewRef.current;
+      if (isCustomCalendarView(currentView)) {
         const nextAnchor = shiftAnchorDateForCustomView(
-          activeView,
+          currentView,
           currentDate,
           direction,
           timeZone,
@@ -111,23 +119,25 @@ export function useCalendarView(calendarRef: RefObject<FullCalendar | null>) {
         if (direction === "today") {
           setSelectedDate(nextAnchor);
         }
-        syncCustomViewState(activeView, nextAnchor);
+        syncCustomViewState(currentView, nextAnchor);
         return;
       }
 
-      const api = calendarApi ?? calendarRef.current?.getApi();
-      if (!api) return;
+      if (direction === "today") {
+        const today = toCalendarAnchorDate(new Date(), timeZone);
+        setSelectedDate(today);
+        setCurrentDate(today);
+      }
 
-      if (direction === "prev") api.prev();
-      if (direction === "next") api.next();
-      if (direction !== "today") return;
-
-      const today = toCalendarAnchorDate(new Date(), timeZone);
-      api.today();
-      setSelectedDate(today);
-      setCurrentDate(today);
+      queueMicrotask(() => {
+        const api = calendarApi ?? calendarRef.current?.getApi();
+        if (!api) return;
+        if (direction === "prev") api.prev();
+        else if (direction === "next") api.next();
+        else api.today();
+      });
     },
-    [activeView, calendarApi, calendarRef, currentDate, syncCustomViewState, timeZone],
+    [calendarApi, calendarRef, currentDate, syncCustomViewState, timeZone],
   );
 
   const handleMiniCalendarDateSelect = useCallback(
@@ -136,15 +146,19 @@ export function useCalendarView(calendarRef: RefObject<FullCalendar | null>) {
       setSelectedDate(anchor);
       setCurrentDate(anchor);
 
-      if (isCustomCalendarView(activeView)) {
-        syncCustomViewState(activeView, anchor);
+      const currentView = activeViewRef.current;
+      if (isCustomCalendarView(currentView)) {
+        syncCustomViewState(currentView, anchor);
         return;
       }
 
-      const api = calendarApi ?? calendarRef.current?.getApi();
-      api?.gotoDate(formatLocalDateKey(anchor));
+      const dateKey = formatLocalDateKey(anchor);
+      queueMicrotask(() => {
+        const api = calendarApi ?? calendarRef.current?.getApi();
+        api?.gotoDate(dateKey);
+      });
     },
-    [activeView, calendarApi, calendarRef, syncCustomViewState, timeZone],
+    [calendarApi, calendarRef, syncCustomViewState, timeZone],
   );
 
   return {

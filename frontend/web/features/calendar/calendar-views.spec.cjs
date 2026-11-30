@@ -201,3 +201,127 @@ test("CalendarYearView and CalendarScheduleView render cleanly with Google Calen
   assert.match(scheduleHtml, /09:00 – 10:00/);
   assert.match(scheduleHtml, /NOV, TUE/);
 });
+
+test("useCalendarView defers FullCalendar changeView to microtask and handles Year -> Month datesSet without dropping", async () => {
+  const originalRaf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = (cb) => {
+    cb(0);
+    return 0;
+  };
+  try {
+    let cursor = 0;
+    const states = [];
+    const refs = [];
+    const calls = [];
+    const fakeApi = {
+      changeView: (view, date) => calls.push(["changeView", view, date]),
+      updateSize: () => calls.push(["updateSize"]),
+      gotoDate: (date) => calls.push(["gotoDate", date]),
+      prev: () => calls.push(["prev"]),
+      next: () => calls.push(["next"]),
+      today: () => calls.push(["today"]),
+      getDate: () => new Date("2026-11-01T00:00:00Z"),
+    };
+
+    const { useCalendarView } = load(
+      "features/calendar/hooks/use-calendar-view.ts",
+      {
+        react: {
+          ...React,
+          useState: (initial) => {
+            const idx = cursor++;
+            if (!(idx in states)) {
+              states[idx] =
+                typeof initial === "function" ? initial() : initial;
+            }
+            return [
+              states[idx],
+              (next) => {
+                states[idx] =
+                  typeof next === "function" ? next(states[idx]) : next;
+              },
+            ];
+          },
+          useRef: (initial) => {
+            const idx = cursor++;
+            if (!(idx in refs)) refs[idx] = { current: initial };
+            return refs[idx];
+          },
+          useCallback: (fn) => fn,
+          useEffect: () => {},
+        },
+        "@/features/user-setting/hooks/use-account-timezone": {
+          useAccountTimezone: () => "Asia/Ho_Chi_Minh",
+        },
+        "@fullcalendar/react": { default: () => null },
+      },
+    );
+
+    const calendarRef = { current: { getApi: () => fakeApi } };
+    const viewHook = useCalendarView(calendarRef);
+
+    // Switch to Year view first, then back to Month view
+    viewHook.handleViewChange("year");
+    viewHook.handleViewChange("dayGridMonth");
+
+    // Must NOT invoke FullCalendar synchronously inside render/handler
+    assert.equal(calls.length, 0);
+
+    // After microtask flushes, changeView is called with target date
+    await Promise.resolve();
+    assert.equal(calls[0][0], "changeView");
+    assert.equal(calls[0][1], "dayGridMonth");
+    assert.match(calls[0][2], /^\d{4}-\d{2}-\d{2}$/);
+
+    // datesSet fired for Month view must not be dropped by stale activeView closure
+    viewHook.handleDatesSet({
+      start: new Date("2026-11-01T00:00:00Z"),
+      end: new Date("2026-12-01T00:00:00Z"),
+      view: {
+        type: "dayGridMonth",
+        title: "November 2026",
+        calendar: fakeApi,
+      },
+    });
+    assert.equal(states[2], "November 2026");
+    assert.equal(states[3], "dayGridMonth");
+  } finally {
+    if (originalRaf === undefined) delete globalThis.requestAnimationFrame;
+    else globalThis.requestAnimationFrame = originalRaf;
+  }
+});
+
+test("MiniCalendar renders plain text dayHeaderContent to avoid FullCalendar flushSync portals", () => {
+  const capturedProps = [];
+  const { MiniCalendar } = load(
+    "features/calendar/components/sidebar/mini-calendar.tsx",
+    {
+      "@fullcalendar/react": {
+        __esModule: true,
+        default: (props) => {
+          capturedProps.push(props);
+          return null;
+        },
+      },
+      "@fullcalendar/daygrid": { __esModule: true, default: {} },
+      "@fullcalendar/interaction": { __esModule: true, default: {} },
+      "@/features/user-setting/hooks/use-account-timezone": {
+        useAccountTimezone: () => "Asia/Ho_Chi_Minh",
+      },
+    },
+  );
+
+  renderToStaticMarkup(
+    React.createElement(MiniCalendar, {
+      currentDate: new Date("2026-11-10T12:00:00Z"),
+      selectedDate: new Date("2026-11-10T12:00:00Z"),
+      onSelectDate: () => {},
+    }),
+  );
+
+  assert.equal(capturedProps.length, 1);
+  const headerResult = capturedProps[0].dayHeaderContent({
+    date: new Date("2026-11-09T12:00:00Z"),
+  });
+  assert.equal(typeof headerResult, "string");
+});

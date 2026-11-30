@@ -35,6 +35,17 @@ const FULL_CALENDAR_PLUGINS = [
 ];
 
 const renderMoreLinkText = (count: number) => `+${count} nữa`;
+const handleMoreLinkDidMount = ({ el }: { el: HTMLElement }) => {
+  el.setAttribute("role", "button");
+};
+const EVENT_TIME_FORMAT = {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: false,
+} as const;
+const CALENDAR_VIEWS_CONFIG = {
+  timeGridWeek: { eventMaxStack: 2 },
+};
 
 export const CalendarGrid = memo(function CalendarGrid({
   calendarRef,
@@ -211,13 +222,20 @@ export const CalendarGrid = memo(function CalendarGrid({
   );
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || hidden) return;
+    let frameId: number | undefined;
     const observer = new ResizeObserver(() => {
-      calendarRef.current?.getApi().updateSize();
+      if (frameId !== undefined) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        calendarRef.current?.getApi().updateSize();
+      });
     });
     observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [calendarRef]);
+    return () => {
+      if (frameId !== undefined) cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
+  }, [calendarRef, hidden]);
 
   return (
     <div
@@ -250,13 +268,11 @@ export const CalendarGrid = memo(function CalendarGrid({
         dayMaxEvents={3}
         moreLinkText={renderMoreLinkText}
         moreLinkClick="popover"
-        moreLinkDidMount={({ el }) => el.setAttribute("role", "button")}
+        moreLinkDidMount={handleMoreLinkDidMount}
         slotEventOverlap={false}
         displayEventEnd
-        eventTimeFormat={{ hour: "numeric", minute: "2-digit", hour12: false }}
-        views={{
-          timeGridWeek: { eventMaxStack: 2 },
-        }}
+        eventTimeFormat={EVENT_TIME_FORMAT}
+        views={CALENDAR_VIEWS_CONFIG}
         expandRows
         navLinks
         navLinkDayClick="timeGridDay"

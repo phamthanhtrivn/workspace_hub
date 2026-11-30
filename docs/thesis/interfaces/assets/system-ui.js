@@ -11796,36 +11796,50 @@ const MiniCalendar = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function MiniCa
         const api = miniCalendarRef.current?.getApi();
         if (!api || (0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.isSameDate)(api.getDate(), currentDate))
             return;
-        api.gotoDate(currentDate);
-        setVisibleDate(currentDate);
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled)
+                return;
+            const currentApi = miniCalendarRef.current?.getApi();
+            if (!currentApi || (0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.isSameDate)(currentApi.getDate(), currentDate))
+                return;
+            currentApi.gotoDate(currentDate);
+            setVisibleDate(currentDate);
+        });
+        return () => {
+            cancelled = true;
+        };
     }, [currentDate]);
-    const move = (direction) => {
+    const move = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((direction) => {
         const api = miniCalendarRef.current?.getApi();
         if (!api)
             return;
-        if (direction === "prev")
-            api.prev();
-        if (direction === "next")
-            api.next();
-        setVisibleDate(api.getDate());
-    };
-    const handleDatesSet = (arg) => {
+        queueMicrotask(() => {
+            if (direction === "prev")
+                api.prev();
+            if (direction === "next")
+                api.next();
+            setVisibleDate(api.getDate());
+        });
+    }, []);
+    const handleDatesSet = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((arg) => {
         setVisibleDate(arg.view.currentStart);
-    };
-    const handleDateClick = (arg) => {
+    }, []);
+    const handleDateClick = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((arg) => {
         onSelectDate(arg.date);
-    };
-    const renderDayHeader = (arg) => ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("span", { children: (0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.getMiniCalendarWeekdayLabel)(arg.date, "en") }));
-    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "calendar-mini-shell mx-3.5 my-2 rounded-panel border border-border bg-muted/30 p-3", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "mb-2 flex items-center justify-between gap-2", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("h2", { className: "truncate text-xs font-bold capitalize text-foreground", children: title }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex items-center gap-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "icon-sm", onClick: () => move("prev"), className: "grid h-7 w-7 cursor-pointer place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground", "aria-label": "Previous", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], { className: "h-4 w-4" }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "icon-sm", onClick: () => move("next"), className: "grid h-7 w-7 cursor-pointer place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground", "aria-label": "Next", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], { className: "h-4 w-4" }) })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_fullcalendar_react__WEBPACK_IMPORTED_MODULE_8__["default"], { ref: miniCalendarRef, plugins: [_fullcalendar_daygrid__WEBPACK_IMPORTED_MODULE_9__["default"], _fullcalendar_interaction__WEBPACK_IMPORTED_MODULE_10__["default"]], initialView: "dayGridMonth", initialDate: currentDate, now: (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_5__.zonedDateKey)(new Date(), timeZone), locale: "en", firstDay: 1, headerToolbar: false, height: "auto", fixedWeekCount: false, showNonCurrentDates: true, dayHeaderContent: renderDayHeader, events: [], datesSet: handleDatesSet, dateClick: handleDateClick, dayCellClassNames: (arg) => {
-                    const classes = [];
-                    if ((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.isSameDate)(arg.date, selectedDate)) {
-                        classes.push("is-selected-date");
-                    }
-                    if (eventDates?.has((0,_lib_timezone__WEBPACK_IMPORTED_MODULE_5__.zonedDateKey)(arg.date, timeZone))) {
-                        classes.push("has-mini-event");
-                    }
-                    return classes;
-                } })] }));
+    }, [onSelectDate]);
+    const renderDayHeader = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((arg) => (0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.getMiniCalendarWeekdayLabel)(arg.date, "en"), []);
+    const dayCellClassNames = (0,react__WEBPACK_IMPORTED_MODULE_1__.useCallback)((arg) => {
+        const classes = [];
+        if ((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.isSameDate)(arg.date, selectedDate)) {
+            classes.push("is-selected-date");
+        }
+        if (eventDates?.has((0,_lib_timezone__WEBPACK_IMPORTED_MODULE_5__.zonedDateKey)(arg.date, timeZone))) {
+            classes.push("has-mini-event");
+        }
+        return classes;
+    }, [eventDates, selectedDate, timeZone]);
+    return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "calendar-mini-shell mx-3.5 my-2 rounded-panel border border-border bg-muted/30 p-3", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "mb-2 flex items-center justify-between gap-2", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("h2", { className: "truncate text-xs font-bold capitalize text-foreground", children: title }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { className: "flex items-center gap-1", children: [(0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "icon-sm", onClick: () => move("prev"), className: "grid h-7 w-7 cursor-pointer place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground", "aria-label": "Previous", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_6__["default"], { className: "h-4 w-4" }) }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_button__WEBPACK_IMPORTED_MODULE_2__.Button, { type: "button", variant: "ghost", size: "icon-sm", onClick: () => move("next"), className: "grid h-7 w-7 cursor-pointer place-items-center rounded-control text-muted-foreground transition hover:bg-muted hover:text-foreground", "aria-label": "Next", children: (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_7__["default"], { className: "h-4 w-4" }) })] })] }), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_fullcalendar_react__WEBPACK_IMPORTED_MODULE_8__["default"], { ref: miniCalendarRef, plugins: [_fullcalendar_daygrid__WEBPACK_IMPORTED_MODULE_9__["default"], _fullcalendar_interaction__WEBPACK_IMPORTED_MODULE_10__["default"]], initialView: "dayGridMonth", initialDate: currentDate, now: (0,_lib_timezone__WEBPACK_IMPORTED_MODULE_5__.zonedDateKey)(new Date(), timeZone), locale: "en", firstDay: 1, headerToolbar: false, height: "auto", fixedWeekCount: false, showNonCurrentDates: true, dayHeaderContent: renderDayHeader, events: [], datesSet: handleDatesSet, dateClick: handleDateClick, dayCellClassNames: dayCellClassNames })] }));
 });
 
 
@@ -12264,6 +12278,17 @@ const FULL_CALENDAR_PLUGINS = [
     _fullcalendar_luxon3__WEBPACK_IMPORTED_MODULE_10__["default"],
 ];
 const renderMoreLinkText = (count) => `+${count} nữa`;
+const handleMoreLinkDidMount = ({ el }) => {
+    el.setAttribute("role", "button");
+};
+const EVENT_TIME_FORMAT = {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: false,
+};
+const CALENDAR_VIEWS_CONFIG = {
+    timeGridWeek: { eventMaxStack: 2 },
+};
 const CalendarGrid = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function CalendarGrid({ calendarRef, hidden = false, events, timeZone, loading, onDatesSet, onSelect, onDateClick, onEventClick, onEventMove, onTaskCompletionToggle, taskCompletionBusy, }) {
     const containerRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
     const lastSelectionEventRef = (0,react__WEBPACK_IMPORTED_MODULE_1__.useRef)(null);
@@ -12307,19 +12332,26 @@ const CalendarGrid = (0,react__WEBPACK_IMPORTED_MODULE_1__.memo)(function Calend
                                         : "cursor-pointer"}` })) : isTask && isCompletedTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_11__["default"], { "aria-hidden": "true", className: "calendar-event-status mr-1 inline-block h-3.5 w-3.5 align-text-bottom" })) : isTask ? ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(lucide_react__WEBPACK_IMPORTED_MODULE_12__["default"], { "aria-hidden": "true", className: "calendar-event-status mr-1 inline-block h-3.5 w-3.5 align-text-bottom" })) : null, arg.event.title] }), !arg.event.allDay && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)("p", { className: `mt-0.5 truncate text-xs font-medium leading-[1.2] tabular-nums ${isCompletedTask || isDeclined ? "line-through" : ""}`, children: arg.timeText }))] })] }));
     }, [onTaskCompletionToggle, taskCompletionBusy]);
     (0,react__WEBPACK_IMPORTED_MODULE_1__.useEffect)(() => {
-        if (!containerRef.current)
+        if (!containerRef.current || hidden)
             return;
+        let frameId;
         const observer = new ResizeObserver(() => {
-            calendarRef.current?.getApi().updateSize();
+            if (frameId !== undefined)
+                cancelAnimationFrame(frameId);
+            frameId = requestAnimationFrame(() => {
+                calendarRef.current?.getApi().updateSize();
+            });
         });
         observer.observe(containerRef.current);
-        return () => observer.disconnect();
-    }, [calendarRef]);
+        return () => {
+            if (frameId !== undefined)
+                cancelAnimationFrame(frameId);
+            observer.disconnect();
+        };
+    }, [calendarRef, hidden]);
     return ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsxs)("div", { ref: containerRef, hidden: hidden, className: hidden
             ? "hidden"
-            : "calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card [&_.fc-timeGridWeek-view]:min-w-[36rem] sm:[&_.fc-timeGridWeek-view]:min-w-0", children: [loading && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_loading_state__WEBPACK_IMPORTED_MODULE_6__.LoadingState, { label: "Loading...", className: "absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_fullcalendar_react__WEBPACK_IMPORTED_MODULE_13__["default"], { ref: calendarRef, plugins: FULL_CALENDAR_PLUGINS, initialView: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_INITIAL_VIEW, headerToolbar: false, locale: "en", timeZone: timeZone, firstDay: 1, height: "100%", nowIndicator: true, selectable: true, selectMinDistance: 5, selectMirror: true, editable: true, eventResizableFromStart: true, dayMaxEvents: 3, moreLinkText: renderMoreLinkText, moreLinkClick: "popover", moreLinkDidMount: ({ el }) => el.setAttribute("role", "button"), slotEventOverlap: false, displayEventEnd: true, eventTimeFormat: { hour: "numeric", minute: "2-digit", hour12: false }, views: {
-                    timeGridWeek: { eventMaxStack: 2 },
-                }, expandRows: true, navLinks: true, navLinkDayClick: "timeGridDay", slotDuration: "00:30:00", snapDuration: "00:15:00", defaultTimedEventDuration: "01:00:00", scrollTime: "08:00:00", selectLongPressDelay: 250, slotMinTime: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_SLOT_MIN_TIME, slotMaxTime: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_SLOT_MAX_TIME, allDayMaintainDuration: true, events: events, datesSet: onDatesSet, select: handleSelect, dateClick: handleDateClick, eventClick: onEventClick, eventDrop: onEventMove, eventResize: onEventMove, eventContent: renderEventContent })] }));
+            : "calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card [&_.fc-timeGridWeek-view]:min-w-[36rem] sm:[&_.fc-timeGridWeek-view]:min-w-0", children: [loading && ((0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_components_ui_loading_state__WEBPACK_IMPORTED_MODULE_6__.LoadingState, { label: "Loading...", className: "absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" })), (0,react_jsx_runtime__WEBPACK_IMPORTED_MODULE_0__.jsx)(_fullcalendar_react__WEBPACK_IMPORTED_MODULE_13__["default"], { ref: calendarRef, plugins: FULL_CALENDAR_PLUGINS, initialView: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_INITIAL_VIEW, headerToolbar: false, locale: "en", timeZone: timeZone, firstDay: 1, height: "100%", nowIndicator: true, selectable: true, selectMinDistance: 5, selectMirror: true, editable: true, eventResizableFromStart: true, dayMaxEvents: 3, moreLinkText: renderMoreLinkText, moreLinkClick: "popover", moreLinkDidMount: handleMoreLinkDidMount, slotEventOverlap: false, displayEventEnd: true, eventTimeFormat: EVENT_TIME_FORMAT, views: CALENDAR_VIEWS_CONFIG, expandRows: true, navLinks: true, navLinkDayClick: "timeGridDay", slotDuration: "00:30:00", snapDuration: "00:15:00", defaultTimedEventDuration: "01:00:00", scrollTime: "08:00:00", selectLongPressDelay: 250, slotMinTime: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_SLOT_MIN_TIME, slotMaxTime: _types_calendar_constants__WEBPACK_IMPORTED_MODULE_4__.CALENDAR_SLOT_MAX_TIME, allDayMaintainDuration: true, events: events, datesSet: onDatesSet, select: handleSelect, dateClick: handleDateClick, eventClick: onEventClick, eventDrop: onEventMove, eventResize: onEventMove, eventContent: renderEventContent })] }));
 });
 
 
@@ -14362,6 +14394,7 @@ function useCalendarView(calendarRef) {
     const [range, setRange] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(_utils_calendar_event_utils__WEBPACK_IMPORTED_MODULE_2__.createInitialCalendarRange);
     const [title, setTitle] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)("");
     const [activeView, setActiveView] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(_types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_INITIAL_VIEW);
+    const activeViewRef = (0,react__WEBPACK_IMPORTED_MODULE_0__.useRef)(_types_calendar_constants__WEBPACK_IMPORTED_MODULE_1__.CALENDAR_INITIAL_VIEW);
     const [currentDate, setCurrentDate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone));
     const [selectedDate, setSelectedDate] = (0,react__WEBPACK_IMPORTED_MODULE_0__.useState)(() => (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone));
     const syncCustomViewState = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view, anchorDate) => {
@@ -14376,33 +14409,41 @@ function useCalendarView(calendarRef) {
         syncCustomViewState(activeView, currentDate);
     }, [activeView, currentDate, syncCustomViewState]);
     const handleDatesSet = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((arg) => {
-        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView))
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeViewRef.current))
             return;
         setRange({
             startAt: arg.start.toISOString(),
             endAt: arg.end.toISOString(),
         });
         setTitle(arg.view.title);
+        activeViewRef.current = arg.view.type;
         setActiveView(arg.view.type);
         setCurrentDate((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(arg.view.calendar.getDate(), timeZone));
         setCalendarApi(calendarRef.current?.getApi() ?? null);
-    }, [activeView, calendarRef, timeZone]);
+    }, [calendarRef, timeZone]);
+    const scheduleFullCalendarViewChange = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view, date) => {
+        const dateKey = (0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(date);
+        queueMicrotask(() => {
+            const api = calendarApi ?? calendarRef.current?.getApi();
+            if (!api)
+                return;
+            api.changeView(view, dateKey);
+            requestAnimationFrame(() => api.updateSize());
+        });
+    }, [calendarApi, calendarRef]);
     const handleViewChange = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view) => {
+        activeViewRef.current = view;
         if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(view)) {
             setActiveView(view);
             syncCustomViewState(view, currentDate);
             return;
         }
         setActiveView(view);
-        const api = calendarApi ?? calendarRef.current?.getApi();
-        if (!api)
-            return;
-        api.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(currentDate));
-        api.changeView(view);
-        requestAnimationFrame(() => api.updateSize());
-    }, [calendarApi, calendarRef, currentDate, syncCustomViewState]);
+        scheduleFullCalendarViewChange(view, currentDate);
+    }, [currentDate, scheduleFullCalendarViewChange, syncCustomViewState]);
     const navigateToViewOnDate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((view, date) => {
         const anchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(date, timeZone);
+        activeViewRef.current = view;
         setSelectedDate(anchor);
         setCurrentDate(anchor);
         if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(view)) {
@@ -14411,47 +14452,50 @@ function useCalendarView(calendarRef) {
             return;
         }
         setActiveView(view);
-        const api = calendarApi ?? calendarRef.current?.getApi();
-        if (!api)
-            return;
-        api.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(anchor));
-        api.changeView(view);
-        requestAnimationFrame(() => api.updateSize());
-    }, [calendarApi, calendarRef, syncCustomViewState, timeZone]);
+        scheduleFullCalendarViewChange(view, anchor);
+    }, [scheduleFullCalendarViewChange, syncCustomViewState, timeZone]);
     const handleCalendarNavigate = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((direction) => {
-        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView)) {
-            const nextAnchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.shiftAnchorDateForCustomView)(activeView, currentDate, direction, timeZone);
+        const currentView = activeViewRef.current;
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(currentView)) {
+            const nextAnchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.shiftAnchorDateForCustomView)(currentView, currentDate, direction, timeZone);
             if (direction === "today") {
                 setSelectedDate(nextAnchor);
             }
-            syncCustomViewState(activeView, nextAnchor);
+            syncCustomViewState(currentView, nextAnchor);
             return;
         }
-        const api = calendarApi ?? calendarRef.current?.getApi();
-        if (!api)
-            return;
-        if (direction === "prev")
-            api.prev();
-        if (direction === "next")
-            api.next();
-        if (direction !== "today")
-            return;
-        const today = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone);
-        api.today();
-        setSelectedDate(today);
-        setCurrentDate(today);
-    }, [activeView, calendarApi, calendarRef, currentDate, syncCustomViewState, timeZone]);
+        if (direction === "today") {
+            const today = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(new Date(), timeZone);
+            setSelectedDate(today);
+            setCurrentDate(today);
+        }
+        queueMicrotask(() => {
+            const api = calendarApi ?? calendarRef.current?.getApi();
+            if (!api)
+                return;
+            if (direction === "prev")
+                api.prev();
+            else if (direction === "next")
+                api.next();
+            else
+                api.today();
+        });
+    }, [calendarApi, calendarRef, currentDate, syncCustomViewState, timeZone]);
     const handleMiniCalendarDateSelect = (0,react__WEBPACK_IMPORTED_MODULE_0__.useCallback)((date) => {
         const anchor = (0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.toCalendarAnchorDate)(date, timeZone);
         setSelectedDate(anchor);
         setCurrentDate(anchor);
-        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(activeView)) {
-            syncCustomViewState(activeView, anchor);
+        const currentView = activeViewRef.current;
+        if ((0,_utils_calendar_view_range_utils__WEBPACK_IMPORTED_MODULE_4__.isCustomCalendarView)(currentView)) {
+            syncCustomViewState(currentView, anchor);
             return;
         }
-        const api = calendarApi ?? calendarRef.current?.getApi();
-        api?.gotoDate((0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(anchor));
-    }, [activeView, calendarApi, calendarRef, syncCustomViewState, timeZone]);
+        const dateKey = (0,_utils_calendar_date_utils__WEBPACK_IMPORTED_MODULE_3__.formatLocalDateKey)(anchor);
+        queueMicrotask(() => {
+            const api = calendarApi ?? calendarRef.current?.getApi();
+            api?.gotoDate(dateKey);
+        });
+    }, [calendarApi, calendarRef, syncCustomViewState, timeZone]);
     return {
         activeView,
         currentDate,
