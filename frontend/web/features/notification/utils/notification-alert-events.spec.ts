@@ -65,3 +65,55 @@ test("muted or read notifications never alert and are not replayed on filter/mut
   assert.equal(count, 0);
   stopEnabled();
 });
+
+test("alerts for project, document, meeting, channel, and non-foreground calendar bell notifications without duplicating foreground calendar push", () => {
+  const target = new EventTarget();
+  const seen = new Set<string>();
+  let count = 0;
+  const stop = listenForNotificationAlerts(
+    target,
+    seen,
+    true,
+    () => {
+      count++;
+    },
+    { isVisible: () => true, isFocused: () => true },
+  );
+
+  for (const [index, type] of [
+    NotificationType.PROJECT_TASK_ASSIGNED,
+    NotificationType.DOCUMENT_SHARED,
+    NotificationType.MEETING_INVITATION,
+    NotificationType.CHANNEL_MEMBER_ADDED,
+    NotificationType.CALENDAR_REMINDER,
+  ].entries()) {
+    target.dispatchEvent(
+      new CustomEvent(NOTIFICATION_RECEIVED_EVENT, {
+        detail: {
+          id: `bell-${index}`,
+          type,
+          isRead: false,
+          metadata:
+            type === NotificationType.CALENDAR_REMINDER
+              ? { method: "ALERT" }
+              : undefined,
+        },
+      }),
+    );
+  }
+  assert.equal(count, 5);
+
+  target.dispatchEvent(
+    new CustomEvent(NOTIFICATION_RECEIVED_EVENT, {
+      detail: {
+        id: "calendar-push-foreground",
+        type: NotificationType.CALENDAR_REMINDER,
+        isRead: false,
+        metadata: { method: "PUSH", channels: ["ALERT", "PUSH"] },
+      },
+    }),
+  );
+  assert.equal(count, 5);
+
+  stop();
+});
