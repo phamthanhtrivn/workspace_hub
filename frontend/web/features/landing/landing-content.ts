@@ -44,7 +44,7 @@ export const LANDING_MODULES = [
     icon: FolderKanban,
     title: "Give every next step a place.",
     description:
-      "Turn a shared goal into tasks, assign responsibilities, and follow progress across board, list, schedule and Gantt views. Task notifications open the task at the comment or section that changed.",
+      "Track tasks across the board, backlog, schedule and Gantt views. In the backlog, see who owns a task, start a focus session, add a subtask or open its chat. Task notifications open the task at the comment or section that changed.",
   },
   {
     id: "calendar",
