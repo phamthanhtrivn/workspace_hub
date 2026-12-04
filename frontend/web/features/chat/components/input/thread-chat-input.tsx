@@ -5,6 +5,7 @@ import { MAX_ATTACHMENT_SIZE_BYTES, ATTACHMENT_SIZE_LIMIT_MESSAGE, getUploadMime
 import { CHAT_COMPOSER_MESSAGES } from "../../constants/composer.constants";
 import type { ComposerSendHandler } from "../../types/composer.types";
 import { useComposerSend } from "../../hooks/input/useComposerSend";
+import { useRefocusAfterSend } from "../../hooks/input/useRefocusAfterSend";
 import { useThreadComposerFocus } from "../../hooks/input/useThreadComposerFocus";
 import { IconButton } from "@/components/ui/icon-button";
 import { FIELD_FOCUS_CONTAINER_CLASS_NAME } from "@/components/ui/field-focus";
@@ -50,6 +51,7 @@ import { useChannelMembersSearch } from "../../hooks/useChannelMembersSearch";
 import { getPresignedUrls, uploadToS3 } from "../../api/media.api";
 import { toast } from "sonner";
 import MentionDropdown from "./mention-dropdown";
+import { AI_BOT } from "../../constants/chat-identity";
 import EmojiPickerPopover from "./emoji-picker-popover";
 import MyFilesSelectModal from "../modals/shared/my-files-select-modal";
 
@@ -137,6 +139,7 @@ const ThreadChatInput = React.memo(
     const { isSending, send: sendDraft } = useComposerSend(`${activeConversationId ?? ""}:${threadId ?? ""}`);
     const isUploading = uploadingMedia.some((m) => m.status === "uploading");
     const isBusy = isUploading || isSending;
+    useRefocusAfterSend(textareaRef, isBusy);
     const hasFailedAttachments = uploadingMedia.some((media) => media.status === "error");
     const { membersResponse } = useChannelMembersSearch({
       channelId: activeConversationId,
@@ -282,12 +285,13 @@ const ThreadChatInput = React.memo(
         });
       }
 
+      // A DM thread only has two people, so @ suggests just the AI Bot.
       return getCachedMentionOptions(
         activeConversation?.members,
         memberProfiles,
         mentionQuery,
         authUserId,
-      );
+      ).filter((option) => option.id === AI_BOT.mentionId);
     }, [
       activeChatType,
       groupMention,

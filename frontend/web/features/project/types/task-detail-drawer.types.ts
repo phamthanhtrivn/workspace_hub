@@ -7,6 +7,7 @@ import type {
   TaskDependency,
   TaskLabel,
 } from "./project";
+import type { TaskDetailFocusTarget } from "../constants/task-detail-focus.constants";
 
 export type TaskDrawerUpdatePayload = UpdateTaskPayload & {
   assignees?: Task["assignees"];
@@ -35,4 +36,8 @@ export interface TaskDetailDrawerProps {
   canContributeTask?: boolean;
   canComment?: boolean;
   canEditDocuments?: boolean;
+  /** What a notification link asked the drawer to scroll to. */
+  focusTarget?: TaskDetailFocusTarget;
+  /** Called once the drawer has scrolled to `focusTarget`. */
+  onFocusTargetConsumed?: () => void;
 }

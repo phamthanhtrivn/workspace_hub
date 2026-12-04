@@ -44,7 +44,7 @@ export const LANDING_MODULES = [
     icon: FolderKanban,
     title: "Give every next step a place.",
     description:
-      "Turn a shared goal into tasks, assign responsibilities, and follow progress across board, list, schedule and Gantt views.",
+      "Track tasks across the board, backlog, schedule and Gantt views. In the backlog, see who owns a task, start a focus session, add a subtask or open its chat. In Task Detail, ask AI about decisions in comments or compare attachments with the checklist. Task notifications open the task at the comment or section that changed.",
   },
   {
     id: "calendar",
@@ -68,7 +68,7 @@ export const LANDING_MODULES = [
     icon: MessageSquareText,
     title: "Keep the conversation close to the work.",
     description:
-      "Discuss ideas in channels and threads, invite members with avatar chips, send independent file copies, and ask AI Bot a question without leaving the conversation.",
+      "Discuss ideas in channels and threads, invite members with avatar chips, send independent file copies, and ask AI Bot about a thread or its document without leaving the conversation. Get a distinct sound and tab title when a message or notification arrives, and pick up at an unread marker when you come back.",
   },
   {
     id: "meetings",
@@ -92,7 +92,7 @@ export const LANDING_MODULES = [
     icon: BookOpen,
     title: "Ask questions. Follow the sources.",
     description:
-      "Organize private notebooks with descriptions, categories and accent colors. Browse in grid or list view, then explore cited answers with sources and notes beside the conversation.",
+      "Organize private notebooks with descriptions and categories. Browse in grid or list view, then add sources from uploads, Documents, your projects, chat or meeting summaries and explore cited answers with notes beside the conversation.",
   },
 ] as const satisfies readonly LandingModule[];
 
@@ -120,7 +120,7 @@ export const LANDING_FEATURE_CARDS = [
   {
     title: "Messages & Channels",
     description:
-      "Keep conversations, file sharing, threads and AI Bot alongside the team.",
+      "Keep conversations, file sharing, threads and AI Bot alongside the team, with separate message and notification alerts.",
     icon: MessageSquareText,
   },
   {
@@ -168,12 +168,12 @@ export const LANDING_FAQS = [
   {
     question: "What can I do with AI?",
     answer:
-      "Notebook AI answers questions using selected sources and provides citations. AI Assistant helps you understand tasks and schedules on Dashboard, Projects and Calendar. In Messages, mention @AI Bot or summarize an attachment. Recording owners can generate meeting summaries for people with recording access. Features depend on your settings, permissions and configured services.",
+      "Notebook AI answers questions using selected sources and provides citations. AI Assistant helps you understand tasks and schedules on Dashboard, Projects and Calendar. In Messages, mention @AI Bot in channels, direct messages and threads, including questions about a thread’s document, or summarize an attachment. Recording owners can generate meeting summaries for people with recording access. Features depend on your settings, permissions and configured services.",
   },
   {
     question: "Are Notebook sources linked to my original files?",
     answer:
-      "Sources added to a notebook are private, independent copies. Changing or deleting the original does not update an accepted copy. You can upload supported documents and images directly or choose files you can access in Documents. Each notebook supports up to 5 sources, 20 MiB per file and 50 MiB total.",
+      "Sources added to a notebook are private, independent copies. Changing or deleting the original does not update an accepted copy. You can upload supported documents and images directly, choose files you can access in Documents or in projects you own or belong to, or use Add to notebook from Documents, task attachments, chat files and meeting summaries. Each notebook supports up to 5 sources, 20 MiB per file and 50 MiB total.",
   },
   {
     question: "What if AI is unavailable?",

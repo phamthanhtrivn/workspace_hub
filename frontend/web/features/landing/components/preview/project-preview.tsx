@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Calendar,
   CalendarClock,
+  Bot,
   CheckSquare2,
   ChevronDown,
   ChevronRight,
@@ -91,8 +92,6 @@ function ProjectTaskPreview({ task }: { task: PreviewProjectTask }) {
           {task.key}
         </span>
         <span className="flex items-center gap-1.5 text-muted-foreground">
-          <Timer aria-hidden="true" className="size-3.5" />
-          <MessageCircle aria-hidden="true" className="size-3.5" />
           <PriorityIcon
             aria-label={`${task.priority.toLowerCase()} priority`}
             className={
@@ -102,6 +101,11 @@ function ProjectTaskPreview({ task }: { task: PreviewProjectTask }) {
             }
           />
           <PreviewAvatar name={task.owner} />
+          <span className="ml-1 inline-flex shrink-0 items-center gap-1.5">
+            <Bot aria-label="Ask AI about this task" className="size-3.5" />
+            <Timer aria-hidden="true" className="size-3.5" />
+            <MessageCircle aria-hidden="true" className="size-3.5" />
+          </span>
         </span>
       </div>
     </div>

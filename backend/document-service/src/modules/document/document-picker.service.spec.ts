@@ -11,7 +11,8 @@ void test('personal picker paginates all owned personal files, including starred
     id: String(index),
     ownerUserId: 'owner',
     isStarred: index % 2 === 0,
-    versions: [{ id: `version-${index}` }],
+    type: 'FILE',
+    s3Key: `current-${index}`,
   }));
   const service = new DocumentPickerService(
     {
@@ -25,6 +26,15 @@ void test('personal picker paginates all owned personal files, including starred
           queries.push(query);
 
           return files.slice(query.skip, query.skip + query.take);
+        },
+      },
+      documentVersion: {
+        findMany: async ({ where }: { where: { OR: { documentItemId: string; s3Key: string }[] } }) => {
+          assert.equal(where.OR.length, 12);
+          return where.OR.map(({ documentItemId, s3Key }) => {
+            assert.equal(s3Key, `current-${documentItemId}`);
+            return { id: `version-${documentItemId}`, documentItemId };
+          });
         },
       },
     } as unknown as ConstructorParameters<typeof DocumentPickerService>[0],
@@ -47,6 +57,90 @@ void test('personal picker paginates all owned personal files, including starred
   );
   assert.equal((queries[0].where as { projectId: unknown }).projectId, null);
   assert.equal('isStarred' in queries[0].where, false);
+});
+void test('picker extensions keep folders and only matching files, and parse from a query string', async () => {
+  const { plainToInstance } = await import('class-transformer');
+  const { validate } = await import('class-validator');
+  const parsed = plainToInstance(DocumentPickerQuery, {
+    scope: 'personal',
+    extensions: 'PDF, docx',
+  });
+  assert.deepEqual(parsed.extensions, ['pdf', 'docx']);
+  assert.equal((await validate(parsed)).length, 0);
+  const invalid = plainToInstance(DocumentPickerQuery, {
+    scope: 'personal',
+    extensions: 'pdf,../x',
+  });
+  assert.notEqual((await validate(invalid)).length, 0);
+
+  const wheres: object[] = [];
+  const service = new DocumentPickerService(
+    {
+      documentItem: {
+        count: async ({ where }: { where: object }) => {
+          wheres.push(where);
+          return 0;
+        },
+        findMany: async ({ where }: { where: object }) => {
+          wheres.push(where);
+          return [];
+        },
+      },
+    } as unknown as ConstructorParameters<typeof DocumentPickerService>[0],
+    {} as ConstructorParameters<typeof DocumentPickerService>[1],
+    {
+      enrichDocumentItems: async (rows: object[]) => rows,
+    } as unknown as ConstructorParameters<typeof DocumentPickerService>[2],
+  );
+  await service.list('owner', 'owner@example.invalid', parsed);
+  assert.equal(wheres.length, 2);
+  for (const where of wheres)
+    assert.deepEqual((where as { AND: unknown }).AND, [
+      {
+        OR: [
+          { type: 'FOLDER' },
+          { name: { endsWith: '.pdf', mode: 'insensitive' } },
+          { name: { endsWith: '.docx', mode: 'insensitive' } },
+        ],
+      },
+    ]);
+
+  wheres.length = 0;
+  await service.list(
+    'owner',
+    'owner@example.invalid',
+    Object.assign(new DocumentPickerQuery(), { scope: 'personal' }),
+  );
+  assert.equal('AND' in wheres[0], false);
+});
+void test('picker pins Current v1 after v2 was uploaded and leaves folders unversioned', async () => {
+  const history = [
+    { id: 'v2', documentItemId: 'doc', versionNumber: 2, s3Key: 'new-upload' },
+    { id: 'v1', documentItemId: 'doc', versionNumber: 1, s3Key: 'restored' },
+  ];
+  const service = new DocumentPickerService(
+    {
+      documentItem: {
+        count: async () => 2,
+        findMany: async () => [
+          { id: 'doc', type: 'FILE', s3Key: 'restored', versions: [history[0]] },
+          { id: 'folder', type: 'FOLDER', s3Key: null, versions: [] },
+        ],
+      },
+      documentVersion: {
+        findMany: async ({ where }: { where: { OR: { documentItemId: string; s3Key: string }[] } }) => {
+          assert.deepEqual(where.OR, [{ documentItemId: 'doc', s3Key: 'restored' }]);
+          return history.filter(v => v.s3Key === where.OR[0].s3Key);
+        },
+      },
+    } as unknown as ConstructorParameters<typeof DocumentPickerService>[0],
+    {} as ConstructorParameters<typeof DocumentPickerService>[1],
+    { enrichDocumentItems: async (rows: object[]) => rows } as unknown as ConstructorParameters<typeof DocumentPickerService>[2],
+  );
+  const { data } = await service.list('owner', 'owner@example.invalid', { scope: 'personal' });
+  assert.equal(data[0].versionId, 'v1');
+  assert.deepEqual(data[0].versions, [history[1]]);
+  assert.equal(data[1].versionId, undefined);
 });
 void test('shared root checks authoritative membership once per project and never matches another bound account by email', async (context) => {
   const previous = {

@@ -21,6 +21,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatSimpleDate } from "@/features/project/utils/task-dates";
 import { LoadingState } from "@/components/ui/loading-state";
+import {
+  TASK_DETAIL_SECTION_ATTRIBUTE,
+  TASK_DETAIL_SECTION_READY_ATTRIBUTE,
+  TaskDetailSection,
+  taskCommentElementId,
+} from "@/features/project/constants/task-detail-focus.constants";
 
 interface TaskCommentsSectionProps {
   task: Task;
@@ -120,7 +126,13 @@ export default function TaskCommentsSection({
   };
 
   return (
-    <div className="space-y-4 border-t border-border pb-2 pt-4">
+    <div
+      className="space-y-4 border-t border-border pb-2 pt-4"
+      {...{
+        [TASK_DETAIL_SECTION_ATTRIBUTE]: TaskDetailSection.COMMENTS,
+        [TASK_DETAIL_SECTION_READY_ATTRIBUTE]: String(!isLoading),
+      }}
+    >
       <h3 className="flex select-none items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <MessageSquare className="h-3.5 w-3.5" />
         Activity Comments ({comments.length})
@@ -146,7 +158,11 @@ export default function TaskCommentsSection({
       {comments.length ? (
         <div className="space-y-3">
           {comments.map((comment, index) => (
-            <div key={`${comment.id}-${index}`} className="flex gap-2.5">
+            <div
+              key={`${comment.id}-${index}`}
+              id={comment.id ? taskCommentElementId(comment.id) : undefined}
+              className="flex gap-2.5 rounded-panel"
+            >
               <Avatar
                 user={{
                   userId: comment.authorId,

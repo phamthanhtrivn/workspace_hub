@@ -5,6 +5,7 @@ import { getUploadMimeType } from "@/lib/upload-policy";
 import { CHAT_COMPOSER_MESSAGES } from "../../constants/composer.constants";
 import type { ComposerSendHandler } from "../../types/composer.types";
 import { useComposerSend } from "../../hooks/input/useComposerSend";
+import { useRefocusAfterSend } from "../../hooks/input/useRefocusAfterSend";
 import { IconButton } from "@/components/ui/icon-button";
 import { FIELD_FOCUS_CONTAINER_CLASS_NAME } from "@/components/ui/field-focus";
 import { useId as useControlledPopupId } from "react";
@@ -25,6 +26,7 @@ import { composeMessageText } from "../../utils/message-draft";
 import { useChatMemberProfiles } from "../../hooks/useChatMemberProfiles";
 import { FileText, Image as ImageIcon, Mic, Paperclip, Send, Smile, Trash2, Type, Voicemail, X, UploadCloud, Folder } from "lucide-react";
 import { toast } from "sonner";
+import { useAppSelector } from "@/store/store";
 import { getPresignedUrls, uploadToS3 } from "../../api/media.api";
 import EmojiPickerPopover from "./emoji-picker-popover";
 import MyFilesSelectModal from "../modals/shared/my-files-select-modal";
@@ -37,6 +39,12 @@ import {
 } from "../../utils/voice-session-coordinator";
 import { Button } from "@/components/ui/button";
 import { MentionTextarea } from "./mention-textarea";
+import MentionDropdown from "./mention-dropdown";
+import { AI_BOT } from "../../constants/chat-identity";
+import {
+  getCachedMentionOptions,
+  type MentionMemberOption,
+} from "../../utils/mention-member-utils";
 import { AnchoredMenu } from "@/components/ui/anchored-popup";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -87,8 +95,12 @@ const DirectMessageInput = React.memo(
       ref,
     ) {
   const controlledPopupId = useControlledPopupId();
-      const { activeChatId: activeConversationId, activeChatType } =
-        useActiveChat();
+      const {
+        activeChat: activeConversation,
+        activeChatId: activeConversationId,
+        activeChatType,
+      } = useActiveChat();
+      const authUserId = useAppSelector((state) => state.auth.userId);
       const { isSending, send: sendDraft } = useComposerSend(activeConversationId);
       const resolvedPlaceholder = placeholder ?? "Type a message...";
       const memberProfiles = useChatMemberProfiles();
@@ -105,6 +117,12 @@ const DirectMessageInput = React.memo(
       const [isMyFilesModalOpen, setIsMyFilesModalOpen] = useState(false);
 
       const textareaRef = useRef<HTMLTextAreaElement>(null);
+      const mentionListId = React.useId();
+      const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+      const [mentionStartIndex, setMentionStartIndex] = useState(-1);
+      const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
+      const [mentions, setMentions] = useState<string[]>([]);
+      const [mentionNames, setMentionNames] = useState<string[]>([]);
       const fileInputRef = useRef<HTMLInputElement>(null);
       const emojiButtonRef = useRef<HTMLButtonElement>(null);
       const micOptionsRef = useRef<HTMLDivElement>(null);
@@ -253,8 +271,21 @@ const DirectMessageInput = React.memo(
       }, [activeConversationId, autoFocusOnConversationChange, onTypingChange]);
 
       const handleTyping = useCallback(
-        (text: string) => {
+        (text: string, cursorPosition: number = text.length) => {
           setMessage(text);
+          const match = text
+            .substring(0, cursorPosition)
+            .match(/(?:^|\s)@([^\s]*)$/);
+          if (match) {
+            setMentionQuery(match[1]);
+            setMentionStartIndex(
+              text.substring(0, cursorPosition).lastIndexOf("@"),
+            );
+            setSelectedMentionIndex(0);
+          } else {
+            setMentionQuery(null);
+            setMentionStartIndex(-1);
+          }
           if (interimMessage) {
             clearInterim();
           }
@@ -476,11 +507,12 @@ const DirectMessageInput = React.memo(
       const copiedPaste = useCopiedMessagePaste({
         chatId: activeConversationId,
         chatType: activeChatType,
-        onInsertText: handleTyping,
+        onInsertText: (text: string) => handleTyping(text),
         uploadFiles: uploadFilesList,
       });
       const isUploading = uploadingMedia.some((media) => media.status === "uploading") || copiedPaste.isDownloading;
       const isBusy = isUploading || isSending;
+      useRefocusAfterSend(textareaRef, isBusy);
       const hasFailedAttachments = uploadingMedia.some((media) => media.status === "error") || copiedPaste.hasFailedDownloads;
 
       const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
@@ -495,6 +527,53 @@ const DirectMessageInput = React.memo(
       const removeFile = useCallback((id: string) => {
         setUploadingMedia((prev) => prev.filter((media) => media.id !== id));
       }, []);
+
+      const mentionOptions = React.useMemo(
+        () =>
+          mentionQuery === null
+            ? []
+            : // A DM only has two people, so @ suggests just the AI Bot.
+              getCachedMentionOptions(
+                activeConversation?.members,
+                memberProfiles,
+                mentionQuery,
+                authUserId,
+              ).filter((option) => option.id === AI_BOT.mentionId),
+        [activeConversation?.members, authUserId, memberProfiles, mentionQuery],
+      );
+
+      useEffect(() => {
+        if (selectedMentionIndex >= mentionOptions.length) {
+          setSelectedMentionIndex(0);
+        }
+      }, [mentionOptions.length, selectedMentionIndex]);
+
+      const insertMention = useCallback(
+        (user: MentionMemberOption) => {
+          if (mentionStartIndex === -1) return;
+          const before = message.substring(0, mentionStartIndex);
+          const after = message.substring(
+            textareaRef.current?.selectionStart ?? message.length,
+          );
+          setMessage(`${before}@${user.name} ${after}`);
+          setMentionNames((previous) =>
+            previous.includes(user.name) ? previous : [...previous, user.name],
+          );
+          setMentions((previous) =>
+            previous.includes(user.id) ? previous : [...previous, user.id],
+          );
+          setMentionQuery(null);
+          setMentionStartIndex(-1);
+          setTimeout(() => {
+            const textarea = textareaRef.current;
+            if (!textarea) return;
+            const position = before.length + user.name.length + 2;
+            textarea.focus();
+            textarea.setSelectionRange(position, position);
+          }, 0);
+        },
+        [message, mentionStartIndex],
+      );
 
       const handleSend = useCallback(async () => {
         if (isSending) return;
@@ -524,8 +603,13 @@ const DirectMessageInput = React.memo(
         await sendDraft(() => onSendMessage(
           finalMessage.trim(),
           mediaList.length ? mediaList : undefined,
+          mentions.length > 0 ? mentions : undefined,
         ), () => {
           setMessage((current) => current === message ? "" : current);
+          setMentions([]);
+          setMentionNames([]);
+          setMentionQuery(null);
+          setMentionStartIndex(-1);
           clearInterim();
           setShowPreview(false);
           const sentIds = new Set(uploadingMedia.map((media) => media.id));
@@ -547,6 +631,7 @@ const DirectMessageInput = React.memo(
         isUploading,
         hasFailedAttachments,
         message,
+        mentions,
         onSendMessage,
         onTypingChange,
         uploadingMedia,
@@ -632,6 +717,14 @@ const DirectMessageInput = React.memo(
               </div>
             )}
 
+            <MentionDropdown
+              id={mentionListId}
+              query={mentionQuery}
+              members={mentionOptions}
+              selectedIndex={selectedMentionIndex}
+              onSelect={insertMention}
+            />
+
             <div
               className={`${FIELD_FOCUS_CONTAINER_CLASS_NAME} @container/composer flex flex-wrap bg-background border border-input transition-all relative items-center ${
                 compact ? "rounded-panel p-1.5 gap-1.5" : "rounded-panel p-2 gap-2"
@@ -689,8 +782,8 @@ const DirectMessageInput = React.memo(
                 )}
               </div>
 
-              <MessageComposerPreview id={`${controlledPopupId}-message-preview`} message={message} interimMessage={interimMessage} memberProfiles={memberProfiles} compact={compact} open={showPreview} className="flex-1 @max-[480px]/composer:order-first @max-[480px]/composer:basis-full">
-              <MentionTextarea mentionProfiles={memberProfiles} unstyled focusMode="container" aria-label="Direct message"
+              <MessageComposerPreview mentionNames={mentionNames} id={`${controlledPopupId}-message-preview`} message={message} interimMessage={interimMessage} memberProfiles={memberProfiles} compact={compact} open={showPreview} className="flex-1 @max-[480px]/composer:order-first @max-[480px]/composer:basis-full">
+              <MentionTextarea mentionProfiles={memberProfiles} mentionNames={mentionNames} unstyled focusMode="container" role="combobox" aria-label="Direct message" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={mentionQuery !== null && mentionOptions.length > 0} aria-controls={mentionQuery !== null && mentionOptions.length > 0 ? mentionListId : undefined} aria-activedescendant={mentionQuery !== null && mentionOptions.length > 0 ? `${mentionListId}-option-${selectedMentionIndex}` : undefined}
                 ref={textareaRef}
                 value={
                   message +
@@ -698,7 +791,7 @@ const DirectMessageInput = React.memo(
                     ? `${message ? " " : ""}${interimMessage}`
                     : "")
                 }
-                onChange={(event) => handleTyping(event.target.value)}
+                onChange={(event) => handleTyping(event.target.value, event.target.selectionStart)}
                 onPaste={handlePaste}
                 placeholder={resolvedPlaceholder}
                 disabled={isBusy}
@@ -709,6 +802,32 @@ const DirectMessageInput = React.memo(
                 }`}
                 rows={1}
                 onKeyDown={(event) => {
+                  if (mentionQuery !== null && mentionOptions.length > 0) {
+                    if (event.key === "ArrowUp") {
+                      event.preventDefault();
+                      setSelectedMentionIndex((previous) =>
+                        previous > 0 ? previous - 1 : mentionOptions.length - 1,
+                      );
+                      return;
+                    }
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      setSelectedMentionIndex((previous) =>
+                        previous < mentionOptions.length - 1 ? previous + 1 : 0,
+                      );
+                      return;
+                    }
+                    if (event.key === "Enter" || event.key === "Tab") {
+                      event.preventDefault();
+                      insertMention(mentionOptions[selectedMentionIndex]);
+                      return;
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setMentionQuery(null);
+                      return;
+                    }
+                  }
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
                     handleSend();

@@ -62,7 +62,12 @@ import { useProjectSidebarState } from "@/features/project/hooks/use-project-sid
 import { projectSocketService } from "../api/project-socket.service";
 import { useLinkedProjectTask } from "../hooks/use-linked-project-task";
 import { useProjectLocation } from "../hooks/use-project-location";
-import { LEGACY_PROJECT_SETTINGS_VIEW, PROJECT_DETAIL_QUERY } from "../utils/project-navigation";
+import {
+  LEGACY_PROJECT_SETTINGS_VIEW,
+  PROJECT_DETAIL_QUERY,
+  parseTaskDetailFocus,
+  withoutTaskDetailFocus,
+} from "../utils/project-navigation";
 import { QueryFeedback } from "@/components/common/query-feedback";
 
 export default function ProjectDetailScreen() {
@@ -182,23 +187,36 @@ export default function ProjectDetailScreen() {
     if (selectedTaskSnapshot?.id === openedUrlTaskId) setSelectedTask(null);
   }
 
+  const requestedTaskFocus = requestedTaskId
+    ? parseTaskDetailFocus(new URLSearchParams(searchParams.toString()))
+    : undefined;
+  const replaceProjectQuery = (nextParams: URLSearchParams) => {
+    const query = nextParams.toString();
+    router.replace(`/projects/${projectId}${query ? `?${query}` : ""}`, { scroll: false });
+  };
+  // Drop the notification target once the drawer has scrolled to it, so a
+  // refresh or Back does not jump again.
+  const consumeTaskFocus = () => {
+    if (!requestedTaskFocus) return;
+    replaceProjectQuery(withoutTaskDetailFocus(new URLSearchParams(searchParams.toString())));
+  };
+
   const closeTaskDrawer = () => {
     setSelectedTask(null);
     if (!requestedTaskId) return;
-    const nextParams = new URLSearchParams(searchParams.toString());
+    const nextParams = withoutTaskDetailFocus(new URLSearchParams(searchParams.toString()));
     nextParams.delete(PROJECT_DETAIL_QUERY.taskId);
     nextParams.delete(PROJECT_DETAIL_QUERY.legacyTask);
-    const query = nextParams.toString();
-    router.replace(`/projects/${projectId}${query ? `?${query}` : ""}`, { scroll: false });
+    replaceProjectQuery(nextParams);
   };
 
   const selectTask = (task: Task) => {
     setSelectedTask(task);
     if (!requestedTaskId || requestedTaskId === task.id) return;
-    const nextParams = new URLSearchParams(searchParams.toString());
+    const nextParams = withoutTaskDetailFocus(new URLSearchParams(searchParams.toString()));
     nextParams.delete(PROJECT_DETAIL_QUERY.legacyTask);
     nextParams.set(PROJECT_DETAIL_QUERY.taskId, task.id);
-    router.replace(`/projects/${projectId}?${nextParams.toString()}`, { scroll: false });
+    replaceProjectQuery(nextParams);
   };
 
   const {
@@ -520,6 +538,8 @@ export default function ProjectDetailScreen() {
           members={projectWithMembers.members}
           project={project}
           onClose={closeTaskDrawer}
+          focusTarget={selectedTask.id === requestedTaskId ? requestedTaskFocus : undefined}
+          onFocusTargetConsumed={consumeTaskFocus}
           onOpenChat={(task) => setChatTask(task)}
           onTaskClick={selectTask}
           onUpdateTask={handleUpdateTaskDirect}

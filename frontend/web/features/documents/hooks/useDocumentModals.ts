@@ -27,6 +27,8 @@ export function useDocumentModals() {
   );
   const [isShareToChatOpen, setIsShareToChatOpen] = useState(false);
 
+  const [notebookItem, setNotebookItem] = useState<DocumentItem | null>(null);
+
   // Open Handlers
   const openCreateFolder = useCallback(() => setIsCreateFolderOpen(true), []);
   const closeCreateFolder = useCallback(() => setIsCreateFolderOpen(false), []);
@@ -78,6 +80,12 @@ export function useDocumentModals() {
     setIsShareToChatOpen(false);
   }, []);
 
+  const openAddToNotebook = useCallback(
+    (item: DocumentItem) => setNotebookItem(item),
+    [],
+  );
+  const closeAddToNotebook = useCallback(() => setNotebookItem(null), []);
+
   return {
     isCreateFolderOpen,
     openCreateFolder,
@@ -108,5 +116,9 @@ export function useDocumentModals() {
     isShareToChatOpen,
     openShareToChatModal,
     closeShareToChatModal,
+
+    notebookItem,
+    openAddToNotebook,
+    closeAddToNotebook,
   };
 }

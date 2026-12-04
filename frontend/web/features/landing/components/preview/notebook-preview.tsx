@@ -8,6 +8,7 @@ import {
   Lock,
   Bot,
 } from "lucide-react";
+import { NOTEBOOK_SOURCE_ORIGINS_HINT } from "@/features/ai/constants/add-to-notebook";
 import { PreviewShell } from "./preview-shell";
 import { PreviewAction, PreviewBadge, PreviewHeading } from "./preview-ui";
 import {
@@ -61,6 +62,9 @@ export function NotebookPreview() {
                 <Plus aria-hidden="true" />
                 Add sources
               </PreviewAction>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {NOTEBOOK_SOURCE_ORIGINS_HINT}
+              </p>
               {["Research brief.pdf", "Interview notes.docx"].map((name) => (
                 <div key={name} className="flex min-w-0 items-start gap-2">
                   <Check

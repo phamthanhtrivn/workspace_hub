@@ -9,16 +9,29 @@ import type { Actor } from "../../common/types";
 import type { Metrics, WorkContext, WorkScope } from "./work-assistant.types";
 import { workContextRequest } from "../../infrastructure/integrations/work-context.client";
 import { projectSchema, calendarSchema } from "./work-context.schemas";
+import {
+  taskDocumentIds,
+  taskPermissionState,
+  authorizeTaskEvidence,
+} from "./task-evidence";
 import { rankTasks } from "./work-task-ranking";
 import { freeSlots, workRange } from "./work-time";
 
 @Injectable()
 export class WorkContextService {
+  taskPermissionState(actor: Actor, scope: WorkScope) {
+    return taskPermissionState(actor, scope);
+  }
+  authorizeEvidence(...args: Parameters<typeof authorizeTaskEvidence>) {
+    return authorizeTaskEvidence(...args);
+  }
   async authorize(actor: Actor, projectIds: string[], signal?: AbortSignal) {
     if (!projectIds.length) return new Set<string>();
     const ids = [...new Set(projectIds)];
     if (ids.length > 1000)
-      throw new ServiceUnavailableException(AI_UI_MESSAGES.TOO_MANY_HISTORY_PROJECTS);
+      throw new ServiceUnavailableException(
+        AI_UI_MESSAGES.TOO_MANY_HISTORY_PROJECTS,
+      );
     const data = z
       .object({ projectIds: z.array(z.string().uuid()).max(1000) })
       .parse(
@@ -33,6 +46,10 @@ export class WorkContextService {
     return new Set(data.projectIds);
   }
   async requireScope(actor: Actor, scope: WorkScope, signal?: AbortSignal) {
+    if (scope.taskId) {
+      await taskDocumentIds(actor, scope, signal);
+      return;
+    }
     if (
       scope.projectId &&
       !(await this.authorize(actor, [scope.projectId], signal)).has(

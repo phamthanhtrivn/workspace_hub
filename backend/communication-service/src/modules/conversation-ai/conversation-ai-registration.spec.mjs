@@ -23,6 +23,13 @@ test('channel, DM and thread registration creates one request per message despit
           $executeRaw: async (sql, ...values) => {
             statements.push({ sql: sql.join('?'), values });
           },
+          message: { findUnique: async () => null, findFirst: async () => null },
+          directMessage: {
+            findUnique: async () => null,
+            findFirst: async () => null,
+          },
+          media: { findMany: async () => [] },
+          directMedia: { findMany: async () => [] },
         };
         const service = new ConversationAiService({}, {});
         const message = {
@@ -121,4 +128,192 @@ test('adding a mention by editing a channel/DM message or thread reply does not 
     );
     assert.equal(aiCalls, 0);
   }
+});
+
+test('a thread mention without an attachment uses the thread root document as context', async () => {
+  const previous = process.env.CONVERSATION_AI_ENABLED;
+  process.env.CONVERSATION_AI_ENABLED = 'true';
+  try {
+    for (const chatType of ['CHANNEL', 'DIRECT_MESSAGE']) {
+      const rootId = '11111111-1111-4111-8111-111111111111';
+      const mediaId = '22222222-2222-4222-8222-222222222222';
+      const rootMessage = {
+        id: rootId,
+        deletedAt: null,
+        recalled: false,
+        threadParentId: null,
+        channelId: 'chat',
+        conversationId: 'chat',
+        medias: [
+          { id: 'image', name: 'photo.png', sizeBytes: 10 },
+          { id: mediaId, name: 'report.pdf', sizeBytes: 1024 },
+        ],
+      };
+      if (chatType === 'DIRECT_MESSAGE') delete rootMessage.channelId;
+      else delete rootMessage.conversationId;
+      const statements = [];
+      const tx = {
+        $queryRaw: async () => [{ count: 0n }],
+        $executeRaw: async (sql, ...values) => {
+          statements.push({ sql: sql.join('?'), values });
+        },
+        message: { findFirst: async () => rootMessage },
+        directMessage: { findFirst: async () => rootMessage },
+        media: { findMany: async () => [] },
+        directMedia: { findMany: async () => [] },
+      };
+      const service = new ConversationAiService({}, {});
+      service.summaryMedia = async () => ({
+        id: mediaId,
+        messageId: rootId,
+        name: 'report.pdf',
+        s3Key: `chat-media/chat/${mediaId}_report.pdf`,
+        mimeType: 'application/pdf',
+        sizeBytes: 1024,
+        message: { ...rootMessage },
+      });
+      await service.register(
+        {
+          id: 'reply',
+          type: 'TEXT',
+          content: '@AI Bot tóm tắt tài liệu',
+          threadParentId: rootId,
+        },
+        'sender',
+        'chat',
+        chatType,
+        tx,
+      );
+      const insert = statements.find((statement) =>
+        statement.sql.includes('INSERT INTO conversation_ai_requests'),
+      );
+      assert.ok(insert);
+      assert.ok(insert.values.includes(mediaId));
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CONVERSATION_AI_ENABLED;
+    else process.env.CONVERSATION_AI_ENABLED = previous;
+  }
+});
+
+function contextTx({ ownMedias = [], previous = null }) {
+  const statements = [];
+  return {
+    statements,
+    tx: {
+      $queryRaw: async () => [{ count: 0n }],
+      $executeRaw: async (sql, ...values) => {
+        statements.push({ sql: sql.join('?'), values });
+      },
+      message: { findFirst: async () => previous },
+      directMessage: { findFirst: async () => previous },
+      media: { findMany: async () => ownMedias },
+      directMedia: { findMany: async () => ownMedias },
+    },
+  };
+}
+
+function stubSummaryMedia(service, mediaId) {
+  service.summaryMedia = async () => ({
+    id: mediaId,
+    messageId: 'source',
+    name: 'report.pdf',
+    s3Key: `chat-media/chat/${mediaId}_report.pdf`,
+    mimeType: 'application/pdf',
+    sizeBytes: 1024,
+    message: {
+      id: 'source',
+      deletedAt: null,
+      recalled: false,
+      threadParentId: null,
+      channelId: 'chat',
+      conversationId: 'chat',
+    },
+  });
+}
+
+function insertedValues(statements) {
+  return statements.find((statement) =>
+    statement.sql.includes('INSERT INTO conversation_ai_requests'),
+  ).values;
+}
+
+async function withAiEnabled(run) {
+  const previous = process.env.CONVERSATION_AI_ENABLED;
+  process.env.CONVERSATION_AI_ENABLED = 'true';
+  try {
+    await run();
+  } finally {
+    if (previous === undefined) delete process.env.CONVERSATION_AI_ENABLED;
+    else process.env.CONVERSATION_AI_ENABLED = previous;
+  }
+}
+
+const mediaId = '33333333-3333-4333-8333-333333333333';
+const now = new Date('2026-12-04T10:00:00Z');
+const question = {
+  id: 'question',
+  type: 'TEXT',
+  content: '@AI Bot tóm tắt file này',
+  threadParentId: null,
+  createdAt: now,
+};
+
+test('a file attached to the @AI Bot message itself becomes the AI context', async () => {
+  await withAiEnabled(async () => {
+    for (const chatType of ['CHANNEL', 'DIRECT_MESSAGE']) {
+      const { tx, statements } = contextTx({
+        ownMedias: [
+          { id: 'image', name: 'photo.png', sizeBytes: 10 },
+          { id: mediaId, name: 'report.pdf', sizeBytes: 1024 },
+        ],
+      });
+      const service = new ConversationAiService({}, {});
+      stubSummaryMedia(service, mediaId);
+      await service.register(question, 'sender', 'chat', chatType, tx);
+      assert.ok(insertedValues(statements).includes(mediaId));
+    }
+  });
+});
+
+test('a file the same sender sent just before the question becomes the AI context', async () => {
+  await withAiEnabled(async () => {
+    const previous = {
+      deletedAt: null,
+      recalled: false,
+      senderId: 'sender',
+      threadParentId: null,
+      createdAt: new Date(now.getTime() - 60_000),
+      medias: [{ id: mediaId, name: 'report.pdf', sizeBytes: 1024 }],
+    };
+    const { tx, statements } = contextTx({ previous });
+    const service = new ConversationAiService({}, {});
+    stubSummaryMedia(service, mediaId);
+    await service.register(question, 'sender', 'chat', 'CHANNEL', tx);
+    assert.ok(insertedValues(statements).includes(mediaId));
+  });
+});
+
+test("another sender's file or an old file is not used as AI context", async () => {
+  await withAiEnabled(async () => {
+    const base = {
+      deletedAt: null,
+      recalled: false,
+      senderId: 'sender',
+      threadParentId: null,
+      createdAt: new Date(now.getTime() - 60_000),
+      medias: [{ id: mediaId, name: 'report.pdf', sizeBytes: 1024 }],
+    };
+    for (const previous of [
+      { ...base, senderId: 'someone-else' },
+      { ...base, createdAt: new Date(now.getTime() - 11 * 60_000) },
+      { ...base, recalled: true },
+    ]) {
+      const { tx, statements } = contextTx({ previous });
+      const service = new ConversationAiService({}, {});
+      stubSummaryMedia(service, mediaId);
+      await service.register(question, 'sender', 'chat', 'CHANNEL', tx);
+      assert.ok(!insertedValues(statements).includes(mediaId));
+    }
+  });
 });

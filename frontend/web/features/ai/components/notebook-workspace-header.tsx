@@ -35,7 +35,7 @@ export function NotebookWorkspaceHeader({
             <ArrowLeft aria-hidden="true" />
           </Link>
         </Button>
-        <NotebookIcon theme={notebook.color_theme} className="hidden sm:grid" />
+        <NotebookIcon className="hidden sm:grid" />
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <h1
@@ -50,7 +50,6 @@ export function NotebookWorkspaceHeader({
             </span>
             <NotebookCategory
               category={notebook.category}
-              theme={notebook.color_theme}
             />
           </div>
           {notebook.description && (

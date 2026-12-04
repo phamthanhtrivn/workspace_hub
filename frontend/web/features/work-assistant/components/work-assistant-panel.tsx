@@ -12,13 +12,14 @@ import Message from "./work-assistant-message";
 import WorkAssistantComposer from "./work-assistant-composer";
 import {
   conversationContextKey,
-  WORK_SUGGESTIONS,
+  WORK_SUGGESTIONS, TASK_SUGGESTIONS,
 } from "../constants/work-assistant";
 import { Spinner } from "@/components/ui/spinner";
 
 function Conversation({
   userId,
   projectId,
+  taskId,
   audience,
   contextLabel,
   onClose,
@@ -29,6 +30,7 @@ function Conversation({
   onConversationChange: (id: string) => void;
   userId: string;
   projectId?: string;
+  taskId?: string;
   audience: Audience;
   contextLabel: string;
   onClose: () => void;
@@ -40,6 +42,7 @@ function Conversation({
     audience,
     sessionId,
     showConversations,
+    taskId,
   );
   const [question, setQuestion] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
@@ -73,10 +76,10 @@ function Conversation({
     <SheetPanel
       open
       onClose={onClose}
-      modal={modal}
+      modal={modal || !!taskId}
       id="work-assistant-panel"
       aria-label="AI Assistant"
-      className="fixed bottom-20 right-4 z-50 flex max-h-[calc(100dvh-6rem)] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:rounded-none"
+      className={`fixed bottom-20 right-4 ${taskId ? "z-[120]" : "z-50"} flex max-h-[calc(100dvh-6rem)] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-full max-sm:rounded-none`}
     >
       <header className="flex shrink-0 items-center gap-2.5 border-b px-4 py-3">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-info-soft text-info-content ring-1 ring-border/60">
@@ -213,14 +216,14 @@ function Conversation({
                 <div className="space-y-4 py-4">
                   <div>
                     <h3 className="font-medium">
-                      What would you like to work on?
+                      {taskId ? "What would you like to know about this task?" : "What would you like to work on?"}
                     </h3>
                     <p className="mt-1 text-sm text-muted-foreground">
                       Ask a question or choose a starting point.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
-                    {WORK_SUGGESTIONS.map(({ label, question: prompt }) => (
+                    {(taskId ? TASK_SUGGESTIONS : WORK_SUGGESTIONS).map(({ label, question: prompt }) => (
                       <Button
                         key={label}
                         type="button"
@@ -238,7 +241,7 @@ function Conversation({
               )}
             {!assistant.history.isError &&
               assistant.messages.map((message) => (
-                <Message key={message.id} message={message} />
+                <Message onNavigate={taskId ? onClose : undefined} key={message.id} message={message} />
               ))}
             {assistant.pending && <Message message={assistant.pending} />}
             {assistant.reply &&
@@ -306,17 +309,19 @@ function Conversation({
 export default function WorkAssistantPanel({
   userId,
   projectId,
+  taskId,
   audience,
   contextLabel,
   onClose,
 }: {
   userId: string;
   projectId?: string;
+  taskId?: string;
   audience: Audience;
   contextLabel: string;
   onClose: () => void;
 }) {
-  const scopeKey = conversationContextKey(projectId, audience);
+  const scopeKey = conversationContextKey(projectId, audience, taskId);
   const [selectedSession, setSelectedSession] = useState<{
     scopeKey: string;
     sessionId?: string;
@@ -331,6 +336,7 @@ export default function WorkAssistantPanel({
       <Conversation
         key={userId + ":" + scopeKey + ":" + (sessionId ?? "latest")}
         userId={userId}
+        taskId={taskId}
         projectId={projectId}
         audience={audience}
         contextLabel={contextLabel}

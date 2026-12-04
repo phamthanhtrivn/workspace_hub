@@ -41,6 +41,7 @@ export interface GridViewCardProps {
   onManageVersions?: (item: DocumentItem) => void;
   onShare?: (item: DocumentItem) => void;
   onShareToChat?: (item: DocumentItem) => void;
+  onAddToNotebook?: (item: DocumentItem) => void;
   isProjectDocuments?: boolean;
 }
 
@@ -66,6 +67,7 @@ export function GridViewCard({
   onManageVersions,
   onShare,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments = false,
 }: GridViewCardProps) {
   const isFolder = item.type === DocumentItemType.FOLDER;
@@ -208,6 +210,7 @@ export function GridViewCard({
               onManageVersions={() => onManageVersions?.(item)}
               onShare={() => onShare?.(item)}
               onShareToChat={() => onShareToChat?.(item)}
+              onAddToNotebook={() => onAddToNotebook?.(item)}
               isProjectDocuments={isProjectDocuments}
             />
           )}

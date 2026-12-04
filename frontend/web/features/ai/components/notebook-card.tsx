@@ -10,7 +10,6 @@ import type {
   NotebookListItem,
   NotebookDialogAction,
 } from "../types/notebook-list";
-import { notebookThemes } from "../types/notebook-presentation";
 import {
   NotebookIcon,
   NotebookCategory,
@@ -30,7 +29,6 @@ export function NotebookCard({
   useAccountTimezone();
   const updated = new Date(notebook.updated_at);
   const validDate = !Number.isNaN(updated.getTime());
-  const theme = notebookThemes[notebook.color_theme ?? "navy"];
   const list = view === "list";
   const timestamp = (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
@@ -75,12 +73,12 @@ export function NotebookCard({
       {!list && (
         <div
           aria-hidden="true"
-          className={cn("h-1.5 shrink-0 rounded-t-panel", theme.strip)}
+          className="h-1.5 shrink-0 rounded-t-panel bg-primary"
         />
       )}
       {list ? (
         <>
-          <NotebookIcon theme={notebook.color_theme} />
+          <NotebookIcon />
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2
@@ -91,7 +89,6 @@ export function NotebookCard({
               </h2>
               <NotebookCategory
                 category={notebook.category}
-                theme={notebook.color_theme}
               />
             </div>
             {notebook.description && (
@@ -120,10 +117,9 @@ export function NotebookCard({
           <div className="flex flex-1 flex-col p-5">
             <div className="mb-4 flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-                <NotebookIcon theme={notebook.color_theme} />
+                <NotebookIcon />
                 <NotebookCategory
                   category={notebook.category}
-                  theme={notebook.color_theme}
                 />
               </div>
               <NotebookActionsMenu notebook={notebook} onAction={onAction} />

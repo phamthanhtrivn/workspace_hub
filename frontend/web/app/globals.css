@@ -348,6 +348,19 @@
   @media (pointer: coarse) {
     .touch-target { min-width: 2.75rem; min-height: 2.75rem; }
   }
+  /* iOS Safari zooms into text fields under 16px on focus and never zooms back out. */
+  @supports (-webkit-touch-callout: none) {
+    @media (pointer: coarse) {
+      :is(
+        input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+        textarea,
+        select,
+        .ios-field-text
+      ) {
+        font-size: 16px !important;
+      }
+    }
+  }
   .dark :is(button, a, [role="button"]).bg-primary {
     @apply inset-ring-1 inset-ring-primary-outline;
   }
