@@ -137,7 +137,11 @@ void test('picker pins Current v1 after v2 was uploaded and leaves folders unver
     {} as ConstructorParameters<typeof DocumentPickerService>[1],
     { enrichDocumentItems: async (rows: object[]) => rows } as unknown as ConstructorParameters<typeof DocumentPickerService>[2],
   );
-  const { data } = await service.list('owner', 'owner@example.invalid', { scope: 'personal' });
+  const { data } = await service.list(
+    'owner',
+    'owner@example.invalid',
+    Object.assign(new DocumentPickerQuery(), { scope: 'personal' }),
+  );
   assert.equal(data[0].versionId, 'v1');
   assert.deepEqual(data[0].versions, [history[1]]);
   assert.equal(data[1].versionId, undefined);
