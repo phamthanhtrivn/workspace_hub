@@ -137,9 +137,9 @@ const ThreadChatInput = React.memo(
 
     const activeConversationId = activeConversation?.id;
     const { isSending, send: sendDraft } = useComposerSend(`${activeConversationId ?? ""}:${threadId ?? ""}`);
-    useRefocusAfterSend(textareaRef, isSending);
     const isUploading = uploadingMedia.some((m) => m.status === "uploading");
     const isBusy = isUploading || isSending;
+    useRefocusAfterSend(textareaRef, isBusy);
     const hasFailedAttachments = uploadingMedia.some((media) => media.status === "error");
     const { membersResponse } = useChannelMembersSearch({
       channelId: activeConversationId,

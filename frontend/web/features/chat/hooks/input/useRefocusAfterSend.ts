@@ -2,30 +2,39 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+function isOtherEditableElement(element: Element | null, textarea: HTMLTextAreaElement) {
+  if (!element || element === textarea) return false;
+  const tag = element.tagName;
+  return (
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    (tag === "INPUT" && (element as HTMLInputElement).type !== "file") ||
+    (element as HTMLElement).isContentEditable
+  );
+}
+
 /**
- * The composer textarea is disabled while a message is being sent, which makes
- * the browser drop its focus. Restore it once sending finishes, unless the user
- * has deliberately moved focus to another control in the meantime.
+ * The composer textarea is disabled while a message is sending or a file is
+ * uploading, which makes the browser drop its focus. Restore it once the busy
+ * state ends so the user can keep typing, unless they moved to another text field.
  */
 export function useRefocusAfterSend(
   textareaRef: RefObject<HTMLTextAreaElement | null>,
-  isSending: boolean,
+  isBusy: boolean,
 ) {
-  const wasSendingRef = useRef(false);
+  const wasBusyRef = useRef(false);
 
   useEffect(() => {
-    const finishedSending = wasSendingRef.current && !isSending;
-    wasSendingRef.current = isSending;
-    if (!finishedSending) return;
+    const finishedBusy = wasBusyRef.current && !isBusy;
+    wasBusyRef.current = isBusy;
+    if (!finishedBusy) return;
 
     const frame = requestAnimationFrame(() => {
       const textarea = textareaRef.current;
       if (!textarea?.isConnected || textarea.disabled) return;
-      const active = document.activeElement;
-      const focusWasDropped =
-        !active || active === document.body || active === textarea;
-      if (focusWasDropped) textarea.focus({ preventScroll: true });
+      if (isOtherEditableElement(document.activeElement, textarea)) return;
+      textarea.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isSending, textareaRef]);
+  }, [isBusy, textareaRef]);
 }

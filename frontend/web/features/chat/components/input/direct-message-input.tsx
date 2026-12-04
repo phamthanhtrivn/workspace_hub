@@ -123,7 +123,6 @@ const DirectMessageInput = React.memo(
       const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
       const [mentions, setMentions] = useState<string[]>([]);
       const [mentionNames, setMentionNames] = useState<string[]>([]);
-      useRefocusAfterSend(textareaRef, isSending);
       const fileInputRef = useRef<HTMLInputElement>(null);
       const emojiButtonRef = useRef<HTMLButtonElement>(null);
       const micOptionsRef = useRef<HTMLDivElement>(null);
@@ -513,6 +512,7 @@ const DirectMessageInput = React.memo(
       });
       const isUploading = uploadingMedia.some((media) => media.status === "uploading") || copiedPaste.isDownloading;
       const isBusy = isUploading || isSending;
+      useRefocusAfterSend(textareaRef, isBusy);
       const hasFailedAttachments = uploadingMedia.some((media) => media.status === "error") || copiedPaste.hasFailedDownloads;
 
       const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {

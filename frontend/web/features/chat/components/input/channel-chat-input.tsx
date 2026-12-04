@@ -181,7 +181,6 @@ const ChannelChatInput = React.memo(
 
       const activeChannelId = activeChannel?.id;
       const { isSending, send: sendDraft } = useComposerSend(activeChannelId);
-      useRefocusAfterSend(textareaRef, isSending);
       const { membersResponse } = useChannelMembersSearch({
         channelId: activeChannelId,
         searchQuery: mentionQuery ?? "",
@@ -650,6 +649,7 @@ const ChannelChatInput = React.memo(
       });
       const isUploading = uploadingMedia.some((media) => media.status === "uploading") || copiedPaste.isDownloading;
       const isBusy = isUploading || isSending;
+      useRefocusAfterSend(textareaRef, isBusy);
       const hasFailedAttachments = uploadingMedia.some((media) => media.status === "error") || copiedPaste.hasFailedDownloads;
 
       const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
