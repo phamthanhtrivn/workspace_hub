@@ -68,7 +68,7 @@ export const LANDING_MODULES = [
     icon: MessageSquareText,
     title: "Keep the conversation close to the work.",
     description:
-      "Discuss ideas in channels and threads, invite members with avatar chips, send independent file copies, and ask AI Bot a question without leaving the conversation.",
+      "Discuss ideas in channels and threads, invite members with avatar chips, send independent file copies, and ask AI Bot about a thread or its document without leaving the conversation. Get a distinct sound and tab title when a message or notification arrives.",
   },
   {
     id: "meetings",
@@ -120,7 +120,7 @@ export const LANDING_FEATURE_CARDS = [
   {
     title: "Messages & Channels",
     description:
-      "Keep conversations, file sharing, threads and AI Bot alongside the team.",
+      "Keep conversations, file sharing, threads and AI Bot alongside the team, with separate message and notification alerts.",
     icon: MessageSquareText,
   },
   {
@@ -168,7 +168,7 @@ export const LANDING_FAQS = [
   {
     question: "What can I do with AI?",
     answer:
-      "Notebook AI answers questions using selected sources and provides citations. AI Assistant helps you understand tasks and schedules on Dashboard, Projects and Calendar. In Messages, mention @AI Bot or summarize an attachment. Recording owners can generate meeting summaries for people with recording access. Features depend on your settings, permissions and configured services.",
+      "Notebook AI answers questions using selected sources and provides citations. AI Assistant helps you understand tasks and schedules on Dashboard, Projects and Calendar. In Messages, mention @AI Bot in channels, direct messages and threads, including questions about a thread’s document, or summarize an attachment. Recording owners can generate meeting summaries for people with recording access. Features depend on your settings, permissions and configured services.",
   },
   {
     question: "Are Notebook sources linked to my original files?",

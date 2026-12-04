@@ -5,6 +5,7 @@ import { getUploadMimeType } from "@/lib/upload-policy";
 import { CHAT_COMPOSER_MESSAGES } from "../../constants/composer.constants";
 import type { ComposerSendHandler } from "../../types/composer.types";
 import { useComposerSend } from "../../hooks/input/useComposerSend";
+import { useRefocusAfterSend } from "../../hooks/input/useRefocusAfterSend";
 import { isPrivateChannel } from "@/features/chat/utils/channel-membership-permissions";
 import { IconButton } from "@/components/ui/icon-button";
 import { FIELD_FOCUS_CONTAINER_CLASS_NAME } from "@/components/ui/field-focus";
@@ -180,6 +181,7 @@ const ChannelChatInput = React.memo(
 
       const activeChannelId = activeChannel?.id;
       const { isSending, send: sendDraft } = useComposerSend(activeChannelId);
+      useRefocusAfterSend(textareaRef, isSending);
       const { membersResponse } = useChannelMembersSearch({
         channelId: activeChannelId,
         searchQuery: mentionQuery ?? "",

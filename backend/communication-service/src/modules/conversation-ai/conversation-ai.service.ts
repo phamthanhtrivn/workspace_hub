@@ -188,6 +188,16 @@ export class ConversationAiService implements OnModuleInit, OnModuleDestroy {
       !aiQuestion(message.content || '')
     )
       return;
+    const contextMediaId =
+      attachmentMediaId ??
+      (message.threadParentId
+        ? await this.threadRootDocumentId(
+            chatType,
+            chatId,
+            message.threadParentId,
+            tx,
+          )
+        : undefined);
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${actorId},8087003))`;
     const [usage] = await tx.$queryRaw<
       { count: bigint }[]
@@ -195,17 +205,64 @@ export class ConversationAiService implements OnModuleInit, OnModuleDestroy {
     if (Number(usage.count) >= 10)
       throw new BadRequestException(CONVERSATION_AI_MESSAGES.rateLimited);
     let attachmentHash: string | null = null;
-    if (attachmentMediaId) {
-      const media = await this.summaryMedia(chatType, attachmentMediaId, tx);
-      this.assertSummaryMedia(media, chatId, message.threadParentId ?? null);
-      attachmentHash = this.mediaHash(media);
+    let requestMediaId = contextMediaId;
+    if (contextMediaId) {
+      try {
+        const media = await this.summaryMedia(chatType, contextMediaId, tx);
+        this.assertSummaryMedia(media, chatId, message.threadParentId ?? null);
+        attachmentHash = this.mediaHash(media);
+      } catch (error) {
+        // An explicitly chosen attachment must be valid; an inferred thread-root
+        // file that cannot be read just falls back to a normal answer.
+        if (attachmentMediaId) throw error;
+        requestMediaId = undefined;
+      }
     }
     const hash = this.questionHash(message.content || '');
     if (summaryIdentity) {
-      await tx.$executeRaw`INSERT INTO conversation_ai_requests(id,actor_id,chat_id,chat_type,question_hash,attachment_media_id,attachment_hash,summary_key,summary_action_id) VALUES(${message.id}::uuid,${actorId}::uuid,${chatId}::uuid,${chatType},${hash},${attachmentMediaId ?? null}::uuid,${attachmentHash},${summaryIdentity.key},${summaryIdentity.actionId ?? null}::uuid) ON CONFLICT DO NOTHING`;
+      await tx.$executeRaw`INSERT INTO conversation_ai_requests(id,actor_id,chat_id,chat_type,question_hash,attachment_media_id,attachment_hash,summary_key,summary_action_id) VALUES(${message.id}::uuid,${actorId}::uuid,${chatId}::uuid,${chatType},${hash},${requestMediaId ?? null}::uuid,${attachmentHash},${summaryIdentity.key},${summaryIdentity.actionId ?? null}::uuid) ON CONFLICT DO NOTHING`;
     } else {
-      await tx.$executeRaw`INSERT INTO conversation_ai_requests(id,actor_id,chat_id,chat_type,question_hash,attachment_media_id,attachment_hash) VALUES(${message.id}::uuid,${actorId}::uuid,${chatId}::uuid,${chatType},${hash},${attachmentMediaId ?? null}::uuid,${attachmentHash}) ON CONFLICT DO NOTHING`;
+      await tx.$executeRaw`INSERT INTO conversation_ai_requests(id,actor_id,chat_id,chat_type,question_hash,attachment_media_id,attachment_hash) VALUES(${message.id}::uuid,${actorId}::uuid,${chatId}::uuid,${chatType},${hash},${requestMediaId ?? null}::uuid,${attachmentHash}) ON CONFLICT DO NOTHING`;
     }
+  }
+
+  /**
+   * A mention inside a thread answers about the thread's root document, so the
+   * root's first supported file (pdf/docx/txt/md within the size limit) becomes
+   * the request context when no attachment was chosen explicitly.
+   */
+  private async threadRootDocumentId(
+    chatType: 'CHANNEL' | 'DIRECT_MESSAGE',
+    chatId: string,
+    threadParentId: string,
+    tx: Prisma.TransactionClient,
+  ): Promise<string | undefined> {
+    const root =
+      chatType === 'CHANNEL'
+        ? await tx.message.findUnique({
+            where: { id: threadParentId },
+            include: { medias: true },
+          })
+        : await tx.directMessage.findUnique({
+            where: { id: threadParentId },
+            include: { medias: true },
+          });
+    if (
+      !root ||
+      root.deletedAt ||
+      root.recalled ||
+      root.threadParentId ||
+      ('channelId' in root ? root.channelId : root.conversationId) !== chatId
+    )
+      return undefined;
+
+    return root.medias.find(
+      (media) =>
+        /\.(pdf|docx|txt|md)$/i.test(media.name) &&
+        Number.isSafeInteger(media.sizeBytes) &&
+        media.sizeBytes > 0 &&
+        media.sizeBytes <= 20 * 1024 * 1024,
+    )?.id;
   }
 
   notify(message: { content?: string | null; type?: string }) {
@@ -456,7 +513,8 @@ export class ConversationAiService implements OnModuleInit, OnModuleDestroy {
       source.recalled ||
       ('channelId' in source ? source.channelId : source.conversationId) !==
         chatId ||
-      source.threadParentId !== threadParentId
+      (source.threadParentId !== threadParentId &&
+        source.id !== threadParentId)
     )
       throw new ForbiddenException(
         CONVERSATION_AI_MESSAGES.attachmentForbidden,
@@ -534,7 +592,7 @@ export class ConversationAiService implements OnModuleInit, OnModuleDestroy {
       r.chat_type === 'CHANNEL' ? 'channel_id' : 'conversation_id',
     );
     const thread = m.threadParentId
-      ? Prisma.sql`m.thread_parent_id=${m.threadParentId}::uuid`
+      ? Prisma.sql`(m.thread_parent_id=${m.threadParentId}::uuid OR m.id=${m.threadParentId}::uuid)`
       : Prisma.sql`thread_parent_id IS NULL`;
     const rows = await this.prisma.$queryRaw<
       (HistoryResource & {

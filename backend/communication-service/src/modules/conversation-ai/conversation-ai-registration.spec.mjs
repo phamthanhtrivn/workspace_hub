@@ -23,6 +23,8 @@ test('channel, DM and thread registration creates one request per message despit
           $executeRaw: async (sql, ...values) => {
             statements.push({ sql: sql.join('?'), values });
           },
+          message: { findUnique: async () => null },
+          directMessage: { findUnique: async () => null },
         };
         const service = new ConversationAiService({}, {});
         const message = {
@@ -120,5 +122,69 @@ test('adding a mention by editing a channel/DM message or thread reply does not 
       ),
     );
     assert.equal(aiCalls, 0);
+  }
+});
+
+test('a thread mention without an attachment uses the thread root document as context', async () => {
+  const previous = process.env.CONVERSATION_AI_ENABLED;
+  process.env.CONVERSATION_AI_ENABLED = 'true';
+  try {
+    for (const chatType of ['CHANNEL', 'DIRECT_MESSAGE']) {
+      const rootId = '11111111-1111-4111-8111-111111111111';
+      const mediaId = '22222222-2222-4222-8222-222222222222';
+      const rootMessage = {
+        id: rootId,
+        deletedAt: null,
+        recalled: false,
+        threadParentId: null,
+        channelId: 'chat',
+        conversationId: 'chat',
+        medias: [
+          { id: 'image', name: 'photo.png', sizeBytes: 10 },
+          { id: mediaId, name: 'report.pdf', sizeBytes: 1024 },
+        ],
+      };
+      if (chatType === 'DIRECT_MESSAGE') delete rootMessage.channelId;
+      else delete rootMessage.conversationId;
+      const statements = [];
+      const tx = {
+        $queryRaw: async () => [{ count: 0n }],
+        $executeRaw: async (sql, ...values) => {
+          statements.push({ sql: sql.join('?'), values });
+        },
+        message: { findUnique: async () => rootMessage },
+        directMessage: { findUnique: async () => rootMessage },
+      };
+      const service = new ConversationAiService({}, {});
+      service.summaryMedia = async () => ({
+        id: mediaId,
+        messageId: rootId,
+        name: 'report.pdf',
+        s3Key: `chat-media/chat/${mediaId}_report.pdf`,
+        mimeType: 'application/pdf',
+        sizeBytes: 1024,
+        message: { ...rootMessage },
+      });
+      await service.register(
+        {
+          id: 'reply',
+          type: 'TEXT',
+          content: '@AI Bot tóm tắt tài liệu',
+          threadParentId: rootId,
+        },
+        'sender',
+        'chat',
+        chatType,
+        tx,
+      );
+      const insert = statements.find((statement) =>
+        statement.sql.includes('INSERT INTO conversation_ai_requests'),
+      );
+      assert.ok(insert);
+      assert.ok(insert.values.includes(mediaId));
+    }
+  } finally {
+    if (previous === undefined) delete process.env.CONVERSATION_AI_ENABLED;
+    else process.env.CONVERSATION_AI_ENABLED = previous;
   }
 });

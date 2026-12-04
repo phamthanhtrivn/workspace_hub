@@ -76,6 +76,8 @@ export default function SearchMessagesSection({
 
   const handleSearch = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery && !senderId) return;
     setLoading(true);
     setSearchError(false);
     setSearched(true);
@@ -84,7 +86,7 @@ export default function SearchMessagesSection({
       const searchMessages = isDirectMessage
         ? searchDirectConversationMessages
         : searchChannelMessages;
-      const res = await searchMessages(conversationId, query, senderId);
+      const res = await searchMessages(conversationId, trimmedQuery, senderId);
       if (res?.success) {
         setResults(res.data);
       } else {

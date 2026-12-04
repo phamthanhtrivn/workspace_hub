@@ -1,4 +1,4 @@
-export const NOTIFICATION_SOUND_SRC = "/assets/sounds/chat_notification.mp3";
+import { ALERT_SOUND, type AlertSoundSrc } from "../constants/notification-alert.constants";
 
 let audioUnlocked = false;
 
@@ -23,24 +23,27 @@ export function installNotificationAudioUnlock(): () => void {
     }
 
     try {
-      const audio = new Audio(NOTIFICATION_SOUND_SRC);
-      audio.muted = true;
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.then === "function") {
-        void playPromise
-          .then(() => {
-            audioUnlocked = true;
-            audio.pause();
-            audio.currentTime = 0;
-            cleanup();
-          })
-          .catch(() => {
-            // Keep listeners active until a valid user gesture succeeds.
-          });
-      } else {
-        audioUnlocked = true;
-        cleanup();
-      }
+      // Unlock every alert sound with the same user gesture.
+      const unlocking = Object.values(ALERT_SOUND).map((src) => {
+        const audio = new Audio(src);
+        audio.muted = true;
+        const playPromise = audio.play();
+        if (!playPromise || typeof playPromise.then !== "function") {
+          return Promise.resolve();
+        }
+        return playPromise.then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+        });
+      });
+      void Promise.all(unlocking)
+        .then(() => {
+          audioUnlocked = true;
+          cleanup();
+        })
+        .catch(() => {
+          // Keep listeners active until a valid user gesture succeeds.
+        });
     } catch {
       // Ignore environments without HTMLAudioElement playback support.
     }
@@ -52,12 +55,22 @@ export function installNotificationAudioUnlock(): () => void {
   return cleanup;
 }
 
-export function playNotificationSound() {
-  const audio = new Audio(NOTIFICATION_SOUND_SRC);
+function playAlertSound(src: AlertSoundSrc) {
+  const audio = new Audio(src);
   audio.play().catch((error) => {
     console.warn(
       "Audio alert play blocked (User must interact with page first):",
       error,
     );
   });
+}
+
+/** Workspace header bell, calendar reminders and meeting alerts. */
+export function playNotificationSound() {
+  playAlertSound(ALERT_SOUND.WORKSPACE_NOTIFICATION);
+}
+
+/** Incoming channel, direct and thread chat messages. */
+export function playMessageSound() {
+  playAlertSound(ALERT_SOUND.MESSAGE);
 }
