@@ -214,3 +214,10 @@ test("permission changes or verification failure clear only the affected cached 
     assert.equal(client.getQueryData(other), "Other account");
   }
 });
+
+test("two task drawers in the same project use independent assistant cache keys", () => {
+  const { conversationContext, conversationContextKey } = require("../constants/work-assistant.ts");
+  assert.deepEqual(conversationContext("p", "mine", "a"), { projectId:"p", taskId:"a", contextType:"task_detail" });
+  assert.notEqual(conversationContextKey("p","mine","a"), conversationContextKey("p","mine","b"));
+  assert.notEqual(conversationContextKey("p","mine","a"), conversationContextKey("p","mine"));
+});

@@ -16,12 +16,13 @@ import { taskHref } from "../utils/task-reference";
 import { remarkTaskLinks } from "../utils/remark-task-links";
 
 export default function WorkAssistantMessage({
-  message,
+  message, onNavigate,
 }: {
+  onNavigate?: () => void;
   message: WorkMessage;
 }) {
   const timeZone = useAccountTimezone();
-  const allowed = new Set(message.sources.map(taskHref));
+  const allowed = new Set([...message.sources.map(taskHref), ...(message.context?.evidenceLinks ?? [])]);
   const isUser = message.role === "user";
 
   if (isUser) {
@@ -93,6 +94,7 @@ export default function WorkAssistantMessage({
             a: ({ href, children }) =>
               href && allowed.has(href) ? (
                 <Link
+                  onClick={onNavigate}
                   href={href}
                   scroll={false}
                   className="font-medium text-link underline decoration-link/40 underline-offset-4 transition-colors hover:decoration-link"

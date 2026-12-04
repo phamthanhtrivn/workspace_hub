@@ -30,6 +30,7 @@ export function useWorkAssistant(
   audience: Audience,
   sessionId?: string,
   conversationsOpen = false,
+  taskId?: string,
 ) {
   const client = useQueryClient();
   const accountRoot = useMemo(
@@ -37,13 +38,13 @@ export function useWorkAssistant(
     [userId],
   );
   const context = useMemo(
-    () => conversationContext(projectId, audience),
-    [projectId, audience],
+    () => conversationContext(projectId, audience, taskId),
+    [projectId, audience, taskId],
   );
   const root = useMemo(
     () =>
-      [...accountRoot, conversationContextKey(projectId, audience)] as const,
-    [accountRoot, projectId, audience],
+      [...accountRoot, conversationContextKey(projectId, audience, taskId)] as const,
+    [accountRoot, projectId, audience, taskId],
   );
   const historyKey = useMemo(
     () => [...root, "history", sessionId ?? "latest"],
