@@ -92,7 +92,7 @@ export const LANDING_MODULES = [
     icon: BookOpen,
     title: "Ask questions. Follow the sources.",
     description:
-      "Organize private notebooks with descriptions, categories and accent colors. Browse in grid or list view, then explore cited answers with sources and notes beside the conversation.",
+      "Organize private notebooks with descriptions, categories and accent colors. Browse in grid or list view, then add sources from uploads, Documents, your projects, chat or meeting summaries and explore cited answers with notes beside the conversation.",
   },
 ] as const satisfies readonly LandingModule[];
 
@@ -173,7 +173,7 @@ export const LANDING_FAQS = [
   {
     question: "Are Notebook sources linked to my original files?",
     answer:
-      "Sources added to a notebook are private, independent copies. Changing or deleting the original does not update an accepted copy. You can upload supported documents and images directly or choose files you can access in Documents. Each notebook supports up to 5 sources, 20 MiB per file and 50 MiB total.",
+      "Sources added to a notebook are private, independent copies. Changing or deleting the original does not update an accepted copy. You can upload supported documents and images directly, choose files you can access in Documents or in projects you own or belong to, or use Add to notebook from Documents, task attachments, chat files and meeting summaries. Each notebook supports up to 5 sources, 20 MiB per file and 50 MiB total.",
   },
   {
     question: "What if AI is unavailable?",

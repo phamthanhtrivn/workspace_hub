@@ -15,5 +15,9 @@ export const ADD_TO_NOTEBOOK_MESSAGES = {
   fileLoadFailed: "Unable to load this file. Try again.",
 } as const;
 
+/** Where a notebook can receive sources from, for help and previews. */
+export const NOTEBOOK_SOURCE_ORIGINS_HINT =
+  "Upload files, or add them from Documents, your projects, chat and meeting summaries.";
+
 export const notebookPath = (notebookId: string) =>
   `/ai/notebooks/${encodeURIComponent(notebookId)}`;
