@@ -4,7 +4,8 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { KAFKA_EVENTS } from '../../common/constants/kafka.constants';
 import { buildTaskNotification } from '../../common/utils/task-notification.util';
 import { NotificationOutboxService } from '../notification-outbox/notification-outbox.service';
-import type { ActivityChange } from './activity.service';
+import type { ActivityChange, TaskActivityTarget } from './activity.service';
+import { taskNotificationFocusFromField } from '../../common/constants/task-notification-focus.constants';
 import { ProjectMemberStatus } from '../project/project.enums';
 
 type Database = PrismaService | Prisma.TransactionClient;
@@ -54,6 +55,7 @@ export class TaskActivityNotificationService {
     actorId: string | null,
     changes: ActivityChange[],
     database: Database,
+    target?: TaskActivityTarget,
   ) {
     const changed = changes.filter(
       ([, before, after]) => serialize(before) !== serialize(after),
@@ -114,6 +116,10 @@ export class TaskActivityNotificationService {
         senderId: actorId,
         project: task.project,
         task,
+        focus: {
+          section: taskNotificationFocusFromField(changed[0][0]),
+          commentId: target?.commentId,
+        },
       });
       notification.metadata = {
         ...notification.metadata,
