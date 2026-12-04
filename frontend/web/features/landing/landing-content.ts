@@ -92,7 +92,7 @@ export const LANDING_MODULES = [
     icon: BookOpen,
     title: "Ask questions. Follow the sources.",
     description:
-      "Organize private notebooks with descriptions, categories and accent colors. Browse in grid or list view, then add sources from uploads, Documents, your projects, chat or meeting summaries and explore cited answers with notes beside the conversation.",
+      "Organize private notebooks with descriptions and categories. Browse in grid or list view, then add sources from uploads, Documents, your projects, chat or meeting summaries and explore cited answers with notes beside the conversation.",
   },
 ] as const satisfies readonly LandingModule[];
 

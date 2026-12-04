@@ -42,7 +42,7 @@ export function AddToNotebookTarget({
   return (
     <div className="space-y-4">
       <div className="flex min-w-0 items-center gap-3 rounded-panel border border-border p-3">
-        <NotebookIcon theme={notebook.color_theme} className="size-9" />
+        <NotebookIcon className="size-9" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{notebook.title}</p>
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
