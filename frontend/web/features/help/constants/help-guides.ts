@@ -199,11 +199,26 @@ export const HELP_GUIDES: readonly HelpArticle[] = [
       "Ask questions grounded in the sources you add to a personal notebook.",
     steps: [
       "Open Notebook AI and create or open a notebook.",
-      "Add sources by dragging files into the upload area or selecting accessible files from Documents.",
+      "Add sources by dragging files into the upload area or selecting accessible files from My files, Shared with me or the Projects tab for projects you own or belong to.",
       "Wait for sources to finish indexing, then select the ones to include in your question.",
       "Ask a focused question and open citations to inspect the supporting source material.",
     ],
     note: "Each notebook supports up to 5 sources, 20 MiB per file and 50 MiB total. PDF, DOCX, TXT, Markdown and supported image files are accepted. Notebook sources are private copies, independent of their originals.",
+  },
+  {
+    id: "notebook-add-from-anywhere",
+    topic: "ai",
+    title: "Add files to a notebook from anywhere",
+    keywords:
+      "add to notebook source documents task attachment chat file meeting summary project",
+    description:
+      "Send a file to a notebook without leaving the page you are working on.",
+    steps: [
+      "Choose Add to notebook from a file's menu in Documents, from a task attachment, from a file in a chat message, or below a finished meeting summary.",
+      "Pick one of your notebooks. Notebooks that already have 5 sources are unavailable.",
+      "Confirm, then choose Open notebook to start asking questions, or Done to stay where you are.",
+    ],
+    note: "Only files notebooks accept can be added, and only files you can read. A meeting summary is saved to the notebook as a Markdown file. The notebook keeps its own private copy.",
   },
   {
     id: "notebook-notes",

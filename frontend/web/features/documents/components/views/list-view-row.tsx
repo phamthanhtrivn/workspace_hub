@@ -47,6 +47,7 @@ export interface ListViewRowProps {
   onManageVersions?: (item: DocumentItem) => void;
   onShare?: (item: DocumentItem) => void;
   onShareToChat?: (item: DocumentItem) => void;
+  onAddToNotebook?: (item: DocumentItem) => void;
   isProjectDocuments?: boolean;
 }
 
@@ -72,6 +73,7 @@ export function ListViewRow({
   onManageVersions,
   onShare,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments = false,
 }: ListViewRowProps) {
   useAccountTimezone();
@@ -257,6 +259,7 @@ export function ListViewRow({
               onManageVersions={() => onManageVersions?.(item)}
               onShare={() => onShare?.(item)}
               onShareToChat={() => onShareToChat?.(item)}
+              onAddToNotebook={() => onAddToNotebook?.(item)}
               isProjectDocuments={isProjectDocuments}
             />
           )}

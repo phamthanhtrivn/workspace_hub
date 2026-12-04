@@ -174,3 +174,31 @@ test("the Project button keeps a fixed project source and isolates selections an
   assert.equal(next.selected.length, 0);
   assert.ok(f.queries.at(-1).queryKey.includes("project-b"));
 });
+
+test("the Projects tab lists projects first, then browses the opened project and keeps selections", () => {
+  const f = fixture(async () => {}, { includeProjects: true });
+  const personal = f.render();
+  personal.toggle(file("mine"));
+  personal.setScope("project");
+  const listing = f.render();
+  assert.equal(listing.scope, "project");
+  assert.equal(listing.choosingProject, true);
+  assert.equal(f.queries.at(-1).enabled, false);
+  listing.openProject({ id: "project-a", name: "Alpha" });
+  const browsing = f.render();
+  assert.equal(browsing.choosingProject, false);
+  assert.equal(browsing.browsedProject.id, "project-a");
+  assert.equal(f.queries.at(-1).enabled, true);
+  assert.ok(f.queries.at(-1).queryKey.includes("project-a"));
+  assert.equal(browsing.selected.length, 1);
+  browsing.setScope("shared");
+  const shared = f.render();
+  assert.equal(shared.browsedProject, null);
+  assert.ok(!f.queries.at(-1).queryKey.includes("project-a"));
+});
+
+test("the Projects tab stays unavailable unless the picker opts in", () => {
+  const f = fixture(async () => {});
+  f.render().setScope("project");
+  assert.equal(f.render().scope, "personal");
+});
