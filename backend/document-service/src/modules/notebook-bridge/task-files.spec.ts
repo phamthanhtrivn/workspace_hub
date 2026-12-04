@@ -24,7 +24,11 @@ test('task documents require access to the matching project before issuing downl
       isArchived: false,
       ownerUserId: randomUUID(),
       shares: [],
-      versions: [{ id: randomUUID(), s3Key: 'synthetic', sizeBytes: 20n }],
+      s3Key: 'restored-v1',
+      versions: [
+        { id: randomUUID(), s3Key: 'new-upload-v2', sizeBytes: 30n },
+        { id: randomUUID(), s3Key: 'restored-v1', sizeBytes: 20n },
+      ],
     };
     const controller = new NotebookBridgeController(
       {
@@ -57,7 +61,7 @@ test('task documents require access to the matching project before issuing downl
     assert.equal(downloads, 0);
     assert.equal(
       (await controller.resolveTaskFiles(key, body)).data[0].versionId,
-      item.versions[0].id,
+      item.versions[1].id,
     );
     allowed = false;
     await assert.rejects(

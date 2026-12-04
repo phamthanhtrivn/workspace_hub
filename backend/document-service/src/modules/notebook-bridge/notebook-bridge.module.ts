@@ -193,15 +193,16 @@ export class NotebookBridgeController {
         );
         if (!namedReader) throw new ForbiddenException();
       }
+      const currentVersion = item.versions.find((v) => v.s3Key === item.s3Key);
       const version = ref.versionId
         ? item.versions.find((v) => v.id === ref.versionId)
-        : item.versions[0];
+        : currentVersion;
       if (!version) throw new ForbiddenException('File version unavailable');
       await this.access.checkPermission(
         item.id,
         actor.sub,
         actor.email,
-        version.id === item.versions[0]?.id
+        version.id === currentVersion?.id
           ? DocumentRole.VIEWER
           : DocumentRole.EDITOR,
       );
@@ -214,7 +215,7 @@ export class NotebookBridgeController {
         revision,
         name: item.name,
         sizeBytes: Number(version.sizeBytes),
-        current: version.id === item.versions[0]?.id,
+        current: version.id === currentVersion?.id,
         ...(body.download
           ? {
               downloadUrl: await this.s3.generatePresignedDownloadUrl(

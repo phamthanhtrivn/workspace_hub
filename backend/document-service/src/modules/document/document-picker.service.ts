@@ -3,7 +3,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { type DocumentItem, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { authorizeProject } from '../../common/auth/project-authorization';
 import { DocumentAccessService } from './document-access.service';
@@ -80,17 +80,13 @@ export class DocumentPickerService {
       { updatedAt: 'desc' },
       { id: 'asc' },
     ];
-    const include = {
-      versions: { orderBy: { versionNumber: 'desc' as const }, take: 1 },
-    };
     let totalItems: number;
     let page: number;
-    let rows: Prisma.DocumentItemGetPayload<{ include: typeof include }>[];
+    let rows: DocumentItem[];
     if (query.scope === 'shared' && !query.folderId) {
       const candidates = await this.prisma.documentItem.findMany({
         where,
         orderBy,
-        include,
       });
       // Named personal grants are proven by the query. Project membership is
       // authoritative and checked once per project, not once per shared file.
@@ -129,19 +125,32 @@ export class DocumentPickerService {
       rows = await this.prisma.documentItem.findMany({
         where,
         orderBy,
-        include,
         skip: (page - 1) * limit,
         take: limit,
       });
     }
+    // A restored version can be older than the most recent upload.
+    const currentKeys = rows.flatMap((file) =>
+      file.type === 'FILE' && file.s3Key
+        ? [{ documentItemId: file.id, s3Key: file.s3Key }]
+        : [],
+    );
+    const versions = currentKeys.length
+      ? await this.prisma.documentVersion.findMany({
+          where: { OR: currentKeys },
+          orderBy: { versionNumber: 'desc' },
+          distinct: ['documentItemId'],
+        })
+      : [];
+    const byDocument = new Map(versions.map((v) => [v.documentItemId, v]));
     const enriched = await this.presentation.enrichDocumentItems(rows);
 
     return {
       message: 'Files retrieved',
-      data: enriched.map((file) => ({
-        ...file,
-        versionId: file.versions[0]?.id,
-      })),
+      data: enriched.map((file) => {
+        const current = byDocument.get(file.id);
+        return { ...file, versions: current ? [current] : [], versionId: current?.id };
+      }),
       meta: {
         page,
         limit,
