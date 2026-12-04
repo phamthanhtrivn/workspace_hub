@@ -3,6 +3,7 @@ import { useState } from "react";
 import { DocumentFilePicker } from "@/features/documents/components/picker/document-file-picker";
 import type { PickerDocument } from "@/features/documents/api/file-copy.api";
 import { notebooksApi } from "../api/notebooks.api";
+import { NOTEBOOK_SOURCE_EXTENSIONS } from "../upload";
 import {
   validateDocumentSources,
   NOTEBOOK_SOURCE_LIMIT,
@@ -42,6 +43,7 @@ export function NotebookDocumentPicker({
       <DocumentFilePicker
         context={"notebook:" + notebookId}
         includeProjects
+        extensions={NOTEBOOK_SOURCE_EXTENSIONS}
         disabled={disabled}
         onPending={onPending}
         maxSelection={Math.max(0, NOTEBOOK_SOURCE_LIMIT - effective.length)}

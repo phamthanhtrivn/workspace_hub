@@ -24,6 +24,8 @@ export interface FilePickerProps {
   includeProjects?: boolean;
   initialScope?: Exclude<PickerScope, "project">;
   allowFolders?: boolean;
+  /** Lists only folders and files with these extensions. */
+  extensions?: readonly string[];
   disabled?: boolean;
   maxSelection?: number;
   isAdded?: (document: PickerDocument) => boolean;
@@ -86,6 +88,7 @@ export function useFilePicker(props: FilePickerProps) {
       folders.at(-1)?.id,
       page,
       term,
+      props.extensions?.join(","),
     ],
     queryFn: ({ signal }) =>
       fileCopyApi.list(
@@ -95,6 +98,7 @@ export function useFilePicker(props: FilePickerProps) {
           folderId: folders.at(-1)?.id,
           page,
           search: term,
+          extensions: props.extensions,
         },
         signal,
       ),

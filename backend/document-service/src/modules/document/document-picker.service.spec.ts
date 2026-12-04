@@ -58,6 +58,61 @@ void test('personal picker paginates all owned personal files, including starred
   assert.equal((queries[0].where as { projectId: unknown }).projectId, null);
   assert.equal('isStarred' in queries[0].where, false);
 });
+void test('picker extensions keep folders and only matching files, and parse from a query string', async () => {
+  const { plainToInstance } = await import('class-transformer');
+  const { validate } = await import('class-validator');
+  const parsed = plainToInstance(DocumentPickerQuery, {
+    scope: 'personal',
+    extensions: 'PDF, docx',
+  });
+  assert.deepEqual(parsed.extensions, ['pdf', 'docx']);
+  assert.equal((await validate(parsed)).length, 0);
+  const invalid = plainToInstance(DocumentPickerQuery, {
+    scope: 'personal',
+    extensions: 'pdf,../x',
+  });
+  assert.notEqual((await validate(invalid)).length, 0);
+
+  const wheres: object[] = [];
+  const service = new DocumentPickerService(
+    {
+      documentItem: {
+        count: async ({ where }: { where: object }) => {
+          wheres.push(where);
+          return 0;
+        },
+        findMany: async ({ where }: { where: object }) => {
+          wheres.push(where);
+          return [];
+        },
+      },
+    } as unknown as ConstructorParameters<typeof DocumentPickerService>[0],
+    {} as ConstructorParameters<typeof DocumentPickerService>[1],
+    {
+      enrichDocumentItems: async (rows: object[]) => rows,
+    } as unknown as ConstructorParameters<typeof DocumentPickerService>[2],
+  );
+  await service.list('owner', 'owner@example.invalid', parsed);
+  assert.equal(wheres.length, 2);
+  for (const where of wheres)
+    assert.deepEqual((where as { AND: unknown }).AND, [
+      {
+        OR: [
+          { type: 'FOLDER' },
+          { name: { endsWith: '.pdf', mode: 'insensitive' } },
+          { name: { endsWith: '.docx', mode: 'insensitive' } },
+        ],
+      },
+    ]);
+
+  wheres.length = 0;
+  await service.list(
+    'owner',
+    'owner@example.invalid',
+    Object.assign(new DocumentPickerQuery(), { scope: 'personal' }),
+  );
+  assert.equal('AND' in wheres[0], false);
+});
 void test('picker pins Current v1 after v2 was uploaded and leaves folders unversioned', async () => {
   const history = [
     { id: 'v2', documentItemId: 'doc', versionNumber: 2, s3Key: 'new-upload' },

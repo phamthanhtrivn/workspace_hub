@@ -26,6 +26,18 @@ export class DocumentPickerService {
         ? { contains: query.search.trim(), mode: 'insensitive' }
         : undefined,
     };
+    if (query.extensions?.length)
+      // Folders stay listed so the user can still browse into them.
+      where.AND = [
+        {
+          OR: [
+            { type: 'FOLDER' },
+            ...query.extensions.map((extension) => ({
+              name: { endsWith: `.${extension}`, mode: 'insensitive' as const },
+            })),
+          ],
+        },
+      ];
     if (query.folderId) {
       const folder = await this.access.checkPermission(
         query.folderId,

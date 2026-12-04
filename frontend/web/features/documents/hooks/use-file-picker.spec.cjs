@@ -197,6 +197,15 @@ test("the Projects tab lists projects first, then browses the opened project and
   assert.ok(!f.queries.at(-1).queryKey.includes("project-a"));
 });
 
+test("an extension filter is part of the cache key so filtered and unfiltered lists never mix", () => {
+  const filtered = fixture(async () => {}, { extensions: ["pdf", "docx"] });
+  filtered.render();
+  assert.ok(filtered.queries.at(-1).queryKey.includes("pdf,docx"));
+  const unfiltered = fixture(async () => {});
+  unfiltered.render();
+  assert.equal(unfiltered.queries.at(-1).queryKey.at(-1), undefined);
+});
+
 test("the Projects tab stays unavailable unless the picker opts in", () => {
   const f = fixture(async () => {});
   f.render().setScope("project");
