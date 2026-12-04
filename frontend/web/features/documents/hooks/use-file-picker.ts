@@ -13,9 +13,15 @@ import {
 } from "../api/file-copy.api";
 import { fileCopyAttempt } from "../utils/file-copy-attempt";
 
+export interface PickerProject {
+  id: string;
+  name: string;
+}
 export interface FilePickerProps {
   context: string;
   projectId?: string;
+  /** Adds a Projects tab listing the projects the user owns or belongs to. */
+  includeProjects?: boolean;
   initialScope?: Exclude<PickerScope, "project">;
   allowFolders?: boolean;
   disabled?: boolean;
@@ -32,8 +38,11 @@ export interface FilePickerProps {
 }
 export function useFilePicker(props: FilePickerProps) {
   const actorId = useAppSelector((state) => state.auth.userId);
-  const [scope, setScope] = useState<Exclude<PickerScope, "project">>(
+  const [scope, setScope] = useState<PickerScope>(
     props.initialScope ?? "personal",
+  );
+  const [browsedProject, setBrowsedProject] = useState<PickerProject | null>(
+    null,
   );
   const [folders, setFolders] = useState<{ id: string; name: string }[]>([]);
   const [page, setPage] = useState(1);
@@ -62,14 +71,18 @@ export function useFilePicker(props: FilePickerProps) {
     setSearch("");
     setError("");
     setScope(props.initialScope ?? "personal");
+    setBrowsedProject(null);
   }
   const locked = pending || props.disabled;
   const queryScope = props.projectId ? "project" : scope;
+  const projectId = props.projectId ?? browsedProject?.id;
+  // The Projects tab first lists projects; files load once one is opened.
+  const choosingProject = queryScope === "project" && !projectId;
   const query = useQuery({
     queryKey: [
       ...filePickerKey(actorId),
       queryScope,
-      props.projectId,
+      projectId,
       folders.at(-1)?.id,
       page,
       term,
@@ -78,14 +91,14 @@ export function useFilePicker(props: FilePickerProps) {
       fileCopyApi.list(
         {
           scope: queryScope,
-          projectId: props.projectId,
+          projectId,
           folderId: folders.at(-1)?.id,
           page,
           search: term,
         },
         signal,
       ),
-    enabled: !!actorId && term === search.trim(),
+    enabled: !!actorId && !choosingProject && term === search.trim(),
     staleTime: 30000,
     gcTime: 300000,
     retry: false,
@@ -94,6 +107,17 @@ export function useFilePicker(props: FilePickerProps) {
     setFolders(next);
     setPage(1);
     setSearch("");
+  };
+  const changeScope = (next: PickerScope) => {
+    if (props.projectId) return;
+    if (next === "project" && !props.includeProjects) return;
+    setScope(next);
+    setBrowsedProject(null);
+    navigate([]);
+  };
+  const openProject = (project: PickerProject | null) => {
+    setBrowsedProject(project);
+    navigate([]);
   };
   const reason = (document: PickerDocument, candidates = selected) => {
     if (props.isAdded?.(document)) return "Already added";
@@ -176,12 +200,16 @@ export function useFilePicker(props: FilePickerProps) {
   return {
     actorId,
     scope: queryScope,
-    setScope,
+    setScope: changeScope,
+    browsedProject,
+    openProject,
+    choosingProject,
     folders,
     navigate,
     page,
     setPage,
     search,
+    searchTerm: term,
     setSearch,
     query,
     selected,

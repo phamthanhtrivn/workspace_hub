@@ -41,6 +41,7 @@ export function NotebookDocumentPicker({
     <>
       <DocumentFilePicker
         context={"notebook:" + notebookId}
+        includeProjects
         disabled={disabled}
         onPending={onPending}
         maxSelection={Math.max(0, NOTEBOOK_SOURCE_LIMIT - effective.length)}
