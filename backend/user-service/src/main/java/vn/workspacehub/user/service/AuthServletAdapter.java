@@ -47,13 +47,19 @@ public class AuthServletAdapter {
         return new ClientAgent(vn.workspacehub.user.util.DeviceUtils.extractBrowser(userAgent), vn.workspacehub.user.util.DeviceUtils.extractOperatingSystem(userAgent));
     }
     public TokenClientContext readTokenContext(HttpServletRequest request, String ipAddress) {
+        return readTokenContext(request, ipAddress, null);
+    }
+    public TokenClientContext readTokenContext(HttpServletRequest request, String ipAddress, String knownLocation) {
         String userAgent = request.getHeader("User-Agent");
         String browser = vn.workspacehub.user.util.DeviceUtils.extractBrowser(userAgent);
         String os = vn.workspacehub.user.util.DeviceUtils.extractOperatingSystem(userAgent);
         String platform = vn.workspacehub.user.util.DeviceUtils.extractPlatform(userAgent);
         String deviceId = vn.workspacehub.user.util.DeviceUtils.extractDeviceId(request);
         String deviceName = vn.workspacehub.user.util.DeviceUtils.extractDeviceName(request);
-        return new TokenClientContext(browser, os, platform, deviceId, deviceName, vn.workspacehub.user.util.GeoIpUtils.getLocationFromIp(ipAddress));
+        String location = knownLocation != null
+                ? knownLocation
+                : vn.workspacehub.user.util.GeoIpUtils.getLocationFromIp(ipAddress);
+        return new TokenClientContext(browser, os, platform, deviceId, deviceName, location);
     }
     public record ClientAgent(String browser, String operatingSystem) {}
     public record TokenClientContext(String browser, String operatingSystem, String platform, String deviceId, String deviceName, String location) {}
