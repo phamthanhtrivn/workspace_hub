@@ -1,7 +1,12 @@
+import { useState } from "react";
+import { toast } from "sonner";
 import { logActionError } from "@/lib/permission-feedback";
+import { AddToNotebookDialog } from "@/features/ai/components/add-to-notebook/add-to-notebook-dialog";
+import { ADD_TO_NOTEBOOK_MESSAGES } from "@/features/ai/constants/add-to-notebook";
+import { isNotebookSourceFile } from "@/features/ai/utils/notebook-source-selection";
 import { StorageVideo } from "@/components/common/storage-media";
 import { fetchStorageAsset } from "@/features/storage/api/storage.api";
-import { Download, FileText, Play } from "lucide-react";
+import { BookOpen, Download, FileText, Play } from "lucide-react";
 import Image from "@/components/common/storage-image";
 import { saveAs } from "file-saver";
 import { cn } from "@/lib/utils";
@@ -109,7 +114,24 @@ export function MessageVisualMedias({
 }
 
 export function MessageFileMedias({ medias, isMe, chatType }: MessageFileMediasProps) {
+  const [notebookFile, setNotebookFile] = useState<File | null>(null);
+  const [loadingMediaId, setLoadingMediaId] = useState<string | null>(null);
   if (medias.length === 0) return null;
+
+  const openNotebookDialog = async (media: MessageMedia) => {
+    if (loadingMediaId) return;
+    setLoadingMediaId(media.id);
+    try {
+      const response = await fetchStorageAsset(media.fileUrl);
+      const blob = await response.blob();
+      setNotebookFile(new File([blob], media.name, { type: media.mimeType }));
+    } catch (error) {
+      logActionError("Notebook attachment error:", error);
+      toast.error(ADD_TO_NOTEBOOK_MESSAGES.fileLoadFailed);
+    } finally {
+      setLoadingMediaId(null);
+    }
+  };
 
   return (
     <div className="flex min-w-0 max-w-full flex-col gap-2">
@@ -153,6 +175,27 @@ export function MessageFileMedias({ medias, isMe, chatType }: MessageFileMediasP
                 </span>
               </div>
             </div>
+            {isNotebookSourceFile({
+              name: media.name,
+              size: media.sizeBytes,
+            }) && (
+              <Button
+                variant="unstyled"
+                type="button"
+                title="Add to notebook"
+                aria-label="Add to notebook"
+                disabled={loadingMediaId !== null}
+                onClick={() => void openNotebookDialog(media)}
+                className={cn(
+                  "ml-1 shrink-0 cursor-pointer rounded-lg p-1 transition",
+                  isMe
+                    ? "text-info-content hover:bg-info-soft"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                <BookOpen size={16} aria-hidden="true" />
+              </Button>
+            )}
             <Download
               onClick={(event) =>
                 handleDownload(event, media.fileUrl, media.name)
@@ -168,6 +211,10 @@ export function MessageFileMedias({ medias, isMe, chatType }: MessageFileMediasP
           </div>
         );
       })}
+      <AddToNotebookDialog
+        input={notebookFile ? { kind: "file", file: notebookFile } : null}
+        onClose={() => setNotebookFile(null)}
+      />
     </div>
   );
 }

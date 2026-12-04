@@ -12,6 +12,7 @@ export const ADD_TO_NOTEBOOK_MESSAGES = {
   loadingNotebook: "Loading notebook...",
   notebookFailed: "Unable to load this notebook.",
   added: "Added to notebook",
+  fileLoadFailed: "Unable to load this file. Try again.",
 } as const;
 
 export const notebookPath = (notebookId: string) =>
