@@ -29,6 +29,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { PERMISSION_REASON } from "@/lib/permission-feedback";
 import { useAppSelector } from "@/store/store";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { TaskAssistantButton } from "@/features/work-assistant/components/task-assistant-button";
 import { useRef } from "react";
 import { useTaskDetailFocus } from "@/features/project/hooks/use-task-detail-focus";
 import {
@@ -146,6 +147,7 @@ export default function TaskDetailDrawer({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {isTaskClosed && canEditTask && <TaskReopenButton task={task} parent={tasks.find(parent => parent.id === task.parentTaskId)} onTaskClick={onTaskClick} />}
+            {currentUserId && !task.deletedAt && <TaskAssistantButton key={task.id} task={task} userId={currentUserId} />}
             <ProjectTaskFocusButton task={task} />
             <TaskChatButton task={task} onOpenChat={onOpenChat} />
             <Button
