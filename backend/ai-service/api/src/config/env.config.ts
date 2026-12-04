@@ -1,12 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
 
-/** vibi.top moved its API to api.vibi.top; both belong to the approved provider. */
-const APPROVED_VISUAL_EGRESS_ORIGINS = [
-  "https://api.vibi.top",
-  "https://vibi.top",
-];
-
 export const config = z
   .object({
     USER_SERVICE_URL: z.string().url().default("http://localhost:8081"),
@@ -156,14 +150,12 @@ export const config = z
       });
     if (
       value.VISUAL_ENABLED === "true" &&
-      !APPROVED_VISUAL_EGRESS_ORIGINS.includes(
-        new URL(value.LLM_BASE_URL).origin,
-      )
+      new URL(value.LLM_BASE_URL).origin !== "https://vibi.top"
     )
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["LLM_BASE_URL"],
-        message: `Visual data egress is approved only for ${APPROVED_VISUAL_EGRESS_ORIGINS.join(", ")}`,
+        message: "Visual data egress is approved only for https://vibi.top",
       });
     if (
       value.CONVERSATION_AI_ENABLED === "true" &&
