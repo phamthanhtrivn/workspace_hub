@@ -66,10 +66,19 @@ export function resolveDocuments(
   refs: { documentId: string; versionId?: string }[],
   download = false,
   signal?: AbortSignal,
+  projectId?: string,
 ): Promise<Manifest[]> {
   return documentRequest<Manifest[]>(
-    "/internal/notebook-documents/resolve",
-    { userId: actor.id, userEmail: actor.email, refs, download },
+    projectId
+      ? "/internal/notebook-documents/resolve-task-files"
+      : "/internal/notebook-documents/resolve",
+    {
+      ...(projectId ? { projectId } : {}),
+      userId: actor.id,
+      userEmail: actor.email,
+      refs,
+      download,
+    },
     {
       verify: AI_UI_MESSAGES.DOCUMENT_VERIFY_FAILED,
       forbidden: AI_UI_MESSAGES.DOCUMENT_FORBIDDEN,

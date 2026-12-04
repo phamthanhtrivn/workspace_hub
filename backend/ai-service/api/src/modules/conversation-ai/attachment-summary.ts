@@ -45,7 +45,7 @@ const documentManifestSchema = z.object({
     .max(20 * 1024 * 1024),
   downloadUrl: z.url().optional(),
 });
-const extractionSchema = z.object({
+export const extractionSchema = z.object({
   pages: z
     .array(
       z.object({
