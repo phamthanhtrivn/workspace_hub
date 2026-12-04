@@ -52,6 +52,9 @@ import {
 } from "../../../types/chat.types";
 import { SendSocketMessageMedia } from "../../../types/chat-socket.types";
 import ThreadChatInput from "../../input/thread-chat-input";
+import UnreadDivider from "../../message/unread-divider";
+import { useUnreadDivider } from "../../../hooks/message/useUnreadDivider";
+import { findUnreadDivider } from "../../../utils/unread-divider";
 import { renderMessageContent } from "../../../utils/message-formatter";
 import TaskCardMessage from "../../message/task-card-message";
 import { isTaskCardMessage } from "../../../utils/task-card-message";
@@ -249,6 +252,45 @@ export default function ThreadDetailView({
   const { data: threadData, isLoading } = threadQuery;
   const activeRootMessage = threadData?.data?.rootMessage || rootMessage;
   const replies = threadData?.data?.replies || [];
+
+  // Read state captured on the first render, before opening marks the thread as read.
+  const readThreadState = () => ({
+    rootId: rootMessage.id,
+    lastReadAt:
+      rootMessage.threadFollowers?.reduce<string | null>(
+        (found, follower) =>
+          found ??
+          (typeof follower !== "string" && follower.userId === currentUserId
+            ? follower.lastReadAt ?? null
+            : null),
+        null,
+      ) ?? null,
+    unreadCount:
+      followedThreads.find((thread) => thread.rootMessage.id === rootMessage.id)
+        ?.unreadReplyCount ?? null,
+  });
+  const [threadReadState, setThreadReadState] = useState(readThreadState);
+  if (threadReadState.rootId !== rootMessage.id) {
+    setThreadReadState(readThreadState());
+  }
+  const unreadDivider = useUnreadDivider(
+    `thread:${rootMessage.id}`,
+    !isLoading && Boolean(threadData),
+    () =>
+      isFollowing
+        ? findUnreadDivider(
+            [...replies].sort(
+              (a, b) =>
+                new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+            ),
+            {
+              currentUserId,
+              lastReadAt: threadReadState.lastReadAt,
+              unreadCount: threadReadState.unreadCount,
+            },
+          )
+        : null,
+  );
   const rootIsBot = isAiBot(activeRootMessage.senderId, activeRootMessage.type);
   const rootAlignToEnd = activeRootMessage.senderId === currentUserId;
 
@@ -338,12 +380,19 @@ export default function ThreadDetailView({
     rootMessage.id,
   ]);
 
-  // Scroll to bottom on new replies
+  // Scroll to bottom on new replies; on the first load, show the unread divider instead.
+  const initialScrollThreadRef = useRef<string | null>(null);
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const container = scrollRef.current;
+    if (!container) return;
+    container.scrollTop = container.scrollHeight;
+    if (replies.length > 0 && initialScrollThreadRef.current !== rootMessage.id) {
+      initialScrollThreadRef.current = rootMessage.id;
+      container
+        .querySelector("[data-unread-divider]")
+        ?.scrollIntoView({ block: "nearest" });
     }
-  }, [replies.length]);
+  }, [replies.length, rootMessage.id]);
 
   const handleSendReply = async (
     content: string,
@@ -640,7 +689,11 @@ export default function ThreadDetailView({
               const bot = isAiBot(reply.senderId, reply.type);
               const alignToEnd = reply.senderId === currentUserId;
               return (
-                <div key={reply.id} className={cn("flex min-w-0 items-start gap-2.5", alignToEnd && "flex-row-reverse")}>
+                <React.Fragment key={reply.id}>
+                {unreadDivider?.messageId === reply.id && (
+                  <UnreadDivider count={unreadDivider.count} fading={unreadDivider.fading} className="my-1" />
+                )}
+                <div className={cn("flex min-w-0 items-start gap-2.5", alignToEnd && "flex-row-reverse")}>
                   <MessageAvatar
                     showAvatar={true}
                     isBot={bot}
@@ -684,6 +737,7 @@ export default function ThreadDetailView({
                     </div>
                   </div>
                 </div>
+                </React.Fragment>
               );
             })}
           </div>

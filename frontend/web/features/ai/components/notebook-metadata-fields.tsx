@@ -1,16 +1,11 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 import {
   NOTEBOOK_DESCRIPTION_LIMIT,
   NOTEBOOK_CATEGORY_LIMIT,
-  notebookThemes,
   type NotebookMetadata,
-  type NotebookTheme,
 } from "../types/notebook-presentation";
 
 export function NotebookMetadataFields({
@@ -60,45 +55,6 @@ export function NotebookMetadataFields({
           }
         />
       </div>
-      <fieldset disabled={disabled} className="space-y-2">
-        <legend className="text-sm font-medium">Accent color</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            Object.entries(notebookThemes) as [
-              NotebookTheme,
-              (typeof notebookThemes)[NotebookTheme],
-            ][]
-          ).map(([theme, style]) => (
-            <Button
-              key={theme}
-              type="button"
-              variant="unstyled"
-              aria-label={style.label}
-              aria-pressed={value.color_theme === theme}
-              title={style.label}
-              onClick={() => onChange({ ...value, color_theme: theme })}
-              className={cn(
-                "grid size-10 place-items-center rounded-full border-2 border-transparent p-1",
-                value.color_theme === theme && "border-ring",
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-7 place-items-center rounded-full",
-                  style.strip,
-                )}
-              >
-                {value.color_theme === theme && (
-                  <Check
-                    className="size-4 text-primary-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </span>
-            </Button>
-          ))}
-        </div>
-      </fieldset>
     </>
   );
 }

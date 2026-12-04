@@ -1,27 +1,34 @@
 ﻿"use client";
 
+import { useState } from "react";
 import {
   AlertCircle,
   Bot,
+  BookOpen,
   CheckCircle2,
   RefreshCw,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
 import { LoadingState } from "@/components/ui/loading-state";
+import { AddToNotebookDialog } from "@/features/ai/components/add-to-notebook/add-to-notebook-dialog";
 import { aiServiceMessage } from "@/lib/ai-feedback";
 import { cn } from "@/lib/utils";
 import { meetingSummaryPresentation } from "../../utils/meeting-summary-presentation";
 import { useMeetingSummary } from "../../hooks/use-meeting-summary";
+import { buildMeetingSummaryFile } from "../../utils/meeting-summary-file";
 import { MeetingButton } from "../ui/meeting-form-controls";
 import { MeetingRecordingSummaryProgress } from "./meeting-recording-summary-progress";
 
 export function MeetingRecordingSummary({
   recordingId,
+  title = "",
 }: {
   recordingId: string;
+  title?: string;
 }) {
   const state = useMeetingSummary(recordingId);
+  const [notebookFile, setNotebookFile] = useState<File | null>(null);
   const summary = state.summary;
   const running = summary?.status === "QUEUED" || summary?.status === "RUNNING";
   const unavailable =
@@ -116,6 +123,19 @@ export function MeetingRecordingSummary({
               >
                 {summary.content}
               </div>
+              {summary.content && (
+                <MeetingButton
+                  tone="outline"
+                  onClick={() =>
+                    setNotebookFile(
+                      buildMeetingSummaryFile(title, summary.content ?? ""),
+                    )
+                  }
+                >
+                  <BookOpen className="size-4" aria-hidden="true" />
+                  Add to notebook
+                </MeetingButton>
+              )}
               <p className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
                 <ShieldCheck
                   className="mt-0.5 size-4 shrink-0"
@@ -194,6 +214,12 @@ export function MeetingRecordingSummary({
             </p>
           )}
         </>
+      ) : null}
+      {notebookFile ? (
+        <AddToNotebookDialog
+          input={{ kind: "file", file: notebookFile }}
+          onClose={() => setNotebookFile(null)}
+        />
       ) : null}
     </section>
   );

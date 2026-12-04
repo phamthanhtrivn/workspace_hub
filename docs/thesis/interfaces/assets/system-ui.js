@@ -56563,7 +56563,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   installNotificationAudioUnlock: () => (/* binding */ installNotificationAudioUnlock),
 /* harmony export */   playNotificationSound: () => (/* binding */ playNotificationSound)
 /* harmony export */ });
-const NOTIFICATION_SOUND_SRC = "/assets/sounds/chat_notification.mp3";
+const NOTIFICATION_SOUND_SRC = "/assets/sounds/workspace_notification.mp3";
 let audioUnlocked = false;
 function installNotificationAudioUnlock() {
     if (audioUnlocked ||

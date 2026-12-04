@@ -5,6 +5,7 @@ import { getUploadMimeType } from "@/lib/upload-policy";
 import { CHAT_COMPOSER_MESSAGES } from "../../constants/composer.constants";
 import type { ComposerSendHandler } from "../../types/composer.types";
 import { useComposerSend } from "../../hooks/input/useComposerSend";
+import { useRefocusAfterSend } from "../../hooks/input/useRefocusAfterSend";
 import { isPrivateChannel } from "@/features/chat/utils/channel-membership-permissions";
 import { IconButton } from "@/components/ui/icon-button";
 import { FIELD_FOCUS_CONTAINER_CLASS_NAME } from "@/components/ui/field-focus";
@@ -648,6 +649,7 @@ const ChannelChatInput = React.memo(
       });
       const isUploading = uploadingMedia.some((media) => media.status === "uploading") || copiedPaste.isDownloading;
       const isBusy = isUploading || isSending;
+      useRefocusAfterSend(textareaRef, isBusy);
       const hasFailedAttachments = uploadingMedia.some((media) => media.status === "error") || copiedPaste.hasFailedDownloads;
 
       const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {

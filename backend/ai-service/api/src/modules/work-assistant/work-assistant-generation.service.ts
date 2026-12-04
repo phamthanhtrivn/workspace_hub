@@ -6,6 +6,8 @@ import type { Actor } from "../../common/types";
 import { Profile } from "../../common/profiling/pipeline-profiler";
 import { WorkContextService } from "./work-context";
 import { WorkStore, type WorkSession } from "./work-store";
+import { readTaskEvidence } from "./task-evidence";
+import { workRange } from "./work-time";
 import { requestedWorkWindows, workAnswer } from "./work-agent";
 import type {
   TaskReference,
@@ -74,9 +76,63 @@ export class WorkAssistantGenerationService {
         .recent(session)
         .then((messages) => this.access.visible(actor, messages, signal)),
     );
-    const initial = await timing.measure("context_ms", () =>
-      this.initialContext(actor, scope, question, signal, timeZone, history),
-    );
+    const task = scope.taskId
+      ? await timing.measure("context_ms", () =>
+          readTaskEvidence(actor, scope, question, requestId, signal),
+        )
+      : undefined;
+    const now = new Date();
+    const zone = timeZone ?? "UTC";
+    const range = workRange(now, zone, 7);
+    const initial: WorkContext = task
+      ? {
+          scope,
+          taskEvidence: task.evidence,
+          fetchedAt: now.toISOString(),
+          date: range.today,
+          timeZone: zone,
+          days: 7,
+          period: { from: range.from, to: range.to },
+          projectIds: [scope.projectId!],
+          sources: {
+            project: { state: "ready" },
+            calendar: { state: "empty" },
+          },
+          metrics: {
+            project: null,
+            personal: null,
+            focusSeconds: null,
+            focusSessions: null,
+          },
+          tasks: [],
+          detailPartial: task.evidence.partial,
+          busyPartial: false,
+          focusPerTask: [],
+          schedulingBasis: "calendar",
+          freeSlots: [],
+          busy: [],
+        }
+      : await timing.measure("context_ms", () =>
+          this.initialContext(
+            actor,
+            scope,
+            question,
+            signal,
+            timeZone,
+            history,
+          ),
+        );
+    // Follow-up answers may repeat evidence from earlier turns.
+    const documents = [
+      ...new Map(
+        [
+          ...history
+            .filter((m) => !m.hidden)
+            .flatMap((m) => m.context?.documents ?? []),
+          ...(task?.revisions ?? []),
+        ].map((r) => [r.documentId + ":" + r.revision, r]),
+      ).values(),
+    ];
     const projectIds = [
       ...new Set([
         ...initial.projectIds,
@@ -84,6 +140,8 @@ export class WorkAssistantGenerationService {
       ]),
     ];
     const authorize = async () => {
+      if (task)
+        await this.context.authorizeEvidence(actor, scope, documents, signal);
       const allowed = await this.context.authorize(actor, projectIds, signal);
       if (projectIds.some((id) => !allowed.has(id)))
         throw new HttpException(AI_UI_MESSAGES.PROJECT_ACCESS_CHANGED, 403);
@@ -135,6 +193,15 @@ export class WorkAssistantGenerationService {
           fetchedAt: result.context.fetchedAt,
           timeZone: result.context.timeZone,
           days: result.context.days,
+          ...(task
+            ? {
+                documents,
+                evidenceLinks: [
+                  ...task.evidence.comments.map((c) => c.url),
+                  ...task.evidence.files.flatMap((f) => (f.url ? [f.url] : [])),
+                ],
+              }
+            : {}),
         },
       ),
     );

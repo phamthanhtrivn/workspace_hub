@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react";
+import { highlightElement as highlightWithClasses } from "@/lib/highlight-element";
 import {
   JUMP_TO_MESSAGE_HIGHLIGHT_DURATION_MS,
   JUMP_TO_MESSAGE_SCROLL_DELAY_MS,
@@ -33,11 +34,7 @@ export function useChatScrollBehavior(): UseChatScrollBehaviorReturn {
   }, []);
 
   const highlightElement = useCallback((el: HTMLElement) => {
-    el.classList.add("bg-info-soft", "transition-all", "duration-200");
-    setTimeout(
-      () => el.classList.remove("bg-info-soft"),
-      JUMP_TO_MESSAGE_HIGHLIGHT_DURATION_MS,
-    );
+    highlightWithClasses(el, JUMP_TO_MESSAGE_HIGHLIGHT_DURATION_MS);
   }, []);
 
   const handleJumpToMessage = useCallback(

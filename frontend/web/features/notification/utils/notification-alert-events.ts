@@ -36,7 +36,7 @@ export function listenForNotificationAlerts(
   target: EventTarget,
   seen: Set<string>,
   enabled: boolean,
-  alert: () => void,
+  alert: (notification: Notification) => void,
   context?: NotificationAlertContext,
 ) {
   const onReceived = (event: Event) => {
@@ -55,7 +55,7 @@ export function listenForNotificationAlerts(
       !notification.isRead &&
       !isCalendarPushHandledInForeground(notification, context)
     )
-      alert();
+      alert(notification);
   };
   target.addEventListener(NOTIFICATION_RECEIVED_EVENT, onReceived);
 

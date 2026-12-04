@@ -39,3 +39,9 @@ License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 License URL: https://creativecommons.org/licenses/by/4.0/
 Bundled file: dream_culture.mp3
 Changes: file renamed only; audio is unedited. Playback may repeat the full track.
+
+Message pop alert (message notification sound)
+Source: https://mixkit.co/free-sound-effects/pop/
+License: Mixkit Sound Effects Free License (commercial use allowed, attribution not required)
+Bundled file: message_notification.mp3
+Changes: file renamed only; audio is unedited.

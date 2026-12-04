@@ -21,7 +21,18 @@ export class WorkAssistantQueryService {
     private readonly access: WorkAssistantAccessService,
   ) {}
   async cacheAccess(actor: Actor, context: ConversationContext) {
-    await this.context.requireScope(actor, this.access.scope(context));
+    const scope = this.access.scope(context);
+    if (scope.taskId) {
+      const permissions = await this.context.taskPermissionState(actor, scope);
+      return {
+        data: {
+          permissionStamp: createHash("sha256")
+            .update(JSON.stringify(permissions))
+            .digest("hex"),
+        },
+      };
+    }
+    await this.context.requireScope(actor, scope);
     const projects = (
       await this.store.referencedProjects(actor, context)
     ).sort();
@@ -73,6 +84,7 @@ export class WorkAssistantQueryService {
         id: session.id,
         projectId: session.project_id,
         contextType: session.context_type,
+        ...(session.task_id ? { taskId: session.task_id } : {}),
         messages: await this.access.visible(actor, page.messages),
         nextCursor: page.nextCursor,
       },
@@ -91,6 +103,7 @@ export class WorkAssistantQueryService {
           id: s.id,
           projectId: s.project_id,
           contextType: s.context_type,
+          ...(data.taskId ? { taskId: data.taskId } : {}),
           updatedAt: s.updated_at,
           title: s.project_ids.some((id) => !allowed.has(id))
             ? AI_UI_MESSAGES.PREVIOUS_CONVERSATION
@@ -111,6 +124,7 @@ export class WorkAssistantQueryService {
         id: session.id,
         projectId: session.project_id,
         contextType: session.context_type,
+        ...(session.task_id ? { taskId: session.task_id } : {}),
         messages: [],
         nextCursor: null,
       },

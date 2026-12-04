@@ -70,9 +70,11 @@ const message = z.object({
   context: z
     .object({
       scope: z.object({
+        taskId: z.string().uuid().optional(),
         projectId: z.string().uuid().optional(),
         audience: z.enum(["mine", "projects", "calendar", "project"]),
       }),
+      evidenceLinks: z.array(z.string()).optional(),
       fetchedAt: z.string(),
       timeZone: z.string(),
       days: z.union([z.literal(7), z.literal(30)]),
@@ -82,8 +84,9 @@ const message = z.object({
 });
 const session = z.object({
   id: z.string().uuid(),
-  contextType: z.enum(["dashboard", "projects", "calendar", "project_detail"]),
+  contextType: z.enum(["dashboard", "projects", "calendar", "project_detail", "task_detail"]),
   projectId: z.string().uuid().nullable(),
+  taskId: z.string().uuid().optional(),
   messages: z.array(message),
   nextCursor: z.string().uuid().nullable(),
 });

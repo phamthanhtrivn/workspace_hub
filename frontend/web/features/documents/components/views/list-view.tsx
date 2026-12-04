@@ -31,6 +31,7 @@ interface ListViewProps {
   onManageVersions?: (item: DocumentItem) => void;
   onShare?: (item: DocumentItem) => void;
   onShareToChat?: (item: DocumentItem) => void;
+  onAddToNotebook?: (item: DocumentItem) => void;
   isProjectDocuments?: boolean;
 }
 
@@ -58,6 +59,7 @@ function ListView({
   onManageVersions,
   onShare,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments = false,
 }: ListViewProps) {
   return (
@@ -95,6 +97,7 @@ function ListView({
                 onManageVersions={onManageVersions}
                 onShare={onShare}
                 onShareToChat={onShareToChat}
+                onAddToNotebook={onAddToNotebook}
                 isProjectDocuments={isProjectDocuments}
               />
             ))}

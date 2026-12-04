@@ -20,6 +20,7 @@ import { S3Service } from '../../infrastructure/s3/s3.service';
 import { IndependentAuthentication } from '../../common/decorators/http-authentication.decorator';
 
 type Ref = { documentId: string; versionId?: string };
+type ResolveBody = { userId: string; userEmail: string; refs: Ref[]; download?: boolean };
 @IndependentAuthentication()
 @Controller('internal/notebook-documents')
 export class NotebookBridgeController {
@@ -129,14 +130,21 @@ export class NotebookBridgeController {
   @Post('resolve')
   async resolve(
     @Headers('x-internal-service-key') serviceKey: string,
-    @Body()
-    body: {
-      userId: string;
-      userEmail: string;
-      refs: Ref[];
-      download?: boolean;
-    },
+    @Body() body: ResolveBody,
   ) {
+    return this.resolveManifests(serviceKey, body);
+  }
+
+  @Post('resolve-task-files')
+  async resolveTaskFiles(
+    @Headers('x-internal-service-key') serviceKey: string,
+    @Body() body: ResolveBody & { projectId: string },
+  ) {
+    if (!isUUID(body?.projectId)) throw new BadRequestException('Invalid project');
+    return this.resolveManifests(serviceKey, body, body.projectId);
+  }
+
+  private async resolveManifests(serviceKey: string, body: ResolveBody, projectId?: string) {
     assertServiceKey(
       serviceKey,
       process.env.AI_DOCUMENT_SERVICE_KEY,
@@ -174,28 +182,27 @@ export class NotebookBridgeController {
           versions: { orderBy: { versionNumber: 'desc' } },
         },
       });
-      // Public-link access does not grant notebook ingestion rights.
-      if (
-        !item ||
-        item.isArchived ||
-        item.type !== 'FILE' ||
-        (item.ownerUserId !== actor.sub &&
-          !item.shares.some(
-            (s) =>
-              s.shareWithUserId === actor.sub ||
-              s.shareWithEmail.toLowerCase() === actor.email.toLowerCase(),
-          ))
-      )
-        throw new ForbiddenException();
+      if (!item || item.isArchived || item.type !== 'FILE') throw new ForbiddenException();
+      if (projectId) {
+        if (item.projectId !== projectId) throw new ForbiddenException();
+      } else {
+        // Public-link access alone does not grant notebook ingestion rights.
+        const namedReader = item.ownerUserId === actor.sub || item.shares.some(
+          share => share.shareWithUserId === actor.sub ||
+            share.shareWithEmail.toLowerCase() === actor.email.toLowerCase(),
+        );
+        if (!namedReader) throw new ForbiddenException();
+      }
+      const currentVersion = item.versions.find((v) => v.s3Key === item.s3Key);
       const version = ref.versionId
         ? item.versions.find((v) => v.id === ref.versionId)
-        : item.versions[0];
+        : currentVersion;
       if (!version) throw new ForbiddenException('File version unavailable');
       await this.access.checkPermission(
         item.id,
         actor.sub,
         actor.email,
-        version.id === item.versions[0]?.id
+        version.id === currentVersion?.id
           ? DocumentRole.VIEWER
           : DocumentRole.EDITOR,
       );
@@ -208,7 +215,7 @@ export class NotebookBridgeController {
         revision,
         name: item.name,
         sizeBytes: Number(version.sizeBytes),
-        current: version.id === item.versions[0]?.id,
+        current: version.id === currentVersion?.id,
         ...(body.download
           ? {
               downloadUrl: await this.s3.generatePresignedDownloadUrl(
