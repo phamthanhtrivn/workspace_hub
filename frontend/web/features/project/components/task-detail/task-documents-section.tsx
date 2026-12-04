@@ -3,8 +3,17 @@
 import { useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { Download, FolderOpen, Paperclip, Trash2, Upload } from "lucide-react";
+import {
+  BookOpen,
+  Download,
+  FolderOpen,
+  Paperclip,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AddToNotebookDialog } from "@/features/ai/components/add-to-notebook/add-to-notebook-dialog";
+import { isNotebookSourceFile } from "@/features/ai/utils/notebook-source-selection";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +29,7 @@ import { formatBytes } from "@/features/documents/utils/documents.utils";
 import {
   TaskDocumentAttachmentSource,
   type Task,
+  type TaskDocumentAttachment,
 } from "@/features/project/types/project";
 import {
   useAttachTaskDocuments,
@@ -86,6 +96,8 @@ export default function TaskDocumentsSection({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [pickerMode, setPickerMode] = useState<PickerMode | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [notebookAttachment, setNotebookAttachment] =
+    useState<TaskDocumentAttachment | null>(null);
   const documentsQuery = useTaskDocuments(task.id);
   const attachDocuments = useAttachTaskDocuments(task.projectId, task.id);
   const detachDocument = useDetachTaskDocument(task.projectId, task.id);
@@ -270,6 +282,22 @@ export default function TaskDocumentsSection({
                   {sourceLabel(attachment.source)}
                 </p>
               </div>
+              {isNotebookSourceFile({
+                name: attachment.name,
+                size: attachment.sizeBytes,
+              }) && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 rounded-control"
+                  onClick={() => setNotebookAttachment(attachment)}
+                  title="Add to notebook"
+                  aria-label="Add to notebook"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                </Button>
+              )}
               <Button
                 type="button"
                 size="icon"
@@ -304,6 +332,20 @@ export default function TaskDocumentsSection({
           ))}
         </div>
       )}
+
+      <AddToNotebookDialog
+        input={
+          notebookAttachment
+            ? {
+                kind: "document",
+                documentId: notebookAttachment.documentItemId,
+                name: notebookAttachment.name,
+                sizeBytes: notebookAttachment.sizeBytes,
+              }
+            : null
+        }
+        onClose={() => setNotebookAttachment(null)}
+      />
 
       <TaskDocumentPickerDialog
         canEditDocuments={canEditDocuments}
