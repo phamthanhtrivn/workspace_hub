@@ -3,12 +3,17 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { scheduleMeetingSchema, createScheduleMeetingSchema } = require('./schedule-meeting.schema.ts');
+const { toZonedDateTimeInput } = require('../../../lib/timezone.ts');
+
+// The form holds wall-clock values in the account timezone, not UTC ISO strings;
+// a UTC date would lag the account's "today" for part of each day.
+const inHours = (hours) => toZonedDateTimeInput(new Date(Date.now() + hours * 3600000));
 
 function schedule() {
   return {
     title: 'Audit meeting',
-    scheduledStartAt: new Date(Date.now() + 3600000).toISOString(),
-    scheduledEndAt: new Date(Date.now() + 7200000).toISOString(),
+    scheduledStartAt: inHours(1),
+    scheduledEndAt: inHours(2),
     recurrenceRule: null,
     description: '',
     inviteeIds: [],
