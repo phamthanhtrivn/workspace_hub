@@ -211,10 +211,12 @@ export function MessageFileMedias({ medias, isMe, chatType }: MessageFileMediasP
           </div>
         );
       })}
-      <AddToNotebookDialog
-        input={notebookFile ? { kind: "file", file: notebookFile } : null}
-        onClose={() => setNotebookFile(null)}
-      />
+      {notebookFile ? (
+        <AddToNotebookDialog
+          input={{ kind: "file", file: notebookFile }}
+          onClose={() => setNotebookFile(null)}
+        />
+      ) : null}
     </div>
   );
 }

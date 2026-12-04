@@ -333,19 +333,17 @@ export default function TaskDocumentsSection({
         </div>
       )}
 
-      <AddToNotebookDialog
-        input={
-          notebookAttachment
-            ? {
-                kind: "document",
-                documentId: notebookAttachment.documentItemId,
-                name: notebookAttachment.name,
-                sizeBytes: notebookAttachment.sizeBytes,
-              }
-            : null
-        }
-        onClose={() => setNotebookAttachment(null)}
-      />
+      {notebookAttachment ? (
+        <AddToNotebookDialog
+          input={{
+            kind: "document",
+            documentId: notebookAttachment.documentItemId,
+            name: notebookAttachment.name,
+            sizeBytes: notebookAttachment.sizeBytes,
+          }}
+          onClose={() => setNotebookAttachment(null)}
+        />
+      ) : null}
 
       <TaskDocumentPickerDialog
         canEditDocuments={canEditDocuments}

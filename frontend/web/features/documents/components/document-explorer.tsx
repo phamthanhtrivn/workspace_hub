@@ -729,19 +729,17 @@ export function DocumentExplorer({
           />
         ) : null}
 
-        <AddToNotebookDialog
-          input={
-            notebookItem
-              ? {
-                  kind: "document",
-                  documentId: notebookItem.id,
-                  name: notebookItem.name,
-                  sizeBytes: notebookItem.sizeBytes,
-                }
-              : null
-          }
-          onClose={closeAddToNotebook}
-        />
+        {notebookItem ? (
+          <AddToNotebookDialog
+            input={{
+              kind: "document",
+              documentId: notebookItem.id,
+              name: notebookItem.name,
+              sizeBytes: notebookItem.sizeBytes,
+            }}
+            onClose={closeAddToNotebook}
+          />
+        ) : null}
       </div>
     </DndContext>
   );

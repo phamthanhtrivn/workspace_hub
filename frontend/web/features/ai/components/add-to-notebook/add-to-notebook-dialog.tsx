@@ -17,11 +17,14 @@ import { AddToNotebookList } from "./add-to-notebook-list";
 import { AddToNotebookTarget } from "./add-to-notebook-target";
 
 interface AddToNotebookDialogProps {
-  input: NotebookSourceInput | null;
+  input: NotebookSourceInput;
   onClose: () => void;
 }
 
-/** Shared "Add to notebook" action for Documents, tasks, chat and meetings. */
+/**
+ * Shared "Add to notebook" action for Documents, tasks, chat and meetings.
+ * Mount it only while a file is chosen so idle pages carry no notebook state.
+ */
 export function AddToNotebookDialog({
   input,
   onClose,
@@ -34,7 +37,7 @@ export function AddToNotebookDialog({
   };
 
   return (
-    <Dialog open={!!input} onOpenChange={(open) => !open && close()}>
+    <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent
         className={`${dialogLayout.surface} max-w-lg rounded-dialog bg-card p-6 text-card-foreground`}
       >
@@ -48,7 +51,7 @@ export function AddToNotebookDialog({
           </DialogDescription>
         </DialogHeader>
         <div className={`${dialogLayout.body} mt-4`}>
-          {input && userId ? (
+          {userId ? (
             target ? (
               <AddToNotebookTarget
                 key={target.id}
