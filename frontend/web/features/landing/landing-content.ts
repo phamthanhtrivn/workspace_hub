@@ -68,7 +68,7 @@ export const LANDING_MODULES = [
     icon: MessageSquareText,
     title: "Keep the conversation close to the work.",
     description:
-      "Discuss ideas in channels and threads, invite members with avatar chips, send independent file copies, and ask AI Bot about a thread or its document without leaving the conversation. Get a distinct sound and tab title when a message or notification arrives.",
+      "Discuss ideas in channels and threads, invite members with avatar chips, send independent file copies, and ask AI Bot about a thread or its document without leaving the conversation. Get a distinct sound and tab title when a message or notification arrives, and pick up at an unread marker when you come back.",
   },
   {
     id: "meetings",
