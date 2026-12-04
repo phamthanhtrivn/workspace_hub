@@ -820,7 +820,8 @@ export default function ChatArea({
         onBack={onBack}
       />
 
-      {/* Message List Area */}
+      {/* Message List Area: the wrapper anchors the floating jump button above the composer. */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
       <div
         ref={chatContainerRef}
         className="flex-1 min-h-0 overflow-y-auto p-4 bg-background space-y-1 relative flex flex-col-reverse"
@@ -877,13 +878,14 @@ export default function ChatArea({
         />
       </div>
 
-      {/* Floating banner: hiện khi scroll khỏi cuối (lịch sử cũ hoặc scroll lên) */}
+      {/* Floating button: shown when scrolled away from the latest messages */}
       {(!isBottomInView || hasPreviousPage) && allMessages.length > 0 && (
         <JumpToRecentBanner
           isViewingHistory={hasPreviousPage}
           onAction={handleJumpToRecent}
         />
       )}
+      </div>
 
       {/* Editing Banner */}
       {editingMessage && (
