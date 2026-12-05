@@ -70,5 +70,14 @@ export const MEETING_EXIT_LABELS = {
   removed: "You were removed from the meeting",
 } as const;
 
+export const MEETING_CONNECTION_LABELS = {
+  failedTitle: "Could not reach the meeting server",
+  failedDescription:
+    "Your network could not connect to the meeting server. Check your connection, VPN or firewall, then try again.",
+  retry: "Try again",
+  replaced: "You joined this meeting from another tab or device",
+  lost: "Connection to the meeting was lost",
+} as const;
+
 export const meetingExitToastId = (joinToken: string) =>
   `meeting-exit:${joinToken}`;
