@@ -31,6 +31,7 @@ import { useAppSelector } from "@/store/store";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TaskAssistantButton } from "@/features/work-assistant/components/task-assistant-button";
 import { useRef } from "react";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
 import { useTaskDetailFocus } from "@/features/project/hooks/use-task-detail-focus";
 import {
   TaskDetailSection,
@@ -240,7 +241,10 @@ export default function TaskDetailDrawer({
                   value={tempTitle}
                   onChange={(e) => setTempTitle(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") void handleTitleSave();
+                    if (isSubmitEnter(e)) {
+                      e.preventDefault();
+                      void handleTitleSave();
+                    }
                     if (e.key === "Escape") {
                       setTempTitle(task.title);
                       setIsEditingTitle(false);

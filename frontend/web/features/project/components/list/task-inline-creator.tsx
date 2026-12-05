@@ -4,6 +4,8 @@ import { useState } from "react";
 import { CheckSquare2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
+import { useSingleFlight } from "@/lib/hooks/use-single-flight";
 
 interface TaskInlineCreatorProps {
   placeholder?: string;
@@ -29,6 +31,7 @@ export default function TaskInlineCreator({
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [title, setTitle] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLock = useSingleFlight();
 
   const handleCancel = () => {
     setIsOpen(false);
@@ -39,16 +42,17 @@ export default function TaskInlineCreator({
   const handleSubmit = async () => {
     const trimmed = title.trim();
     if (!trimmed || isSubmitting) return;
-    setIsSubmitting(true);
-    try {
-      await onSubmit(trimmed);
-      setTitle("");
-      setIsSubmitting(false);
-      onCreated?.();
-    } catch (error) {
-      setIsSubmitting(false);
-      throw error;
-    }
+    const { started } = await submitLock.run(async () => {
+      setIsSubmitting(true);
+      try {
+        await onSubmit(trimmed);
+      } finally {
+        setIsSubmitting(false);
+      }
+    });
+    if (!started) return;
+    setTitle("");
+    onCreated?.();
   };
 
   if (isOpen) {
@@ -66,7 +70,8 @@ export default function TaskInlineCreator({
           placeholder={placeholder ?? "What needs to be done?"}
           autoFocus
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (isSubmitEnter(e)) {
+              e.preventDefault();
               void handleSubmit();
             } else if (e.key === "Escape") {
               handleCancel();

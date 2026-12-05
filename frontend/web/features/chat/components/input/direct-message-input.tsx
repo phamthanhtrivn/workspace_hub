@@ -1,6 +1,7 @@
 "use client";
 
 import { getActionErrorMessage, logActionError } from "@/lib/permission-feedback";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
 import { getUploadMimeType } from "@/lib/upload-policy";
 import { CHAT_COMPOSER_MESSAGES } from "../../constants/composer.constants";
 import type { ComposerSendHandler } from "../../types/composer.types";
@@ -828,7 +829,7 @@ const DirectMessageInput = React.memo(
                       return;
                     }
                   }
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (isSubmitEnter(event)) {
                     event.preventDefault();
                     handleSend();
                   }

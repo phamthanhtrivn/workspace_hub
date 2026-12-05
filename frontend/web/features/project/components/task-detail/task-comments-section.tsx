@@ -2,6 +2,8 @@
 
 import { useAccountTimezone } from "@/features/user-setting/hooks/use-account-timezone";
 import { getActionErrorMessage } from "@/lib/permission-feedback";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
+import { useSingleFlight } from "@/lib/hooks/use-single-flight";
 import { useState } from "react";
 import { MessageSquare, Pencil, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +46,8 @@ export default function TaskCommentsSection({
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
   const [editingComment, setEditingComment] = useState("");
   const { dialogProps, confirm } = useProjectConfirmDialog();
+  const createLock = useSingleFlight();
+  const updateLock = useSingleFlight();
 
   const {
     userId: currentUserId,
@@ -82,7 +86,10 @@ export default function TaskCommentsSection({
     const content = newComment.trim();
     if (isReadOnly || !content || createComment.isPending) return;
     try {
-      await createComment.mutateAsync({ content });
+      const { started } = await createLock.run(() =>
+        createComment.mutateAsync({ content }),
+      );
+      if (!started) return;
       setNewComment("");
       toast.success("Comment added");
     } catch (error) {
@@ -96,10 +103,13 @@ export default function TaskCommentsSection({
     const content = editingComment.trim();
     if (isReadOnly || !editingCommentId || !content) return;
     try {
-      await updateComment.mutateAsync({
-        commentId: editingCommentId,
-        payload: { content },
-      });
+      const { started } = await updateLock.run(() =>
+        updateComment.mutateAsync({
+          commentId: editingCommentId,
+          payload: { content },
+        }),
+      );
+      if (!started) return;
       setEditingCommentId(null);
       setEditingComment("");
       toast.success("Comment updated");
@@ -274,7 +284,9 @@ export default function TaskCommentsSection({
               value={newComment}
               onChange={(event) => setNewComment(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter") void handleCreate();
+                if (!isSubmitEnter(event)) return;
+                event.preventDefault();
+                void handleCreate();
               }}
               placeholder="Write a comment..."
               aria-label="Write a comment..."
