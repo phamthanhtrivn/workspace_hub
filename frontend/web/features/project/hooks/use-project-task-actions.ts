@@ -3,6 +3,8 @@ import type { Dispatch, SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { UpdateTaskPayload } from "../api/task.api";
+import { isArchivedProjectTaskError } from "../api/task-error-policy";
+import { ARCHIVED_PROJECT_TASK_FEEDBACK } from "../constants/task.constants";
 import type { TaskFormValues } from "../components/dialogs/task-form-dialog";
 import type { ProjectPermissions } from "../project-permissions";
 import { getTaskStatusTransitionReason } from "../task-status-transition";
@@ -123,6 +125,10 @@ export function useProjectTaskActions(options: ProjectTaskActionOptions) {
       toast.success("Task created");
       options.closeTaskForm();
     } catch (error) {
+      if (isArchivedProjectTaskError(error)) {
+        toast.warning(ARCHIVED_PROJECT_TASK_FEEDBACK.createTask);
+        return;
+      }
       toast.error(getActionErrorMessage(error, error instanceof Error ? error.message : "Failed to save task"));
     }
   };
