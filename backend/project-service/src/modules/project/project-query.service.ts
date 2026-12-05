@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import { ProjectMemberStatus, TaskStatus } from "./project.enums";
+import { ProjectMemberStatus, ProjectStatus, TaskStatus } from "./project.enums";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { ProjectListQueryDto } from "./dto/project-list-query.dto";
 import { ProjectAccessService } from "./project-access.service";
@@ -27,7 +27,7 @@ export class ProjectQueryService {
     };
     const search = query.search?.trim();
     const where: Prisma.ProjectWhereInput = {
-      archived: false,
+      archived: query.status === ProjectStatus.ARCHIVED,
       ...(query.status ? { status: query.status } : {}),
       ...(query.hasAssignedTasks
         ? {
