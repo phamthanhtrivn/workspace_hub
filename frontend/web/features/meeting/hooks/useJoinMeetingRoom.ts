@@ -11,6 +11,7 @@ import type {
   MeetingPreJoinSettings,
 } from "../types/meeting.types";
 import { saveMeetingDeviceSettings } from "../utils/meeting-device-storage";
+import { useSingleFlight } from "@/lib/hooks/use-single-flight";
 
 interface UseJoinMeetingRoomOptions {
   onMeetingUnavailable?: (status: MeetingStatus) => void;
@@ -37,7 +38,7 @@ export function useJoinMeetingRoom(
     data,
     isError,
     isPending,
-    mutate,
+    mutateAsync,
   } = useMutation({
     mutationFn: ({ settings, password }: JoinMeetingRoomInput) =>
       joinMeeting(joinToken, {
@@ -64,14 +65,20 @@ export function useJoinMeetingRoom(
     },
   });
 
+  const joinLock = useSingleFlight();
   const joinRoom = useCallback(
     (settings: MeetingPreJoinSettings, password?: string) => {
-      if (!joinToken || isPending) return;
+      // A second join issues a second LiveKit token for the same identity, and LiveKit
+      // then disconnects the first session. Click + approval events can race here.
+      if (!joinToken || joinLock.isRunning()) return;
+      if (queryClient.getQueryData(meetingKeys.room(joinToken))) return;
 
       saveMeetingDeviceSettings(settings);
-      mutate({ settings, password });
+      void joinLock
+        .run(() => mutateAsync({ settings, password }))
+        .catch(() => undefined); // surfaced through the mutation's onError
     },
-    [isPending, joinToken, mutate],
+    [joinLock, joinToken, mutateAsync, queryClient],
   );
 
   return {

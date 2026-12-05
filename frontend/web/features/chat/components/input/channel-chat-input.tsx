@@ -1,6 +1,7 @@
 "use client";
 
 import { getActionErrorMessage, logActionError, PERMISSION_REASON } from "@/lib/permission-feedback";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
 import { getUploadMimeType } from "@/lib/upload-policy";
 import { CHAT_COMPOSER_MESSAGES } from "../../constants/composer.constants";
 import type { ComposerSendHandler } from "../../types/composer.types";
@@ -1136,7 +1137,7 @@ const ChannelChatInput = React.memo(
                     const handled = handleListKeyDown(e);
                     if (handled) return;
 
-                    if (e.key === "Enter" && !e.shiftKey) {
+                    if (isSubmitEnter(e)) {
                       e.preventDefault();
                       handleSend();
                     }

@@ -23,6 +23,8 @@ export class RuntimeConfigService {
   readonly communicationCallerKey = requireInternalServiceKey(process.env.COMMUNICATION_TO_PROJECT_KEY);
   readonly documentCallerKey = requireInternalServiceKey(process.env.DOCUMENT_TO_PROJECT_KEY);
   readonly httpTimeoutMs = this.positiveInteger(process.env.SERVICE_HTTP_TIMEOUT_MS, 5_000);
+  /** Notification-service answers only after SMTP finishes, which often takes longer than 5s. */
+  readonly emailHttpTimeoutMs = this.positiveInteger(process.env.SERVICE_EMAIL_HTTP_TIMEOUT_MS, 45_000);
   readonly outboxPollIntervalMs = this.positiveInteger(process.env.OUTBOX_POLL_INTERVAL_MS, 2_000);
   readonly outboxBatchSize = this.positiveInteger(process.env.OUTBOX_BATCH_SIZE, 20);
   readonly outboxMaxAttempts = this.positiveInteger(process.env.OUTBOX_MAX_ATTEMPTS, 5);

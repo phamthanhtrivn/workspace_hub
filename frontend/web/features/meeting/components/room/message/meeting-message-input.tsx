@@ -4,6 +4,8 @@ import { showMeetingActionError } from "../../../utils/meeting-action-errors";
 import { useId as useControlledPopupId } from "react";
 import { ChatContextType } from "@/features/chat/types/chat.types";
 import { MAX_ATTACHMENT_SIZE_BYTES, ATTACHMENT_SIZE_LIMIT_MESSAGE } from "@/lib/upload-policy";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
+import { useSingleFlight } from "@/lib/hooks/use-single-flight";
 
 import {
   forwardRef,
@@ -74,6 +76,7 @@ export const MeetingMessageInput = forwardRef<
   const [isAttachOptionsOpen, setIsAttachOptionsOpen] = useState(false);
   const [isMyFilesModalOpen, setIsMyFilesModalOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const submitLock = useSingleFlight();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const emojiButtonRef = useRef<HTMLButtonElement>(null);
   const emojiPickerRef = useRef<HTMLDivElement>(null);
@@ -231,11 +234,14 @@ export const MeetingMessageInput = forwardRef<
     if (editingMessage && !trimmedMessage) return;
     if (!editingMessage && !trimmedMessage && mediaPayload.length === 0) return;
 
-    const isSubmitted = await onSubmit(
-      trimmedMessage,
-      !editingMessage && mediaPayload.length > 0 ? mediaPayload : undefined,
+    const submission = await submitLock.run(() =>
+      onSubmit(
+        trimmedMessage,
+        !editingMessage && mediaPayload.length > 0 ? mediaPayload : undefined,
+      ),
     );
-    if (!editingMessage && isSubmitted) {
+    if (!submission.started) return;
+    if (!editingMessage && submission.value) {
       resetComposer();
     }
   };
@@ -358,7 +364,7 @@ export const MeetingMessageInput = forwardRef<
           rows={1}
           className="max-h-32 min-h-9 flex-1 border-0 bg-transparent px-1 py-2 text-sm font-semibold leading-5 text-muted-foreground shadow-none placeholder:text-muted-foreground"
           onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.shiftKey) {
+            if (isSubmitEnter(event)) {
               event.preventDefault();
               void handleSubmit();
             }

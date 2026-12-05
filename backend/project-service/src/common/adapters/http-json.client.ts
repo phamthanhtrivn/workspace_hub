@@ -18,6 +18,8 @@ interface JsonRequest {
   method?: "GET" | "POST" | "PATCH";
   headers?: Record<string, string>;
   body?: unknown;
+  /** Overrides the default service timeout for slow downstream work such as SMTP. */
+  timeoutMs?: number;
 }
 
 @Injectable()
@@ -38,7 +40,7 @@ export class HttpJsonClient {
         },
         body:
           request.body === undefined ? undefined : JSON.stringify(request.body),
-        signal: AbortSignal.timeout(this.config.httpTimeoutMs),
+        signal: AbortSignal.timeout(request.timeoutMs ?? this.config.httpTimeoutMs),
       });
     } catch (error) {
       const reason =

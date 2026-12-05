@@ -244,7 +244,9 @@ LiveKit/Egress share INFRA Redis and use host networking.
 | All three | SSH port from authorized administrators and runner egress |
 | APP | TCP 3000/8000 from intended clients during IP testing; later proxy 80/443 |
 | APP | TCP 8000 from REALTIME for signed webhooks |
-| REALTIME | TCP 7880 signaling, TCP 7881 fallback, UDP 7882 media from clients |
+| REALTIME | TCP 443 from `0.0.0.0/0`: browsers open the `wss://<LIVEKIT_DOMAIN>` signaling socket through Caddy. If this is limited to one IP, every other user fails with "could not establish signal connection" |
+| REALTIME | TCP 80 from `0.0.0.0/0` for Caddy's Let's Encrypt HTTP challenge and renewals |
+| REALTIME | TCP 7881 fallback and UDP 7882 media from `0.0.0.0/0` (TCP 7880 direct signaling only when no Caddy/TLS proxy is used) |
 | REALTIME | TCP 7880 from APP for server API calls |
 | INFRA | TCP 5432 from APP only |
 | INFRA | TCP 6379 from APP and REALTIME only |
