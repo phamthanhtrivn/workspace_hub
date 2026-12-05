@@ -223,6 +223,7 @@ export class NotebookBridgeController {
                 item.name,
                 60,
                 true,
+                item.mimeType,
               ),
             }
           : {}),
