@@ -114,3 +114,18 @@ model ReminderEmailDelivery {
   @@unique([groupKey, recipientId])
   @@map("reminder_email_deliveries")
 }
+
+/// One row per project invitation email, so a retried request never sends it twice.
+model InvitationEmailDelivery {
+  id           String              @id @default(uuid())
+  invitationId String              @unique @map("invitation_id")
+  status       ReminderEmailStatus @default(PENDING)
+  attempts     Int                 @default(0)
+  claimedAt    DateTime?           @map("claimed_at")
+  sentAt       DateTime?           @map("sent_at")
+  lastError    String?             @map("last_error")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  @@map("invitation_email_deliveries")
+}

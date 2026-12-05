@@ -18,7 +18,11 @@ import {
 } from "@nestjs/common";
 import { isServiceKeyValid } from "../../common/service-key";
 import { NotificationService } from "./notification.service";
-import { EmailService } from "./email.service";
+import { ProjectInvitationEmailService } from "./project-invitation-email.service";
+import {
+  INVITATION_EMAIL,
+  InvitationEmailOutcome,
+} from "./constants/invitation-email.constants";
 import { SendProjectInvitationEmailDto } from "./dtos/send-project-invitation-email.dto";
 import { CreateNotificationDto } from "./dtos/create-notification.dto";
 import { PushService } from "./push.service";
@@ -34,7 +38,7 @@ import type {
 export class NotificationController {
   constructor(
     private readonly notificationService: NotificationService,
-    private readonly emailService: EmailService,
+    private readonly invitationEmails: ProjectInvitationEmailService,
     private readonly pushService: PushService,
   ) {}
 
@@ -50,11 +54,12 @@ export class NotificationController {
       throw new UnauthorizedException("Invalid internal service key");
     }
 
-    await this.emailService.sendProjectInvitationEmail(dto);
+    const outcome = await this.invitationEmails.deliver(dto);
+    const sent = outcome === InvitationEmailOutcome.SENT;
 
     return {
-      message: "Project invitation email sent successfully",
-      data: { sent: true, invitationId: dto.invitationId },
+      message: sent ? INVITATION_EMAIL.SENT : INVITATION_EMAIL.ALREADY_HANDLED,
+      data: { sent, outcome, invitationId: dto.invitationId },
     };
   }
 
