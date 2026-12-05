@@ -9,6 +9,7 @@ export const PROJECT_FILTER_TABS = [
   { key: ProjectStatus.ACTIVE, label: "Active" },
   { key: ProjectStatus.ON_HOLD, label: "On Hold" },
   { key: ProjectStatus.COMPLETED, label: "Completed" },
+  { key: ProjectStatus.ARCHIVED, label: "Archived" },
   { key: "ALL", label: "All Projects" },
 ] as const;
 

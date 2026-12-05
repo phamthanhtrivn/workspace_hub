@@ -95,7 +95,9 @@ export default function ProjectsScreen() {
         ? "No active projects found"
         : activeFilter === ProjectStatus.ON_HOLD
           ? "No on hold projects found"
-          : "No completed projects found";
+          : activeFilter === ProjectStatus.ARCHIVED
+            ? "No archived projects found"
+            : "No completed projects found";
   const emptyStateDescription = hasSearchQuery
     ? "Try adjusting your search or project status filter."
     : activeFilter === "ALL"
