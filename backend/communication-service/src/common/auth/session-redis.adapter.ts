@@ -57,7 +57,11 @@ export class SessionRedisIoAdapter extends IoAdapter {
   }
   createIOServer(port: number, options?: ServerOptions): Server {
     const server = super.createIOServer(port, options) as Server;
-    server.adapter(createAdapter(this.publisher, this.subscriber));
+    server.adapter(
+      createAdapter(this.publisher, this.subscriber, {
+        key: SOCKET_SESSION.adapterKey,
+      }),
+    );
     this.servers.add(server);
     return server;
   }
