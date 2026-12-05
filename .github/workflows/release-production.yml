@@ -2,6 +2,11 @@ name: Release production
 'on':
   push:
     branches: [main]
+    # Documentation-only pushes do not deploy. Safe because the planner diffs
+    # against each host's deployed baseline, so the next code push still sees them.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
     inputs:
       scope:

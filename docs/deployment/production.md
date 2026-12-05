@@ -77,6 +77,8 @@ deploy. Push/merge to main invokes one production coordinator: it reads non-secr
 release metadata over SSH, runs selective CI, builds changed images and deploys
 only affected hosts in INFRA → REALTIME → APP order. A failed required host blocks
 later hosts. Image builds can run alongside INFRA deployment after CI succeeds.
+Pushes that only change `docs/**` or Markdown files skip the release; the next code
+push still includes them because planning diffs against each host's deployed baseline.
 
 **Release production** on main accepts `services=auto`, `all`, or comma-separated
 Compose names, such as `calendar-service,frontend-web`. `auto` reconciles pending
