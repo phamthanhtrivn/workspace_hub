@@ -60,6 +60,8 @@ import { createProjectSettingsActions } from "@/features/project/project-setting
 import { usePendingProjectInvitations } from "@/features/project/hooks/use-invitations";
 import { useProjectSidebarState } from "@/features/project/hooks/use-project-sidebar-state";
 import { projectSocketService } from "../api/project-socket.service";
+import { isArchivedProjectTaskError } from "../api/task-error-policy";
+import { ARCHIVED_PROJECT_TASK_FEEDBACK } from "../constants/task.constants";
 import { useLinkedProjectTask } from "../hooks/use-linked-project-task";
 import { useProjectLocation } from "../hooks/use-project-location";
 import {
@@ -391,6 +393,10 @@ export default function ProjectDetailScreen() {
       });
       toast.success("Task created successfully");
     } catch (error: unknown) {
+      if (isArchivedProjectTaskError(error)) {
+        toast.warning(ARCHIVED_PROJECT_TASK_FEEDBACK.createTask);
+        return;
+      }
       const apiError = error as { response?: { data?: { message?: string } } };
       toast.error(
         getActionErrorMessage(error, apiError.response?.data?.message ||

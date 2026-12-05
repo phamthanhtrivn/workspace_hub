@@ -39,6 +39,11 @@ export const TASK_STATUS_RESTRICTIONS = {
   openSubtasks: "Complete all subtasks before marking this task as done.",
 } as const;
 
+export const ARCHIVED_PROJECT_TASK_FEEDBACK = {
+  backendMessage: "Archived projects are read-only",
+  createTask: "This project is archived, so new tasks can't be added. Restore the project to keep working on it.",
+} as const;
+
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
   [TaskPriority.URGENT]: "Urgent",
   [TaskPriority.HIGH]: "High",
