@@ -30,6 +30,8 @@ After rebuilding, reload the browser with Ctrl+F5. See the [interface guide](the
 
 ## Thesis diagrams
 
+Each use case has an [activity diagram](thesis/diagrams/activity/) and a [sequence diagram](thesis/diagrams/sequence/). The PNG filenames share the same use-case name across both folders.
+
 | Diagram | Editable file |
 | --- | --- |
 | System architecture views | [architecture-diagram.drawio](thesis/diagrams/architecture/architecture-diagram.drawio) |
