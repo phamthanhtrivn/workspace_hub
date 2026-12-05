@@ -27,7 +27,6 @@ import { InviteSpaceMembersDto } from './dto/invite-space-members.dto';
 import { EnsureProjectSpaceDto } from './dto/ensure-project-space.dto';
 import { InternalRenameSpaceDto } from './dto/internal-rename-space.dto';
 import { RuntimeConfigService } from '../../common/config/runtime-config.service';
-import { decodeHeaderUtf8 } from '../../common/utils/string.util';
 import { UpdateSpaceSettingDto } from './dto/update-space-setting.dto';
 import { UpdateSpaceMemberRoleDto } from './dto/update-space-member-role.dto';
 
@@ -418,13 +417,12 @@ export class SpaceController {
     if (!spaceId) {
       throw new BadRequestException(SPACE_ERROR_MESSAGES.MISSING_SPACE_ID);
     }
-    const decodedUserName = decodeHeaderUtf8(userName);
     const result = await this.spaceService.inviteMembersToSpace(
       userId,
       spaceId,
       body.invitees,
       {
-        fullName: decodedUserName,
+        fullName: userName,
         avatarUrl: userAvatar,
       },
     );
