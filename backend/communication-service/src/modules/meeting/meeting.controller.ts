@@ -10,7 +10,6 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { decodeHeaderUtf8 } from '../../common/utils/string.util';
 import { CreateInstantMeetingDto } from './dto/create-instant-meeting.dto';
 import { CreateScheduledMeetingDto } from './dto/create-scheduled-meeting.dto';
 import { CreateMeetingMessageDto } from './dto/create-meeting-message.dto';
@@ -58,8 +57,8 @@ export class MeetingController {
 
     const meeting = await this.meetingService.createInstantMeeting({
       userId,
-      userName: decodeHeaderUtf8(userName),
-      avatarUrl: decodeHeaderUtf8(avatarUrl),
+      userName,
+      avatarUrl,
       dto: createInstantMeetingDto ?? {},
     });
 
@@ -82,8 +81,8 @@ export class MeetingController {
 
     const meeting = await this.meetingService.createScheduledMeeting({
       userId,
-      userName: decodeHeaderUtf8(userName),
-      avatarUrl: decodeHeaderUtf8(avatarUrl),
+      userName,
+      avatarUrl,
       dto: createScheduledMeetingDto,
     });
 
@@ -216,8 +215,8 @@ export class MeetingController {
     const meeting = await this.meetingService.joinMeeting({
       joinToken,
       userId,
-      userName: decodeHeaderUtf8(userName),
-      avatarUrl: decodeHeaderUtf8(avatarUrl),
+      userName,
+      avatarUrl,
       dto: joinMeetingDto ?? {},
     });
 
@@ -244,8 +243,8 @@ export class MeetingController {
     const meeting = await this.meetingService.startScheduledMeeting({
       joinToken,
       userId,
-      userName: decodeHeaderUtf8(userName),
-      avatarUrl: decodeHeaderUtf8(avatarUrl),
+      userName,
+      avatarUrl,
       dto: startMeetingDto ?? {},
     });
 
@@ -867,8 +866,8 @@ export class MeetingController {
     const request = await this.meetingService.requestJoinApproval({
       joinToken,
       userId,
-      userName: decodeHeaderUtf8(userName),
-      avatarUrl: decodeHeaderUtf8(avatarUrl),
+      userName,
+      avatarUrl,
       dto: requestJoinApprovalDto ?? {},
     });
 
