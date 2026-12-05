@@ -2,7 +2,7 @@
 
 [![Live Production](https://img.shields.io/badge/Live%20Demo-workspacehub--app.duckdns.org-2563eb?style=flat-square&logo=googlechrome&logoColor=white)](https://workspacehub-app.duckdns.org)
 [![Release production](https://github.com/phamthanhtrivn/workspace_hub/actions/workflows/release-production.yml/badge.svg?branch=main)](https://github.com/phamthanhtrivn/workspace_hub/actions/workflows/release-production.yml)
-[![CI](https://github.com/phamthanhtrivn/workspace_hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/phamthanhtrivn/workspace_hub/actions/workflows/ci.yml)
+[![CI](https://github.com/phamthanhtrivn/workspace_hub/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/phamthanhtrivn/workspace_hub/actions/workflows/ci.yml)
 
 WorkspaceHub brings project tasks, personal planning, communication, documents, meetings and focused work into one web workspace, with AI features connected to existing resource permissions.
 
