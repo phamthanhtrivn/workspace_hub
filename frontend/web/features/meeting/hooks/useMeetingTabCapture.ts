@@ -17,7 +17,11 @@ type CaptureDevices = MediaDevices & {
   }) => void;
 };
 
-export function useMeetingTabCapture(joinToken: string, onEnded: () => void, recordingId?: string) {
+export function useMeetingTabCapture(
+  joinToken: string,
+  onEnded: () => void,
+  recordingId?: string,
+) {
   const room = useRoomContext();
   const trackRef = useRef<LocalVideoTrack | null>(null);
   const handleRef = useRef("");
@@ -32,13 +36,17 @@ export function useMeetingTabCapture(joinToken: string, onEnded: () => void, rec
     const timer = window.setInterval(() => {
       if (room.activeSpeakers.length || room.localParticipant.isSpeaking) {
         window.clearInterval(timer);
+
         return;
       }
       if (Date.now() - started >= 15000) {
         window.clearInterval(timer);
-        toast.info("No speech detected yet. If you are speaking, check your microphone in Settings.");
+        toast.info(
+          "No speech detected yet. If you are speaking, check your microphone in Settings.",
+        );
       }
     }, 500);
+
     return () => window.clearInterval(timer);
   }, [recordingId, room]);
 
