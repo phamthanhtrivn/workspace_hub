@@ -50,6 +50,7 @@ export function MeetingRecordingControls({
       if (state?.recording && !state.recording.stopRequestedAt)
         stop.mutate({ id: state.recording.id, key: crypto.randomUUID() });
     },
+    state?.recording?.status === "RECORDING" ? state.recording.id : undefined,
   );
   useEffect(() => {
     if (!active || captureFinished) void release();

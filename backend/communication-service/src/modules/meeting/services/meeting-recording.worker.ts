@@ -111,6 +111,12 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     if (this.lanes.has(name) || this.stopping) return;
     this.lanes.add(name);
     try {
+      if (kinds.includes('START') && this.recordings) {
+        // Capacity checks must never block unrelated STOP jobs.
+        await this.recordings.admitWaitingRecordings().catch(() => {
+          this.logger.warn('Recording queue admission will retry');
+        });
+      }
       const jobs = await this.prisma.meetingRecordingJob.findMany({
         where: {
           kind: { in: kinds },
@@ -478,7 +484,14 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     const recordings = await this.prisma.meetingRecording.findMany({
       where: {
         status: { in: ACTIVE_RECORDING_STATUSES },
-        NOT: { status: 'PAUSED', meeting: { status: 'LIVE' } },
+        NOT: [
+          { status: 'PAUSED', meeting: { status: 'LIVE' } },
+          {
+            jobs: { some: { state: 'WAITING' } },
+            meeting: { status: 'LIVE' },
+            status: 'STARTING',
+          },
+        ],
       },
       include: { meeting: true },
       orderBy: { updatedAt: 'asc' },
@@ -913,6 +926,39 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     )
       return;
 
+    if (active && recording.failureCode === 'WAITING_FOR_CAPACITY') {
+      const merge = recording.segmentIndex > 0;
+      await this.prisma.$transaction(async (tx) => {
+        const cancelled = await tx.meetingRecordingJob.updateMany({
+          where: { recordingId: recording.id, kind: 'START', state: 'WAITING' },
+          data: { state: 'DONE' },
+        });
+        if (!cancelled.count) return;
+        await tx.meetingRecording.update({
+          where: { id: recording.id },
+          data: {
+            // Resume reserved an index, but this segment was never dispatched.
+            ...(merge
+              ? { segmentIndex: { decrement: 1 }, segmentKey: null }
+              : {}),
+            status: merge ? 'PROCESSING' : 'FAILED',
+            failureCode: merge ? 'MERGE_PENDING' : 'START_CANCELLED',
+            stoppedAt: new Date(),
+            version: { increment: 1 },
+          },
+        });
+        if (merge)
+          await tx.meetingRecordingJob.upsert({
+            where: {
+              recordingId_kind: { recordingId: recording.id, kind: 'MERGE' },
+            },
+            create: { recordingId: recording.id, kind: 'MERGE' },
+            update: {},
+          });
+      });
+      await this.publish(recording.id);
+      return;
+    }
     const infos = await this.liveKit.listRecordings(
       recording.livekitEgressId ? undefined : recording.meeting.roomName,
       recording.livekitEgressId ?? undefined,

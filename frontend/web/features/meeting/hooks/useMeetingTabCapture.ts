@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useRoomContext } from "@livekit/components-react";
 import { LocalVideoTrack, Track } from "livekit-client";
+import { toast } from "sonner";
 import { recordingApi } from "../api/meeting-recording.api";
 
 type CaptureTrack = MediaStreamTrack & {
@@ -16,7 +17,7 @@ type CaptureDevices = MediaDevices & {
   }) => void;
 };
 
-export function useMeetingTabCapture(joinToken: string, onEnded: () => void) {
+export function useMeetingTabCapture(joinToken: string, onEnded: () => void, recordingId?: string) {
   const room = useRoomContext();
   const trackRef = useRef<LocalVideoTrack | null>(null);
   const handleRef = useRef("");
@@ -24,6 +25,22 @@ export function useMeetingTabCapture(joinToken: string, onEnded: () => void) {
   useEffect(() => {
     endedRef.current = onEnded;
   }, [onEnded]);
+
+  useEffect(() => {
+    if (!recordingId || !trackRef.current) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      if (room.activeSpeakers.length || room.localParticipant.isSpeaking) {
+        window.clearInterval(timer);
+        return;
+      }
+      if (Date.now() - started >= 15000) {
+        window.clearInterval(timer);
+        toast.info("No speech detected yet. If you are speaking, check your microphone in Settings.");
+      }
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [recordingId, room]);
 
   const release = useCallback(async () => {
     const track = trackRef.current;

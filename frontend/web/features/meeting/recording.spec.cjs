@@ -50,6 +50,10 @@ test("recording controls distinguish pending startup, active capture and finaliz
     "features/meeting/utils/recording-control-label.ts",
   );
   assert.equal(recordingControlLabel(null), "Record");
+  assert.equal(
+    recordingControlLabel({ status: "STARTING", failureCode: "WAITING_FOR_CAPACITY" }),
+    "Queued",
+  );
   for (const [status, label] of [
     ["STARTING", "Starting…"],
     ["RECORDING", "Recording"],

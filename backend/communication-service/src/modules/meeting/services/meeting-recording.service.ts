@@ -243,7 +243,7 @@ export class MeetingRecordingService {
             'RECORDING_ALREADY_ACTIVE',
             'A recording is already active or processing',
           );
-        await this.assertRecordingCapacity(tx);
+        const queued = await this.shouldQueue(tx);
         const title = `${meeting.title} — recording`;
         await tx.meetingRecording.create({
           data: {
@@ -252,6 +252,7 @@ export class MeetingRecordingService {
             ownerId: meeting.createdBy,
             startedBy: userId,
             status: MeetingRecordingStatus.STARTING,
+            failureCode: queued ? 'WAITING_FOR_CAPACITY' : null,
             title,
             layout,
             segmentKey: this.media?.isAvailable()
@@ -262,7 +263,14 @@ export class MeetingRecordingService {
             s3Key: `recordings/${meeting.id}/${id}.mp4`,
             fileName: `${id}.mp4`,
             mimeType: 'video/mp4',
-            jobs: { create: { kind: 'START', requestKey, requestHash } },
+            jobs: {
+              create: {
+                kind: 'START',
+                state: queued ? 'WAITING' : 'PENDING',
+                requestKey,
+                requestHash,
+              },
+            },
           },
         });
       });
@@ -522,8 +530,8 @@ export class MeetingRecordingService {
             'RECORDING_DURATION_LIMIT',
             'Recording duration limit reached',
           );
-        await this.assertRecordingCapacity(tx);
       }
+      const queued = operation === 'RESUME' && (await this.shouldQueue(tx));
       const status =
         operation === 'PAUSE'
           ? MeetingRecordingStatus.PAUSING
@@ -552,16 +560,20 @@ export class MeetingRecordingService {
                   id,
                   recording.segmentIndex + 1,
                 ),
-                failureCode: null,
+                failureCode: queued ? 'WAITING_FOR_CAPACITY' : null,
                 version: { increment: 1 },
               },
       });
       const kind = operation === 'PAUSE' ? 'STOP' : 'START';
       await tx.meetingRecordingJob.upsert({
         where: { recordingId_kind: { recordingId: id, kind } },
-        create: { recordingId: id, kind },
+        create: {
+          recordingId: id,
+          kind,
+          state: queued ? 'WAITING' : 'PENDING',
+        },
         update: {
-          state: 'PENDING',
+          state: queued ? 'WAITING' : 'PENDING',
           attempts: 0,
           nextAttemptAt: new Date(),
           leaseToken: null,
@@ -1112,7 +1124,53 @@ export class MeetingRecordingService {
     };
   }
 
-  private async assertRecordingCapacity(tx: Prisma.TransactionClient) {
+  private async shouldQueue(tx: Prisma.TransactionClient) {
+    const slots = await this.availableSlots(tx);
+    return slots <= 0 || Boolean(await this.firstWaiting(tx));
+  }
+
+  private firstWaiting(tx: Prisma.TransactionClient) {
+    return tx.meetingRecordingJob.findFirst({
+      where: {
+        kind: 'START',
+        state: 'WAITING',
+        recording: {
+          status: 'STARTING',
+          stopRequestedAt: null,
+          meeting: { status: 'LIVE' },
+        },
+      },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, recordingId: true },
+    });
+  }
+
+  async admitWaitingRecordings() {
+    if (!(await this.firstWaiting(this.prisma))) return;
+    await this.prisma.$transaction(async (tx) => {
+      const slots = await this.availableSlots(tx);
+      for (let i = 0; i < Math.min(slots, 8); i++) {
+        const job = await this.firstWaiting(tx);
+        if (!job) break;
+        const claimed = await tx.meetingRecording.updateMany({
+          where: {
+            id: job.recordingId,
+            status: 'STARTING',
+            failureCode: 'WAITING_FOR_CAPACITY',
+            stopRequestedAt: null,
+          },
+          data: { failureCode: null, version: { increment: 1 } },
+        });
+        if (!claimed.count) break;
+        await tx.meetingRecordingJob.update({
+          where: { id: job.id },
+          data: { state: 'PENDING', nextAttemptAt: new Date() },
+        });
+      }
+    });
+  }
+
+  private async availableSlots(tx: Prisma.TransactionClient) {
     const configured = Number(
       process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || 2,
     );
@@ -1128,6 +1186,7 @@ export class MeetingRecordingService {
           {
             failureCode: {
               notIn: [
+                'WAITING_FOR_CAPACITY',
                 'VERIFYING_UPLOAD',
                 'UPLOAD_RECOVERY_PENDING',
                 'MERGE_PENDING',
@@ -1137,12 +1196,9 @@ export class MeetingRecordingService {
         ],
       },
     });
-    if (activeCount >= limit)
-      recordingError(
-        429,
-        'RECORDING_CAPACITY',
-        'Recording capacity reached; try again later',
-      );
+    if (!limit)
+      recordingError(503, 'RECORDING_UNAVAILABLE', 'Recording is disabled');
+    return limit - activeCount;
   }
 
   private requestKey(

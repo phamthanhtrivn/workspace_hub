@@ -8,6 +8,7 @@ export function recordingControlLabel(
     return recording.stoppedAt || recording.failureCode
       ? "Processing…"
       : "Stopping…";
+  if (recording.failureCode === "WAITING_FOR_CAPACITY") return "Queued";
   const labels = {
     STARTING: "Starting…",
     RECORDING: "Recording",

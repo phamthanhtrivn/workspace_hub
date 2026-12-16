@@ -177,8 +177,13 @@ or include them in a deployment bundle.
 
 All 21 service/caller keys (`*_TO_*_KEY`, `CALENDAR_DOCUMENT_SERVICE_KEY`, `AI_GATEWAY_KEY`, `AI_DOCUMENT_SERVICE_KEY`, `RAG_SERVICE_KEY`, `MEETING_STT_SERVICE_KEY`) and `NOTEBOOK_POSTGRES_PASSWORD` must be at least 32 characters and **distinct** from each other. Optional APP names: `AWS_CLOUDFRONT_URL`, `TRUSTED_PROXY_CIDRS`, `KONG_BIND_HOST` (`127.0.0.1`), `KONG_PORT` (`8000`), `MAIL_FROM`, `MAIL_PORT` (`587`), `MEETING_RECORDING_ENABLED`, `MEETING_RECORDING_MAX_CONCURRENT`, `AWS_S3_USE_IAM_ROLE` (`true`), `LIVEKIT_RECORDING_TEMPLATE_URL`, `LIVEKIT_EGRESS_WEBHOOK_URL`, `LIVEKIT_EGRESS_HEALTH_URL`, `CONVERSATION_AI_ENABLED`, `MEETING_SUMMARY_ENABLED`, `VOICE_TRANSCRIPTION_ENABLED`, `MEETING_MEDIA_HOSTS`. Optional REALTIME names for Egress S3: `AWS_S3_BUCKET_NAME`, `AWS_REGION` (uses EC2 IAM Role by default).
 
-`MEETING_RECORDING_MAX_CONCURRENT` defaults to `2` across all rooms. Each room
-shares one recording. A confirmed Egress completion releases the slot while the
+`MEETING_RECORDING_MAX_CONCURRENT` defaults to `1` in production for the single REALTIME
+Egress instance. Set it to `2` for two tested workers. Local development defaults to `2`. Each room
+shares one recording. Requests above capacity wait in PostgreSQL in arrival order.
+Keep the meeting tab open while waiting. Only media after recording starts is saved.
+The APP defaults use https://${APP_DOMAIN}/recording-template and the regional S3
+host for the configured bucket. Check explicit overrides when changing domains or buckets.
+A confirmed Egress completion releases the slot while the
 file is verified, recovered, or assembled. Set this limit in the APP
 `.env.production` to match the available workers and verify simultaneous
 RoomComposite recordings on REALTIME. LiveKit distributes recording jobs across
@@ -245,6 +250,8 @@ by browsers. REALTIME's `LIVEKIT_URL` is its local/private WebSocket URL and
 `LIVEKIT_PUBLIC_IP` is its public ICE address. Use webhook URL
 `http://<APP_PRIVATE_HOST>:8000/api/meetings/livekit/webhook` (adjust Kong port).
 LiveKit/Egress share INFRA Redis and use host networking.
+For recording, set `LIVEKIT_EGRESS_HEALTH_URL=http://<REALTIME_PRIVATE_HOST>:9090/`
+in APP and set `LIVEKIT_EGRESS_WEBHOOK_URL` to the webhook URL above.
 
 | Security group | Inbound rule |
 | --- | --- |
@@ -252,7 +259,7 @@ LiveKit/Egress share INFRA Redis and use host networking.
 | APP | TCP 3000/8000 from intended clients during IP testing; later proxy 80/443 |
 | APP | TCP 8000 from REALTIME for signed webhooks |
 | REALTIME | TCP 7880 signaling, TCP 7881 fallback, UDP 7882 media from clients |
-| REALTIME | TCP 7880 from APP for server API calls |
+| REALTIME | TCP 7880 from APP for server API calls and TCP 9090 from APP for Egress health |
 | INFRA | TCP 5432 from APP only |
 | INFRA | TCP 6379 from APP and REALTIME only |
 | INFRA | TCP 9092 from APP only |

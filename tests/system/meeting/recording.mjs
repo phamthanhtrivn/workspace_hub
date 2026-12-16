@@ -576,7 +576,7 @@ export function registerRecordingTests(h) {
     );
   });
 
-  test('RECORDING-12: global recording capacity admits only one of two concurrent rooms', async () => {
+  test('RECORDING-12: a waiting room starts after capacity is released', async () => {
     const first = await h.instant(),
       second = await h.instant();
     const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
@@ -592,12 +592,62 @@ export function registerRecordingTests(h) {
           }),
         ),
       );
+      assert.deepEqual(results.map(result => result.status), [202, 202]);
+      const entries = await h.db.meetingRecording.findMany({
+        where: { id: { in: results.map(result => result.payload.id) } },
+      });
+      const queued = entries.find(row => row.failureCode === 'WAITING_FOR_CAPACITY');
+      const admitted = entries.find(row => !row.failureCode);
+      assert.ok(queued && admitted);
+      await h.recordings.admitWaitingRecordings();
+      const job = () => h.db.meetingRecordingJob.findFirstOrThrow({
+        where: { recordingId: queued.id, kind: 'START' },
+      });
+      assert.equal((await job()).state, 'WAITING');
+      await h.db.meetingRecording.update({
+        where: { id: admitted.id }, data: { status: 'FAILED' },
+      });
+      await Promise.all([h.recordings.admitWaitingRecordings(), h.recordings.admitWaitingRecordings()]);
+      assert.equal((await job()).state, 'PENDING');
+      h.worker.nextReconcileAt = h.worker.nextAutoAt = Date.now() + 60000;
+      await h.worker.tick();
+      assert.equal((await h.db.meetingRecording.findUniqueOrThrow({ where: { id: queued.id } })).status, 'RECORDING');
     } finally {
       if (capacity === undefined)
         delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
       else process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
     }
-    assert.deepEqual(results.map((result) => result.status).sort(), [202, 429]);
+  });
+
+  test('RECORDING-15: cancelling a queued resume only merges existing segments', async () => {
+    const room = await h.instant();
+    const paused = await h.readyRecording(room, {
+      status: 'PAUSED',
+      segmentKey: 'segments/first.mp4',
+      completedAt: null,
+    });
+    const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
+    process.env.MEETING_RECORDING_MAX_CONCURRENT = '1';
+    try {
+      await h.readyRecording(await h.instant(), { status: 'RECORDING', completedAt: null });
+      const path = '/' + room.joinToken + '/recordings/' + paused.id;
+      for (const command of ['resume', 'stop']) {
+        await h.request(path + '/' + command, {
+          method: 'POST',
+          body: {},
+          headers: { 'idempotency-key': randomUUID() },
+          status: 202,
+        });
+      }
+      h.worker.nextReconcileAt = h.worker.nextAutoAt = Date.now() + 60000;
+      await h.worker.tick();
+      const saved = await h.db.meetingRecording.findUniqueOrThrow({ where: { id: paused.id } });
+      assert.equal(saved.failureCode, 'MERGE_PENDING');
+      assert.equal(saved.segmentIndex, paused.segmentIndex);
+    } finally {
+      if (capacity === undefined) delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
+      else process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
+    }
   });
 
   test('RECORDING-14: two rooms can start concurrently while a finished Egress awaits upload verification', async () => {
@@ -622,11 +672,21 @@ export function registerRecordingTests(h) {
       );
       assert.deepEqual(
         results.map((result) => result.status).sort(),
-        [202, 202, 429],
+        [202, 202, 202],
       );
 
+      const waiting = await h.db.meetingRecordingJob.findMany({where: {state: 'WAITING'}});
+      assert.equal(waiting.length, 1);
+      const index = results.findIndex(result => result.payload.id === waiting[0].recordingId);
+      await h.request('/' + rooms[index].joinToken + '/recordings/' + waiting[0].recordingId + '/stop', {
+        method: 'POST', body: {}, headers: { 'idempotency-key': randomUUID() },
+      });
+      h.worker.nextReconcileAt = h.worker.nextAutoAt = Date.now() + 60000;
+      await h.worker.tick();
+      const cancelled = await h.db.meetingRecording.findUniqueOrThrow({where: {id: waiting[0].recordingId}});
+      assert.equal(cancelled.failureCode, 'START_CANCELLED');
       const acceptedRoom =
-        rooms[results.findIndex((result) => result.status === 202)];
+        rooms[index === 0 ? 1 : 0];
       await h.request(`/${acceptedRoom.joinToken}/recordings`, {
         method: 'POST',
         body: {},

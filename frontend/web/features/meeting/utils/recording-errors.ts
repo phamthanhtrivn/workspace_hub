@@ -2,6 +2,7 @@ import { isAxiosError } from "axios";
 import type { RecordingStatus } from "../types/meeting-recording.types";
 
 const RECORDING_FAILURE_MESSAGES = {
+  WAITING_FOR_CAPACITY: "Queued. Recording will start when a recorder is available.",
   START_UNCONFIRMED:
     "Recording did not start successfully. Check the recording service and start a new recording.",
   START_CANCELLED:

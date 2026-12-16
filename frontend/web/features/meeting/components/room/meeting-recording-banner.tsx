@@ -59,7 +59,9 @@ export function MeetingRecordingBanner({
       {recording.status === "RECORDING"
         ? `REC ${formatElapsedTime(elapsed)}`
         : recording.status === "STARTING"
-          ? "Starting recording…"
+          ? recording.failureCode === "WAITING_FOR_CAPACITY"
+            ? "Queued. Keep this tab open. Recording has not started."
+            : "Starting recording…"
           : recording.status === "PAUSING"
             ? "Pausing recording…"
             : recording.status === "PAUSED"
