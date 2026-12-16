@@ -40,10 +40,13 @@ export function recordingFailureMessage(code: string, status: RecordingStatus) {
   );
 }
 
-export function recordingErrorMessage(error: unknown) {
+export function recordingErrorMessage(
+  error: unknown,
+  fallback = "Could not update recording",
+) {
   return isAxiosError<{ message?: string }>(error)
-    ? (error.response?.data.message ?? "Could not update recording")
-    : "Could not update recording";
+    ? (error.response?.data?.message ?? fallback)
+    : fallback;
 }
 
 export function recordingErrorIsPermanent(error: unknown) {

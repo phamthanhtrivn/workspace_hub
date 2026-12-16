@@ -86,6 +86,7 @@ export class MeetingRecordingService {
             startedAt: recording.startedAt,
             stoppedAt: recording.stoppedAt,
             stopRequestedAt: recording.stopRequestedAt,
+            failureCode: recording.failureCode,
             version: recording.version,
             layout: recording.layout,
             recordedSeconds: recording.durationSeconds ?? 0,
@@ -242,19 +243,7 @@ export class MeetingRecordingService {
             'RECORDING_ALREADY_ACTIVE',
             'A recording is already active or processing',
           );
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(61009001)`;
-        const activeCount = await tx.meetingRecording.count({
-          where: { status: { in: RECORDING_CAPACITY_STATUSES } },
-        });
-        if (
-          activeCount >=
-          Number(process.env.MEETING_RECORDING_MAX_CONCURRENT || 1)
-        )
-          recordingError(
-            429,
-            'RECORDING_CAPACITY',
-            'Recording capacity reached; try again later',
-          );
+        await this.assertRecordingCapacity(tx);
         const title = `${meeting.title} — recording`;
         await tx.meetingRecording.create({
           data: {
@@ -318,7 +307,7 @@ export class MeetingRecordingService {
     });
     const requestKey = this.requestKey(userId, meeting.id, 'STOP', key);
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM meetings WHERE id = ${meeting.id}::uuid FOR UPDATE`;
       const recording = await tx.meetingRecording.findUnique({
         where: { id: recordingId },
@@ -387,6 +376,9 @@ export class MeetingRecordingService {
 
       return { id: recordingId, status: MeetingRecordingStatus.PROCESSING };
     });
+    if (result.status === 'PROCESSING') recordingWorkerEvents.emit('wake');
+
+    return result;
   }
 
   async configure(
@@ -530,16 +522,7 @@ export class MeetingRecordingService {
             'RECORDING_DURATION_LIMIT',
             'Recording duration limit reached',
           );
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(61009001)`;
-        const count = await tx.meetingRecording.count({
-          where: { status: { in: RECORDING_CAPACITY_STATUSES } },
-        });
-        if (count >= Number(process.env.MEETING_RECORDING_MAX_CONCURRENT || 1))
-          recordingError(
-            429,
-            'RECORDING_CAPACITY',
-            'Recording capacity reached; try again later',
-          );
+        await this.assertRecordingCapacity(tx);
       }
       const status =
         operation === 'PAUSE'
@@ -1127,6 +1110,39 @@ export class MeetingRecordingService {
         canManage: owner,
       },
     };
+  }
+
+  private async assertRecordingCapacity(tx: Prisma.TransactionClient) {
+    const configured = Number(
+      process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || 2,
+    );
+    const limit =
+      Number.isSafeInteger(configured) && configured >= 0 ? configured : 2;
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(61009001)`;
+    const activeCount = await tx.meetingRecording.count({
+      where: {
+        status: { in: RECORDING_CAPACITY_STATUSES },
+        // The Egress has ended by the time its output needs verification or assembly.
+        OR: [
+          { failureCode: null },
+          {
+            failureCode: {
+              notIn: [
+                'VERIFYING_UPLOAD',
+                'UPLOAD_RECOVERY_PENDING',
+                'MERGE_PENDING',
+              ],
+            },
+          },
+        ],
+      },
+    });
+    if (activeCount >= limit)
+      recordingError(
+        429,
+        'RECORDING_CAPACITY',
+        'Recording capacity reached; try again later',
+      );
   }
 
   private requestKey(

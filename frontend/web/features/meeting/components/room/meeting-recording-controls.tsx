@@ -16,6 +16,7 @@ import { MeetingRoomControlButton } from "../common/meeting-room-control-button"
 import { MeetingButton } from "../ui/meeting-form-controls";
 import { MeetingRecordingRequests } from "./meeting-recording-requests";
 import { recordingControlLabel } from "../../utils/recording-control-label";
+import { recordingErrorMessage } from "../../utils/recording-errors";
 
 export function MeetingRecordingControls({
   joinToken,
@@ -37,6 +38,11 @@ export function MeetingRecordingControls({
   const [dialog, setDialog] = useState<"start" | "stop" | null>(null);
   const state = query.data;
   const active = Boolean(state?.recording);
+  const starting = state?.recording?.status === "STARTING";
+  const cancellingStartup = dialog === "stop" && starting;
+  const captureFinished =
+    state?.recording?.status === "PROCESSING" &&
+    Boolean(state.recording.stoppedAt);
   const [capturing, setCapturing] = useState(false);
   const { capture, release, isCapturing } = useMeetingTabCapture(
     joinToken,
@@ -46,25 +52,37 @@ export function MeetingRecordingControls({
     },
   );
   useEffect(() => {
-    if (!active) void release();
-  }, [active, release]);
-  const canStop = state?.capabilities.canStop;
+    if (!active || captureFinished) void release();
+  }, [active, captureFinished, release]);
+  const canControl = active
+    ? state?.capabilities.canStop
+    : state?.capabilities.canStart;
   const processing = Boolean(
     state?.recording?.stopRequestedAt ||
     state?.recording?.status === "PROCESSING",
   );
-  const recordingPermissionReason = processing
-    ? "The recording is being processed."
-    : (!active && state?.unavailableReason) ||
-      (state &&
-      !state.needsRecordingPermission &&
-      !(active ? state.capabilities.canStop : state.capabilities.canStart)
-        ? "You don't have permission to control this recording. Ask the meeting host to grant recording access."
-        : undefined);
+  const checkingStatus = query.isPending;
+  const statusMessage = checkingStatus
+    ? "Checking recording availability…"
+    : query.isError
+      ? recordingErrorMessage(
+          query.error,
+          "Could not check recording availability.",
+        )
+      : undefined;
+  const permissionMessage =
+    state && !state.needsRecordingPermission && !canControl
+      ? "You don't have permission to control this recording. Ask the meeting host to grant recording access."
+      : undefined;
+  const recordingPermissionReason =
+    statusMessage ??
+    (processing
+      ? "The recording is being processed."
+      : (!active && state?.unavailableReason) || permissionMessage);
   const needsPermission = state?.needsRecordingPermission;
   const requesting = state?.recordingRequest?.status === "PENDING";
   const disabled =
-    query.isLoading ||
+    checkingStatus ||
     capturing ||
     query.isError ||
     start.isPending ||
@@ -75,12 +93,14 @@ export function MeetingRecordingControls({
       ? requestPermission.isPending ||
         !state?.canRequestRecording ||
         !state?.recordingAvailable
-      : !(active ? canStop : state?.capabilities.canStart));
-  const label = needsPermission
-    ? requesting
-      ? "Request pending"
-      : "Ask to record"
-    : recordingControlLabel(state?.recording);
+      : !canControl);
+  const label = checkingStatus
+    ? "Checking…"
+    : needsPermission
+      ? requesting
+        ? "Request pending"
+        : "Ask to record"
+      : recordingControlLabel(state?.recording);
 
   const submit = async () => {
     if (dialog === "start") {
@@ -119,18 +139,13 @@ export function MeetingRecordingControls({
 
   return (
     <>
-      <span
-        title={
-          state?.unavailableReason ??
-          (disabled ? "Recording permission is required" : undefined)
-        }
-      >
+      <span title={disabled ? recordingPermissionReason : undefined}>
         <MeetingRoomControlButton
           disabledReason={recordingPermissionReason}
           label={label}
           ariaLabel={
             active && !state?.recording?.stopRequestedAt && !needsPermission
-              ? state?.recording?.status === "STARTING"
+              ? starting
                 ? "Cancel recording startup"
                 : "Stop recording"
               : label
@@ -139,6 +154,7 @@ export function MeetingRecordingControls({
           active={active && !needsPermission}
           disabled={disabled}
           loading={
+            checkingStatus ||
             capturing ||
             start.isPending ||
             stop.isPending ||
@@ -202,16 +218,22 @@ export function MeetingRecordingControls({
           aria-labelledby="recording-confirm-title"
         >
           <DialogTitle id="recording-confirm-title">
-            {dialog === "stop" ? "Stop recording?" : "Record this meeting?"}
+            {cancellingStartup
+              ? "Cancel recording startup?"
+              : dialog === "stop"
+                ? "Stop recording?"
+                : "Record this meeting?"}
           </DialogTitle>
           <DialogDescription className="mt-3">
-            {dialog === "stop"
-              ? "The recording will be processed and saved. The meeting will continue."
-              : `Choose this Meeting tab in the browser picker. The full application view, including shared content and open panels, will be recorded with meeting audio. Everyone will be notified. ${state?.ownerId === userId ? "You own the recording and can share it afterwards." : "The meeting creator owns the recording and can give you access afterwards."}`}
+            {cancellingStartup
+              ? "Wait for Recording to appear if you want a saved video."
+              : dialog === "stop"
+                ? "The recording will be processed and saved. The meeting will continue."
+                : `Choose this Meeting tab in the browser picker. The full application view, including shared content and open panels, will be recorded with meeting audio. Everyone will be notified. ${state?.ownerId === userId ? "You own the recording and can share it afterwards." : "The meeting creator owns the recording and can give you access afterwards."}`}
           </DialogDescription>
           <div className="mt-6 flex justify-end gap-2">
             <MeetingButton tone="secondary" onClick={() => setDialog(null)}>
-              Cancel
+              {cancellingStartup ? "Keep waiting" : "Cancel"}
             </MeetingButton>
             <MeetingButton
               loading={capturing || start.isPending || stop.isPending}
@@ -219,7 +241,11 @@ export function MeetingRecordingControls({
               onClick={submit}
               disabled={capturing || start.isPending || stop.isPending}
             >
-              {dialog === "stop" ? "Stop recording" : "Start recording"}
+              {cancellingStartup
+                ? "Cancel startup"
+                : dialog === "stop"
+                  ? "Stop recording"
+                  : "Start recording"}
             </MeetingButton>
           </div>
         </DialogContent>

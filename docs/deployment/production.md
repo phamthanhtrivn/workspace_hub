@@ -175,7 +175,14 @@ or include them in a deployment bundle.
 | INFRA | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `INFRA_BIND_HOST`, `KAFKA_ADVERTISED_HOST` |
 | REALTIME | `INFRA_PRIVATE_HOST`, `LIVEKIT_URL`, `LIVEKIT_PUBLIC_IP`, `LIVEKIT_DOMAIN`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_WEBHOOK_URL` |
 
-All 21 service/caller keys (`*_TO_*_KEY`, `CALENDAR_DOCUMENT_SERVICE_KEY`, `AI_GATEWAY_KEY`, `AI_DOCUMENT_SERVICE_KEY`, `RAG_SERVICE_KEY`, `MEETING_STT_SERVICE_KEY`) and `NOTEBOOK_POSTGRES_PASSWORD` must be at least 32 characters and **distinct** from each other. Optional APP names: `AWS_CLOUDFRONT_URL`, `TRUSTED_PROXY_CIDRS`, `KONG_BIND_HOST` (`127.0.0.1`), `KONG_PORT` (`8000`), `MAIL_FROM`, `MAIL_PORT` (`587`), `MEETING_RECORDING_ENABLED`, `AWS_S3_USE_IAM_ROLE` (`true`), `LIVEKIT_RECORDING_TEMPLATE_URL`, `LIVEKIT_EGRESS_WEBHOOK_URL`, `LIVEKIT_EGRESS_HEALTH_URL`, `CONVERSATION_AI_ENABLED`, `MEETING_SUMMARY_ENABLED`, `VOICE_TRANSCRIPTION_ENABLED`, `MEETING_MEDIA_HOSTS`. Optional REALTIME names for Egress S3: `AWS_S3_BUCKET_NAME`, `AWS_REGION` (uses EC2 IAM Role by default).
+All 21 service/caller keys (`*_TO_*_KEY`, `CALENDAR_DOCUMENT_SERVICE_KEY`, `AI_GATEWAY_KEY`, `AI_DOCUMENT_SERVICE_KEY`, `RAG_SERVICE_KEY`, `MEETING_STT_SERVICE_KEY`) and `NOTEBOOK_POSTGRES_PASSWORD` must be at least 32 characters and **distinct** from each other. Optional APP names: `AWS_CLOUDFRONT_URL`, `TRUSTED_PROXY_CIDRS`, `KONG_BIND_HOST` (`127.0.0.1`), `KONG_PORT` (`8000`), `MAIL_FROM`, `MAIL_PORT` (`587`), `MEETING_RECORDING_ENABLED`, `MEETING_RECORDING_MAX_CONCURRENT`, `AWS_S3_USE_IAM_ROLE` (`true`), `LIVEKIT_RECORDING_TEMPLATE_URL`, `LIVEKIT_EGRESS_WEBHOOK_URL`, `LIVEKIT_EGRESS_HEALTH_URL`, `CONVERSATION_AI_ENABLED`, `MEETING_SUMMARY_ENABLED`, `VOICE_TRANSCRIPTION_ENABLED`, `MEETING_MEDIA_HOSTS`. Optional REALTIME names for Egress S3: `AWS_S3_BUCKET_NAME`, `AWS_REGION` (uses EC2 IAM Role by default).
+
+`MEETING_RECORDING_MAX_CONCURRENT` defaults to `2` across all rooms. Each room
+shares one recording. A confirmed Egress completion releases the slot while the
+file is verified, recovered, or assembled. Set this limit in the APP
+`.env.production` to match the available workers and verify simultaneous
+RoomComposite recordings on REALTIME. LiveKit distributes recording jobs across
+workers connected to the same Redis. [LiveKit Egress sizing](https://docs.livekit.io/transport/self-hosting/egress/#ensuring-availability)
 
 Before deploying the Calendar/Document security update, provision a **separate**
 `CALENDAR_DOCUMENT_SERVICE_KEY` of at least 32 random characters in the APP operator

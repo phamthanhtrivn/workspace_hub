@@ -532,7 +532,7 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         const maxDuration =
           Number(process.env.MEETING_RECORDING_MAX_MINUTES || 120) * 60_000;
         if (
-          recording.meeting.status !== 'LIVE' ||
+          !recording.stopRequestedAt &&
           (recording.segmentKey
             ? (recording.durationSeconds ?? 0) * 1000 +
                 (recording.segmentStartedAt
@@ -544,10 +544,42 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         )
           await this.queueStop(recording);
         if (recording.livekitEgressId && infoById) {
-          const info = infoById.get(recording.livekitEgressId);
+          // The SDK returns just one page of unfiltered Egress results.
+          const egressId = recording.livekitEgressId;
+          const onPage = infoById.get(egressId);
+          const details = onPage
+            ? [onPage]
+            : await this.liveKit
+                .listRecordings(undefined, egressId)
+                .catch(() => undefined);
+          const info = details?.find(
+            (candidate) => candidate.egressId === egressId,
+          );
           if (info) await this.applyEgress(info);
-          else if (Date.now() - recording.updatedAt.getTime() > 30 * 60_000)
-            await this.fail(recording.id, 'EGRESS_NOT_FOUND');
+          else if (
+            details &&
+            Date.now() - recording.updatedAt.getTime() > 30 * 60_000
+          )
+            await this.fail(recording.id, 'EGRESS_NOT_FOUND', {
+              status: recording.status,
+              version: recording.version,
+            });
+        }
+        if (recording.stopRequestedAt && !recording.stoppedAt) {
+          // Older workers could complete the job before Egress finished stopping.
+          await this.prisma.meetingRecordingJob.updateMany({
+            where: {
+              recordingId: recording.id,
+              kind: 'STOP',
+              state: 'DONE',
+              recording: {
+                status: 'PROCESSING',
+                stoppedAt: null,
+                failureCode: null,
+              },
+            },
+            data: { state: 'PENDING', attempts: 0, nextAttemptAt: new Date() },
+          });
         }
         if (recording.status === 'STARTING') {
           const start = await this.prisma.meetingRecordingJob.findUnique({
@@ -562,7 +594,9 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
           )
             // A START RPC can finish before the template sends its actual start signal.
             // Do not fail a recording that a concurrent webhook just promoted to RECORDING.
-            await this.fail(recording.id, 'START_UNCONFIRMED', 'STARTING');
+            await this.fail(recording.id, 'START_UNCONFIRMED', {
+              status: 'STARTING',
+            });
         }
         if (
           (recording.status === 'PROCESSING' ||
@@ -577,7 +611,12 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
             ).getTime() >
             30 * 60_000
         )
-          await this.fail(recording.id, 'PROCESSING_TIMEOUT');
+          await this.fail(recording.id, 'PROCESSING_TIMEOUT', {
+            status: recording.status,
+            failureCode: recording.failureCode,
+            stopRequestedAt: recording.stopRequestedAt,
+            pauseRequestedAt: recording.pauseRequestedAt,
+          });
       } catch {
         this.logger.warn(`Recording ${recording.id} reconciliation will retry`);
       }
@@ -586,11 +625,12 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
 
   private async queueStop(recording: MeetingRecording) {
     await this.prisma.$transaction(async (tx) => {
-      await tx.meetingRecording.updateMany({
+      const requested = await tx.meetingRecording.updateMany({
         where: {
           id: recording.id,
           status: { in: ACTIVE_RECORDING_STATUSES },
           stopRequestedAt: null,
+          version: recording.version,
         },
         data: {
           stopRequestedAt: new Date(),
@@ -598,6 +638,7 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
           version: { increment: 1 },
         },
       });
+      if (!requested.count) return;
       if (
         recording.segmentKey &&
         (recording.status === 'PAUSED' ||
@@ -864,6 +905,14 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
   private async stopJob(
     recording: MeetingRecording & { meeting: { roomName: string } },
   ) {
+    const active = ACTIVE_RECORDING_STATUSES.includes(recording.status);
+    if (
+      active &&
+      !recording.stopRequestedAt &&
+      !(recording.status === 'PAUSING' && recording.pauseRequestedAt)
+    )
+      return;
+
     const infos = await this.liveKit.listRecordings(
       recording.livekitEgressId ? undefined : recording.meeting.roomName,
       recording.livekitEgressId ?? undefined,
@@ -875,18 +924,55 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
           (recording.segmentKey ?? recording.s3Key),
     );
     if (!info) {
-      if (ACTIVE_RECORDING_STATUSES.includes(recording.status))
-        throw new Error('waiting for egress');
+      if (!active) return;
 
-      return;
+      if (
+        recording.status === 'PROCESSING' &&
+        recording.stopRequestedAt &&
+        !recording.livekitEgressId &&
+        !recording.startedAt &&
+        !recording.failureCode &&
+        recording.segmentIndex === 0
+      ) {
+        const start = await this.prisma.meetingRecordingJob.findUnique({
+          where: {
+            recordingId_kind: { recordingId: recording.id, kind: 'START' },
+          },
+          select: { dispatchedAt: true },
+        });
+        // Stopping before the first capture keeps the original startup deadline.
+        const confirmationStartedAt =
+          start?.dispatchedAt ?? recording.requestedAt;
+        const startupExpired =
+          Date.now() - confirmationStartedAt.getTime() >
+          START_CONFIRMATION_TIMEOUT_MS;
+        if (
+          startupExpired &&
+          (await this.fail(recording.id, 'START_UNCONFIRMED', {
+            status: 'PROCESSING',
+            version: recording.version,
+          }))
+        )
+          return;
+      }
+      throw new Error('waiting for egress');
     }
+    const latest = [
+      EgressStatus.EGRESS_STARTING,
+      EgressStatus.EGRESS_ACTIVE,
+    ].includes(info.status)
+      ? await this.liveKit.stopRecording(info.egressId)
+      : info;
+    await this.applyEgress(latest);
     if (
-      [EgressStatus.EGRESS_STARTING, EgressStatus.EGRESS_ACTIVE].includes(
-        info.status,
-      )
-    ) {
-      await this.applyEgress(await this.liveKit.stopRecording(info.egressId));
-    } else await this.applyEgress(info);
+      active &&
+      [
+        EgressStatus.EGRESS_STARTING,
+        EgressStatus.EGRESS_ACTIVE,
+        EgressStatus.EGRESS_ENDING,
+      ].includes(latest.status)
+    )
+      throw new RecordingJobPending('Waiting for Egress to finish stopping');
   }
 
   private async recover(
@@ -1037,12 +1123,13 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
   private async fail(
     id: string,
     code: string,
-    expectedStatus?: MeetingRecordingStatus,
+    expected?: Prisma.MeetingRecordingWhereInput,
   ) {
     const changed = await this.prisma.meetingRecording.updateMany({
       where: {
+        status: { in: ACTIVE_RECORDING_STATUSES },
+        ...expected,
         id,
-        status: expectedStatus ?? { in: ACTIVE_RECORDING_STATUSES },
       },
       data: {
         status: MeetingRecordingStatus.FAILED,
@@ -1058,6 +1145,8 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
       });
       await this.publish(id);
     }
+
+    return Boolean(changed.count);
   }
 
   private async publish(id: string) {

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useMeetingRecording } from "../../hooks/useMeetingRecording";
 import { formatElapsedTime } from "../../utils/meeting-room.utils";
 import { recordingElapsedSeconds } from "../../utils/recording-duration";
+import { recordingFailureMessage } from "../../utils/recording-errors";
 
 export function MeetingRecordingBanner({
   joinToken,
@@ -15,11 +16,12 @@ export function MeetingRecordingBanner({
 }) {
   const { query } = useMeetingRecording(joinToken, meetingId, true);
   const recording = query.data?.recording;
+  const stopped = Boolean(recording?.stopRequestedAt && recording.stoppedAt);
   const announced = useRef<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!recording) return;
-    const key = `${recording.id}:${recording.status}`;
+    const key = `${recording.id}:${recording.status}:${stopped}`;
     if (announced.current === key) return;
     if (recording.status === "RECORDING")
       toast.info(
@@ -28,17 +30,24 @@ export function MeetingRecordingBanner({
       );
     else if (recording.status === "PAUSED")
       toast.info("Recording is paused. Audio and video are not being saved.");
-    else if (recording.stopRequestedAt)
+    else if (stopped)
       toast.info("Recording stopped. The video is being processed.");
     announced.current = key;
-  }, [recording]);
+  }, [recording, stopped]);
   useEffect(() => {
     if (recording?.status !== "RECORDING") return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
+
     return () => window.clearInterval(timer);
   }, [recording?.status]);
   if (!recording) return null;
   const elapsed = recordingElapsedSeconds(recording, now);
+  const processingMessage = recording.failureCode
+    ? recordingFailureMessage(recording.failureCode, recording.status)
+    : recording.stopRequestedAt && !stopped
+      ? "Stopping recording…"
+      : "Processing recording…";
+
   return (
     <span
       role="status"
@@ -55,7 +64,7 @@ export function MeetingRecordingBanner({
             ? "Pausing recording…"
             : recording.status === "PAUSED"
               ? `Paused ${formatElapsedTime(elapsed)}`
-              : "Processing recording…"}
+              : processingMessage}
     </span>
   );
 }

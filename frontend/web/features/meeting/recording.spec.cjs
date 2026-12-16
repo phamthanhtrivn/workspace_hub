@@ -61,7 +61,11 @@ test("recording controls distinguish pending startup, active capture and finaliz
       label,
     );
   assert.equal(
-    recordingControlLabel({ status: "RECORDING", stopRequestedAt: "now" }),
+    recordingControlLabel({ status: "PROCESSING", stopRequestedAt: "now" }),
+    "Stopping…",
+  );
+  assert.equal(
+    recordingControlLabel({ status: "PROCESSING", stopRequestedAt: "now", stoppedAt: "now" }),
     "Processing…",
   );
 });
@@ -86,6 +90,39 @@ test("failed startup and in-progress merges have distinct actionable messages", 
     recordingFailureMessage("MERGE_PENDING", "PROCESSING"),
     /failed|could not/,
   );
+});
+
+test("the in-room banner distinguishes stopping from verifying or combining the file", () => {
+  const recording = {
+    id: "recording",
+    status: "PROCESSING",
+    stopRequestedAt: "now",
+    stoppedAt: null,
+    failureCode: null,
+  };
+  const { MeetingRecordingBanner } = load(
+    "features/meeting/components/room/meeting-recording-banner.tsx",
+    {
+      "../../hooks/useMeetingRecording": {
+        useMeetingRecording: () => ({ query: { data: { recording } } }),
+      },
+      "../../utils/meeting-room.utils": { formatElapsedTime: () => "00:00" },
+    },
+  );
+  const renderBanner = () =>
+    renderToStaticMarkup(
+      React.createElement(MeetingRecordingBanner, {
+        joinToken: "meeting",
+        meetingId: "meeting",
+      }),
+    );
+
+  assert.match(renderBanner(), /Stopping recording/);
+  recording.stoppedAt = "now";
+  recording.failureCode = "VERIFYING_UPLOAD";
+  assert.match(renderBanner(), /Verifying the video upload/);
+  recording.failureCode = "MERGE_PENDING";
+  assert.match(renderBanner(), /Combining recorded segments/);
 });
 
 test("disabled and unavailable AI keep a visible explanation without offering generation", () => {
@@ -163,6 +200,7 @@ function recordingControls({
   captureEnded = false,
   captureError,
   startError,
+  statusQuery,
 } = {}) {
   let releases = 0,
     stops = 0,
@@ -197,6 +235,7 @@ function recordingControls({
               capabilities: { canStart: true },
               recordingAvailable: true,
             },
+            ...statusQuery,
           },
           start: {
             ...mutation,
@@ -247,15 +286,43 @@ function recordingControls({
       return node;
     return findButton(node.props?.children);
   }
-  const button = findButton(
-    MeetingRecordingControls({ joinToken: "meeting", meetingId: "meeting" }),
-  );
+  const controls = MeetingRecordingControls({
+    joinToken: "meeting",
+    meetingId: "meeting",
+  });
+  const button = findButton(controls);
   assert.ok(button);
   return {
     submit: button.props.onClick,
+    recordButton: findElements(
+      controls,
+      (element) => typeof element.props?.label === "string",
+    )[0].props,
     counts: () => ({ releases, stops, errors }),
   };
 }
+
+test("recording controls explain availability checks and status request failures", () => {
+  const pending = recordingControls({
+    statusQuery: { data: undefined, isPending: true },
+  }).recordButton;
+  assert.equal(pending.label, "Checking…");
+  assert.equal(pending.disabled, true);
+  assert.equal(pending.disabledReason, "Checking recording availability…");
+
+  const failed = recordingControls({
+    statusQuery: {
+      data: undefined,
+      isError: true,
+      error: {
+        isAxiosError: true,
+        response: { data: { message: "Please sign in again." } },
+      },
+    },
+  }).recordButton;
+  assert.equal(failed.disabled, true);
+  assert.equal(failed.disabledReason, "Please sign in again.");
+});
 
 test("capture ending during Start stops the accepted recording even before the query refreshes", async () => {
   const f = recordingControls({ captureEnded: true });

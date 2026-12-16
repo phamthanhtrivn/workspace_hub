@@ -593,8 +593,49 @@ export function registerRecordingTests(h) {
         ),
       );
     } finally {
-      process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
+      if (capacity === undefined)
+        delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
+      else process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
     }
     assert.deepEqual(results.map((result) => result.status).sort(), [202, 429]);
+  });
+
+  test('RECORDING-14: two rooms can start concurrently while a finished Egress awaits upload verification', async () => {
+    const processing = await h.instant();
+    await h.readyRecording(processing, {
+      status: 'PROCESSING',
+      failureCode: 'VERIFYING_UPLOAD',
+      completedAt: null,
+    });
+    const rooms = [await h.instant(), await h.instant(), await h.instant()];
+    const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
+    delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
+    try {
+      const results = await Promise.all(
+        rooms.map((meeting) =>
+          h.request(`/${meeting.joinToken}/recordings`, {
+            method: 'POST',
+            body: {},
+            headers: { 'idempotency-key': randomUUID() },
+          }),
+        ),
+      );
+      assert.deepEqual(
+        results.map((result) => result.status).sort(),
+        [202, 202, 429],
+      );
+
+      const acceptedRoom =
+        rooms[results.findIndex((result) => result.status === 202)];
+      await h.request(`/${acceptedRoom.joinToken}/recordings`, {
+        method: 'POST',
+        body: {},
+        headers: { 'idempotency-key': randomUUID() },
+        status: 409,
+      });
+    } finally {
+      if (capacity !== undefined)
+        process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
+    }
   });
 }

@@ -56,6 +56,7 @@ export interface RecordingRoomStatus {
     startedAt: string | null;
     stoppedAt: string | null;
     stopRequestedAt: string | null;
+    failureCode?: string | null;
     version: number;
     layout: RecordingLayout;
     recordedSeconds: number;

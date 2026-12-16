@@ -4,7 +4,10 @@ export function recordingControlLabel(
   recording: RecordingRoomStatus["recording"] | undefined,
 ) {
   if (!recording) return "Record";
-  if (recording.stopRequestedAt) return "Processing…";
+  if (recording.stopRequestedAt)
+    return recording.stoppedAt || recording.failureCode
+      ? "Processing…"
+      : "Stopping…";
   const labels = {
     STARTING: "Starting…",
     RECORDING: "Recording",

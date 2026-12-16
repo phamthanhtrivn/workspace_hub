@@ -46,13 +46,21 @@ export function useMeetingRecording(
     queryKey: ["meeting-recording-status", userId, joinToken],
     queryFn: () => recordingApi.status(joinToken),
     refetchInterval: (query) => {
-      if (observeOnly || isMeetingRoomClosing(joinToken) || recordingErrorIsPermanent(query.state.error))
+      if (
+        observeOnly ||
+        isMeetingRoomClosing(joinToken) ||
+        recordingErrorIsPermanent(query.state.error)
+      )
         return false;
       if (query.state.error) return 30_000;
+
       return recordingPollInterval(query.state.data, connected);
     },
     staleTime: 2000,
-    retry: false,
+    retry: (failureCount, error) =>
+      failureCount < 2 &&
+      !isMeetingRoomClosing(joinToken) &&
+      !recordingErrorIsPermanent(error),
     enabled: Boolean(userId),
   });
   useEffect(() => {
@@ -66,11 +74,19 @@ export function useMeetingRecording(
       },
       Math.max(1, requestRefreshAt - Date.now() + 100),
     );
+
     return () => window.clearTimeout(timer);
   }, [query.data, observeOnly, client, userId, joinToken]);
   const start = useMutation({
-    mutationFn: ({ layout, key, captureTrackSid }: { layout: RecordingLayout; key: string; captureTrackSid?: string }) =>
-      recordingApi.start(joinToken, layout, key, captureTrackSid),
+    mutationFn: ({
+      layout,
+      key,
+      captureTrackSid,
+    }: {
+      layout: RecordingLayout;
+      key: string;
+      captureTrackSid?: string;
+    }) => recordingApi.start(joinToken, layout, key, captureTrackSid),
     onSuccess: refresh,
     onError: handleMutationError,
   });
@@ -128,6 +144,7 @@ export function useMeetingRecording(
     },
     onError: handleMutationError,
   });
+
   return {
     query,
     start,
