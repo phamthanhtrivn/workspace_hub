@@ -26,12 +26,16 @@ export function firstWaiting(tx: Prisma.TransactionClient) {
   });
 }
 
+const DEFAULT_RECORDING_LIMIT = 3;
+
 export async function availableSlots(tx: Prisma.TransactionClient) {
   const configured = Number(
-    process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || 1,
+    process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || DEFAULT_RECORDING_LIMIT,
   );
   const limit =
-    Number.isSafeInteger(configured) && configured >= 0 ? configured : 1;
+    Number.isSafeInteger(configured) && configured >= 0
+      ? configured
+      : DEFAULT_RECORDING_LIMIT;
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(61009001)`;
   const activeCount = await tx.meetingRecording.count({
     where: {

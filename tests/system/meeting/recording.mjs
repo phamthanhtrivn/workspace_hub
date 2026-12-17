@@ -576,15 +576,14 @@ export function registerRecordingTests(h) {
     );
   });
 
-  test('RECORDING-12: a waiting room starts after capacity is released', async () => {
-    const first = await h.instant(),
-      second = await h.instant();
+  test('RECORDING-12: three rooms record by default and the fourth starts when a slot is released', async () => {
+    const rooms = await Promise.all(Array.from({ length: 4 }, () => h.instant()));
     const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
     delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
     let results;
     try {
       results = await Promise.all(
-        [first, second].map((meeting) =>
+        rooms.map((meeting) =>
           h.request(`/${meeting.joinToken}/recordings`, {
             method: 'POST',
             body: {},
@@ -592,12 +591,16 @@ export function registerRecordingTests(h) {
           }),
         ),
       );
-      assert.deepEqual(results.map(result => result.status), [202, 202]);
+      assert.deepEqual(results.map(result => result.status), [202, 202, 202, 202]);
+      h.worker.nextReconcileAt = h.worker.nextAutoAt = Date.now() + 60000;
+      await h.worker.tick();
       const entries = await h.db.meetingRecording.findMany({
         where: { id: { in: results.map(result => result.payload.id) } },
       });
       const queued = entries.find(row => row.failureCode === 'WAITING_FOR_CAPACITY');
-      const admitted = entries.find(row => !row.failureCode);
+      const active = entries.filter(row => row.status === 'RECORDING');
+      assert.equal(active.length, 3);
+      const admitted = active[0];
       assert.ok(queued && admitted);
       await h.recordings.admitWaitingRecordings();
       const job = () => h.db.meetingRecordingJob.findFirstOrThrow({

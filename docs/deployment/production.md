@@ -177,8 +177,8 @@ or include them in a deployment bundle.
 
 All 21 service/caller keys (`*_TO_*_KEY`, `CALENDAR_DOCUMENT_SERVICE_KEY`, `AI_GATEWAY_KEY`, `AI_DOCUMENT_SERVICE_KEY`, `RAG_SERVICE_KEY`, `MEETING_STT_SERVICE_KEY`) and `NOTEBOOK_POSTGRES_PASSWORD` must be at least 32 characters and **distinct** from each other. Optional APP names: `AWS_CLOUDFRONT_URL`, `TRUSTED_PROXY_CIDRS`, `KONG_BIND_HOST` (`127.0.0.1`), `KONG_PORT` (`8000`), `MAIL_FROM`, `MAIL_PORT` (`587`), `MEETING_RECORDING_ENABLED`, `MEETING_RECORDING_MAX_CONCURRENT`, `AWS_S3_USE_IAM_ROLE` (`true`), `LIVEKIT_RECORDING_TEMPLATE_URL`, `LIVEKIT_EGRESS_WEBHOOK_URL`, `LIVEKIT_EGRESS_HEALTH_URL`, `CONVERSATION_AI_ENABLED`, `MEETING_SUMMARY_ENABLED`, `VOICE_TRANSCRIPTION_ENABLED`, `MEETING_MEDIA_HOSTS`. Optional REALTIME names for Egress S3: `AWS_S3_BUCKET_NAME`, `AWS_REGION` (uses EC2 IAM Role by default).
 
-`MEETING_RECORDING_MAX_CONCURRENT` defaults to `1` in production for the single REALTIME
-Egress instance. Set it to `2` for two tested workers. Local development defaults to `2`. Each room
+`MEETING_RECORDING_MAX_CONCURRENT` defaults to `3` locally and in production.
+Verify Egress capacity for three simultaneous rooms or lower this limit before deployment. Each room
 shares one recording. Requests above capacity wait in PostgreSQL in arrival order.
 Keep the meeting tab open while waiting. Only media after recording starts is saved.
 The APP defaults use https://${APP_DOMAIN}/recording-template and the regional S3
