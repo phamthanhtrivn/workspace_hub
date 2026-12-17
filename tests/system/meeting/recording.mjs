@@ -580,7 +580,7 @@ export function registerRecordingTests(h) {
     const first = await h.instant(),
       second = await h.instant();
     const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
-    process.env.MEETING_RECORDING_MAX_CONCURRENT = '1';
+    delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
     let results;
     try {
       results = await Promise.all(
@@ -659,7 +659,7 @@ export function registerRecordingTests(h) {
     });
     const rooms = [await h.instant(), await h.instant(), await h.instant()];
     const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
-    delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
+    process.env.MEETING_RECORDING_MAX_CONCURRENT = '2';
     try {
       const results = await Promise.all(
         rooms.map((meeting) =>
@@ -696,6 +696,60 @@ export function registerRecordingTests(h) {
     } finally {
       if (capacity !== undefined)
         process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
+      else delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
     }
+  });
+
+  test('RECORDING-17: a host resumes the original publisher tab', async () => {
+    const room = await h.instant();
+    await h.join(room);
+    const publisher = h.actors.member.id;
+    await h.recordings.grantRecording(room.joinToken, h.actors.host.id, publisher, true);
+    const paused = await h.readyRecording(room, {
+      status: 'PAUSED', segmentKey: 'segments/tab.mp4', completedAt: null,
+      layout: 'app:TR_tab', startedBy: publisher, pauseRequestedAt: new Date(),
+    });
+    const original = h.livekit.createRoomServiceClient;
+    try {
+      h.livekit.createRoomServiceClient = function () {
+        const client = original.call(this);
+        client.getParticipant = async (_, id) => ({
+          tracks: id === publisher ? [{ sid: 'TR_tab', name: 'meeting-tab-recording' }] : [],
+        });
+        return client;
+      };
+      await h.recordings.resume(room.joinToken, h.actors.host.id, paused.id, randomUUID());
+      await h.worker.tick();
+      const saved = await h.db.meetingRecording.findUniqueOrThrow({ where: { id: paused.id } });
+      assert.equal(saved.status, 'RECORDING');
+    } finally {
+      h.livekit.createRoomServiceClient = original;
+    }
+  });
+
+  test('RECORDING-16: a paused segment is private and survives stop before resume dispatch', async () => {
+    const room = await h.instant();
+    await h.join(room);
+    const paused = await h.readyRecording(room, {
+      status: 'PAUSED', segmentKey: 'segments/first.mp4', completedAt: null,
+    });
+    await h.request('/recordings/' + paused.id + '/permissions/participants', {
+      method: 'POST', body: { canDownload: false }, status: 409,
+    });
+    await h.request('/recordings/' + paused.id + '/permissions/' + h.actors.member.id, {
+      method: 'PUT', body: { canView: true, canDownload: false }, status: 409,
+    });
+    for (const command of ['resume', 'stop']) {
+      await h.request('/' + room.joinToken + '/recordings/' + paused.id + '/' + command, {
+        method: 'POST', body: {}, headers: { 'idempotency-key': randomUUID() }, status: 202,
+      });
+    }
+    await h.worker.tick();
+    const saved = await h.db.meetingRecording.findUniqueOrThrow({
+      where: { id: paused.id }, include: { jobs: true },
+    });
+    assert.equal(saved.failureCode, 'MERGE_PENDING');
+    assert.equal(saved.segmentIndex, 0);
+    assert.ok(saved.jobs.some(job => job.kind === 'MERGE'));
   });
 }

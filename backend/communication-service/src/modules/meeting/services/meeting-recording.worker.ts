@@ -49,7 +49,12 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
   private nextAutoAt = 0;
   private autoCursor: string | undefined;
   private stopping = false;
+  private readonly pendingWake = new Set<string>();
   private readonly wake = () => {
+    // A command can commit after an active lane has already read its jobs.
+    for (const lane of ['control', 'upload']) {
+      if (this.lanes.has(lane)) this.pendingWake.add(lane);
+    }
     void this.tick();
   };
 
@@ -142,6 +147,8 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(`Recording ${name} lane will retry`);
     } finally {
       this.lanes.delete(name);
+      if (this.pendingWake.delete(name) && !this.stopping)
+        void this.runLane(name, kinds, concurrency);
     }
   }
 
@@ -363,7 +370,11 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
               stoppedAt: egressDate(info.endedAt) ?? new Date(),
               updatedAt: timestamp,
             });
-            if (changed) await this.publish(recording.id);
+            if (changed) {
+              // The segment transaction released a slot and may have queued MERGE.
+              recordingWorkerEvents.emit('wake');
+              await this.publish(recording.id);
+            }
 
             return true;
           }
@@ -431,6 +442,7 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     if (changed.count) {
       if (data.failureCode === 'UPLOAD_RECOVERY_PENDING')
         await this.ensureRecovery(recording.id);
+      if (data.stoppedAt) recordingWorkerEvents.emit('wake');
       await this.publish(recording.id);
     }
 
@@ -876,25 +888,35 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
       recording.meeting.status !== 'LIVE' ||
       !recordingCapabilities(participant ?? undefined).canStart
     ) {
-      await this.fail(recording.id, 'START_CANCELLED');
+      if (recording.segmentIndex > 0)
+        await this.finishUndispatchedResume(recording);
+      else await this.fail(recording.id, 'START_CANCELLED');
 
       return;
     }
     if (recording.layout.startsWith('app:')) {
       const publisher = await this.liveKit
         .createRoomServiceClient()
-        .getParticipant(
-          recording.meeting.roomName,
-          recording.controlRequestedBy ?? recording.startedBy,
-        );
+        .getParticipant(recording.meeting.roomName, recording.startedBy)
+        .catch((error: unknown) => {
+          if (
+            error instanceof Error &&
+            'code' in error &&
+            error.code === 'not_found'
+          )
+            return null;
+          throw error;
+        });
       if (
-        !publisher.tracks.some(
+        !publisher?.tracks.some(
           (track) =>
             track.sid === recording.layout.slice(4) &&
             track.name === 'meeting-tab-recording',
         )
       ) {
-        await this.fail(recording.id, 'RECORDING_CAPTURE_LOST');
+        if (recording.segmentIndex > 0)
+          await this.finishUndispatchedResume(recording);
+        else await this.fail(recording.id, 'RECORDING_CAPTURE_LOST');
 
         return;
       }
@@ -902,10 +924,16 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     if (!(await this.liveKit.recordingReadiness()).ready)
       throw new RecordingJobPending('Waiting for recording service readiness');
     const dispatched = await this.prisma.meetingRecordingJob.updateMany({
-      where: { id: job.id, leaseToken, state: 'RUNNING' },
+      where: {
+        id: job.id,
+        leaseToken,
+        state: 'RUNNING',
+        recording: { status: 'STARTING', stopRequestedAt: null },
+      },
       data: { dispatchedAt: new Date() },
     });
-    if (!dispatched.count) return;
+    if (!dispatched.count)
+      throw new RecordingJobPending('Reload recording before dispatch');
     await this.applyEgress(
       await this.liveKit.startRecording(
         recording.meeting.roomName,
@@ -913,6 +941,43 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         recording.layout,
       ),
     );
+  }
+
+  private async finishUndispatchedResume(recording: MeetingRecording) {
+    const changed = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.meetingRecording.updateMany({
+        where: {
+          id: recording.id,
+          status: { in: ['STARTING', 'PROCESSING'] },
+          segmentIndex: recording.segmentIndex,
+          livekitEgressId: null,
+          jobs: { some: { kind: 'START', dispatchedAt: null } },
+        },
+        data: {
+          status: 'PROCESSING',
+          failureCode: 'MERGE_PENDING',
+          segmentIndex: { decrement: 1 },
+          segmentKey: null,
+          stoppedAt: new Date(),
+          stopRequestedAt: recording.stopRequestedAt ?? new Date(),
+          version: { increment: 1 },
+        },
+      });
+      if (!saved.count) return false;
+      await tx.meetingRecordingJob.upsert({
+        where: {
+          recordingId_kind: { recordingId: recording.id, kind: 'MERGE' },
+        },
+        create: { recordingId: recording.id, kind: 'MERGE' },
+        update: {},
+      });
+
+      return true;
+    });
+    if (changed) {
+      recordingWorkerEvents.emit('wake');
+      await this.publish(recording.id);
+    }
   }
 
   private async stopJob(
@@ -926,6 +991,7 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     )
       return;
 
+    if (active && recording.failureCode === 'MERGE_PENDING') return;
     if (active && recording.failureCode === 'WAITING_FOR_CAPACITY') {
       const merge = recording.segmentIndex > 0;
       await this.prisma.$transaction(async (tx) => {
@@ -957,6 +1023,7 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
           });
       });
       await this.publish(recording.id);
+
       return;
     }
     const infos = await this.liveKit.listRecordings(

@@ -45,6 +45,61 @@ function render(summary, extra = {}) {
   };
 }
 
+test("tab capture restricts subscriptions before publishing and preserves normal media", async () => {
+  let sync;
+  const rules = [];
+  const local = {
+    trackPublications: new Map([["mic", { trackSid: "mic" }]]),
+    setTrackSubscriptionPermissions(all, entries) { rules.push({ all, entries }); },
+    async publishTrack(track, options) {
+      assert.equal(rules.at(-1).all, false);
+      const pub = { track, trackName: options.name, trackSid: "TR_tab" };
+      local.trackPublications.set("tab", pub);
+      sync();
+      return pub;
+    },
+    async unpublishTrack() { local.trackPublications.delete("tab"); },
+  };
+  const room = {
+    localParticipant: local,
+    remoteParticipants: new Map([["member", { identity: "member" }]]),
+    on(_, fn) { sync = fn; },
+  };
+  const { useMeetingTabCapture } = load("features/meeting/hooks/useMeetingTabCapture.ts", {
+    react: { useCallback: fn => fn, useEffect: fn => fn(), useRef: current => ({ current }) },
+    "@livekit/components-react": { useRoomContext: () => room },
+    "livekit-client": { RoomEvent: {}, Track: { Source: {} }, LocalVideoTrack: class { stop() {} } },
+    sonner: { toast: {} },
+    "../api/meeting-recording.api": { recordingApi: { capturePermission: async () => {} } },
+  });
+  let handle;
+  const media = {
+    setCaptureHandleConfig(config) { handle = config.handle; },
+    getDisplayMedia: async () => ({ getVideoTracks: () => [{
+      getCaptureHandle: () => ({ handle, origin: "https://meeting.test" }),
+      getSettings: () => ({ displaySurface: "browser" }),
+      addEventListener() {},
+    }] }),
+  };
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { origin: "https://meeting.test" } } });
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: media });
+  try {
+    const hook = useMeetingTabCapture("room", () => {}, undefined, [{ identity: "egress", recorder: true }]);
+    await hook.capture();
+    assert.deepEqual(rules.at(-1).entries, [
+      { participantIdentity: "member", allowAll: false, allowedTrackSids: ["mic"] },
+      { participantIdentity: "egress", allowAll: true, allowedTrackSids: [] },
+    ]);
+    await hook.release();
+    assert.equal(rules.at(-1).all, true);
+  } finally {
+    delete navigator.mediaDevices;
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else delete globalThis.window;
+  }
+});
+
 test("recording controls distinguish pending startup, active capture and finalization", () => {
   const { recordingControlLabel } = load(
     "features/meeting/utils/recording-control-label.ts",

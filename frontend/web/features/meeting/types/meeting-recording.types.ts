@@ -38,6 +38,7 @@ export interface MeetingRecording {
 }
 
 export interface RecordingRoomStatus {
+  captureSubscribers?: { identity: string; recorder: boolean }[];
   needsRecordingPermission?: boolean;
   canRequestRecording?: boolean;
   recordingRequest?: RecordingPermissionRequest | null;

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ParticipantInfo_Kind } from '@livekit/protocol';
 import { createHash, randomUUID } from 'crypto';
 import { MeetingRecordingStatus, MeetingRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -62,12 +63,32 @@ export class MeetingRecordingService {
     });
     const readiness = await this.liveKit.recordingReadiness();
     const available = readiness.ready;
+    const captureSubscribers =
+      recording?.startedBy === userId && recording.layout.startsWith('app:')
+        ? await this.liveKit
+            .createRoomServiceClient()
+            .listParticipants(meeting.roomName)
+            .then((participants) =>
+              participants
+                .filter(
+                  (p) =>
+                    p.permission?.hidden ||
+                    p.kind === ParticipantInfo_Kind.EGRESS,
+                )
+                .map((p) => ({
+                  identity: p.identity,
+                  recorder: p.kind === ParticipantInfo_Kind.EGRESS,
+                })),
+            )
+            .catch(() => [])
+        : [];
     const capabilities = recordingCapabilities(participant, recording, userId);
 
     return {
       ...(await this.requests?.snapshot(meeting, participant)),
       meetingId: meeting.id,
       ownerId: meeting.createdBy,
+      captureSubscribers,
       settings: {
         autoRecord: meeting.autoRecord,
         layout: meeting.recordingLayout,
@@ -597,6 +618,7 @@ export class MeetingRecordingService {
       recordingId: id,
       status: result.status,
     });
+    recordingWorkerEvents.emit('wake');
 
     return result;
   }
@@ -847,7 +869,13 @@ export class MeetingRecordingService {
     });
     if (!account) recordingError(404, 'USER_NOT_FOUND', 'User not found');
     const permission = await this.prisma.$transaction(async (tx) => {
-      await this.lockOwnedRecording(tx, id, userId);
+      const current = await this.lockOwnedRecording(tx, id, userId);
+      if (current.status !== 'COMPLETED')
+        recordingError(
+          409,
+          'RECORDING_NOT_READY',
+          'Finish processing before sharing',
+        );
 
       return tx.meetingRecordingPermission.upsert({
         where: {
@@ -878,11 +906,11 @@ export class MeetingRecordingService {
         await tx.$queryRaw`SELECT id FROM meetings WHERE id = ${recording.meetingId}::uuid FOR UPDATE`;
         const current = await this.lockOwnedRecording(tx, id, userId);
         const cutoff = current.stopRequestedAt ?? current.stoppedAt;
-        if (!cutoff)
+        if (current.status !== 'COMPLETED' || !cutoff)
           recordingError(
             409,
             'RECORDING_NOT_READY',
-            'Stop recording before sharing with attendees',
+            'Finish processing before sharing with attendees',
           );
         // Lock recipients so removal either precedes this grant or revokes it afterwards.
         const recipients = await tx.$queryRaw<{ userId: string }[]>`
@@ -1126,6 +1154,7 @@ export class MeetingRecordingService {
 
   private async shouldQueue(tx: Prisma.TransactionClient) {
     const slots = await this.availableSlots(tx);
+
     return slots <= 0 || Boolean(await this.firstWaiting(tx));
   }
 
@@ -1172,10 +1201,10 @@ export class MeetingRecordingService {
 
   private async availableSlots(tx: Prisma.TransactionClient) {
     const configured = Number(
-      process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || 2,
+      process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || 1,
     );
     const limit =
-      Number.isSafeInteger(configured) && configured >= 0 ? configured : 2;
+      Number.isSafeInteger(configured) && configured >= 0 ? configured : 1;
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(61009001)`;
     const activeCount = await tx.meetingRecording.count({
       where: {
@@ -1198,6 +1227,7 @@ export class MeetingRecordingService {
     });
     if (!limit)
       recordingError(503, 'RECORDING_UNAVAILABLE', 'Recording is disabled');
+
     return limit - activeCount;
   }
 

@@ -51,6 +51,7 @@ export function MeetingRecordingControls({
         stop.mutate({ id: state.recording.id, key: crypto.randomUUID() });
     },
     state?.recording?.status === "RECORDING" ? state.recording.id : undefined,
+    state?.captureSubscribers,
   );
   useEffect(() => {
     if (!active || captureFinished) void release();
@@ -101,7 +102,11 @@ export function MeetingRecordingControls({
       ? requesting
         ? "Request pending"
         : "Ask to record"
-      : recordingControlLabel(state?.recording);
+      : stop.isPending
+        ? "Stopping…"
+        : capturing || start.isPending
+          ? "Starting…"
+          : recordingControlLabel(state?.recording);
 
   const submit = async () => {
     if (dialog === "start") {
@@ -184,15 +189,18 @@ export function MeetingRecordingControls({
       {active && state?.pauseAvailable && (
         <MeetingRoomControlButton
           label={
-            state.recording?.status === "PAUSED"
-              ? "Resume"
-              : state.recording?.status === "PAUSING"
+            resume.isPending
+              ? "Resuming…"
+              : pause.isPending || state.recording?.status === "PAUSING"
                 ? "Pausing…"
-                : "Pause"
+                : state.recording?.status === "PAUSED"
+                  ? "Resume"
+                  : "Pause"
           }
           icon={state.recording?.status === "PAUSED" ? Play : Pause}
           loading={pause.isPending || resume.isPending}
           disabled={
+            stop.isPending ||
             pause.isPending ||
             resume.isPending ||
             !(state.capabilities.canPause || state.capabilities.canResume)
