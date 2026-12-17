@@ -1,11 +1,14 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const React = require('react');
-const { renderToStaticMarkup } = require('react-dom/server');
-const { createSourceLoader, repositoryRoot } = require('../../../../tests/support/typescript.cjs');
-const projectRoot = path.join(repositoryRoot, 'frontend/web');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const {
+  createSourceLoader,
+  repositoryRoot,
+} = require("../../../../tests/support/typescript.cjs");
+const projectRoot = path.join(repositoryRoot, "frontend/web");
 const load = createSourceLoader(projectRoot);
 function render(summary, extra = {}) {
   let creates = 0;
@@ -35,6 +38,7 @@ function render(summary, extra = {}) {
       },
     },
   );
+
   return {
     html: renderToStaticMarkup(
       React.createElement(MeetingRecordingSummary, {
@@ -45,11 +49,130 @@ function render(summary, extra = {}) {
   };
 }
 
+test("tab capture restricts subscriptions before publishing and preserves normal media", async () => {
+  let sync;
+  const rules = [];
+  const local = {
+    trackPublications: new Map([["mic", { trackSid: "mic" }]]),
+    setTrackSubscriptionPermissions(all, entries) {
+      rules.push({ all, entries });
+    },
+    async publishTrack(track, options) {
+      assert.equal(rules.at(-1).all, false);
+      const pub = { track, trackName: options.name, trackSid: "TR_tab" };
+      local.trackPublications.set("tab", pub);
+      sync();
+
+      return pub;
+    },
+    async unpublishTrack() {
+      local.trackPublications.delete("tab");
+    },
+  };
+  const room = {
+    localParticipant: local,
+    remoteParticipants: new Map([["member", { identity: "member" }]]),
+    on(_, fn) {
+      sync = fn;
+    },
+  };
+  const refs = [];
+  let cursor = 0;
+  const { useMeetingTabCapture } = load(
+    "features/meeting/hooks/useMeetingTabCapture.ts",
+    {
+      react: {
+        useCallback: (fn) => fn,
+        useEffect: (fn) => fn(),
+        useRef: (current) => (refs[cursor++] ??= { current }),
+      },
+      "@livekit/components-react": { useRoomContext: () => room },
+      "livekit-client": {
+        RoomEvent: {},
+        Track: { Source: {} },
+        LocalVideoTrack: class {
+          stop() {}
+        },
+      },
+      sonner: { toast: {} },
+      "../api/meeting-recording.api": {
+        recordingApi: { capturePermission: async () => {} },
+      },
+    },
+  );
+  let handle;
+  const media = {
+    setCaptureHandleConfig(config) {
+      handle = config.handle;
+    },
+    getDisplayMedia: async () => ({
+      getVideoTracks: () => [
+        {
+          getCaptureHandle: () => ({ handle, origin: "https://meeting.test" }),
+          getSettings: () => ({ displaySurface: "browser" }),
+          addEventListener() {},
+        },
+      ],
+    }),
+  };
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location: { origin: "https://meeting.test" } },
+  });
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: media,
+  });
+  try {
+    const hook = useMeetingTabCapture("room", () => {}, undefined, [
+      { identity: "egress", recorder: true },
+    ]);
+    await hook.capture();
+    assert.deepEqual(rules.at(-1).entries, [
+      {
+        participantIdentity: "member",
+        allowAll: false,
+        allowedTrackSids: ["mic"],
+      },
+      { participantIdentity: "egress", allowAll: true, allowedTrackSids: [] },
+    ]);
+    const allowed = rules.at(-1);
+    cursor = 0;
+    useMeetingTabCapture("room", () => {}, undefined, null);
+    sync();
+    assert.deepEqual(
+      rules.at(-1),
+      allowed,
+      "temporary lookup failure preserves the last grant",
+    );
+    cursor = 0;
+    useMeetingTabCapture("room", () => {}, undefined, []);
+    assert.deepEqual(
+      rules.at(-1).entries.map((p) => p.participantIdentity),
+      ["member"],
+    );
+    await hook.release();
+    assert.equal(rules.at(-1).all, true);
+  } finally {
+    delete navigator.mediaDevices;
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else delete globalThis.window;
+  }
+});
+
 test("recording controls distinguish pending startup, active capture and finalization", () => {
   const { recordingControlLabel } = load(
     "features/meeting/utils/recording-control-label.ts",
   );
   assert.equal(recordingControlLabel(null), "Record");
+  assert.equal(
+    recordingControlLabel({
+      status: "STARTING",
+      failureCode: "WAITING_FOR_CAPACITY",
+    }),
+    "Queued",
+  );
   for (const [status, label] of [
     ["STARTING", "Starting…"],
     ["RECORDING", "Recording"],
@@ -61,7 +184,15 @@ test("recording controls distinguish pending startup, active capture and finaliz
       label,
     );
   assert.equal(
-    recordingControlLabel({ status: "RECORDING", stopRequestedAt: "now" }),
+    recordingControlLabel({ status: "PROCESSING", stopRequestedAt: "now" }),
+    "Stopping…",
+  );
+  assert.equal(
+    recordingControlLabel({
+      status: "PROCESSING",
+      stopRequestedAt: "now",
+      stoppedAt: "now",
+    }),
     "Processing…",
   );
 });
@@ -86,6 +217,39 @@ test("failed startup and in-progress merges have distinct actionable messages", 
     recordingFailureMessage("MERGE_PENDING", "PROCESSING"),
     /failed|could not/,
   );
+});
+
+test("the in-room banner distinguishes stopping from verifying or combining the file", () => {
+  const recording = {
+    id: "recording",
+    status: "PROCESSING",
+    stopRequestedAt: "now",
+    stoppedAt: null,
+    failureCode: null,
+  };
+  const { MeetingRecordingBanner } = load(
+    "features/meeting/components/room/meeting-recording-banner.tsx",
+    {
+      "../../hooks/useMeetingRecording": {
+        useMeetingRecordingStatus: () => ({ query: { data: { recording } } }),
+      },
+      "../../utils/meeting-room.utils": { formatElapsedTime: () => "00:00" },
+    },
+  );
+  const renderBanner = () =>
+    renderToStaticMarkup(
+      React.createElement(MeetingRecordingBanner, {
+        joinToken: "meeting",
+        meetingId: "meeting",
+      }),
+    );
+
+  assert.match(renderBanner(), /Stopping recording/);
+  recording.stoppedAt = "now";
+  recording.failureCode = "VERIFYING_UPLOAD";
+  assert.match(renderBanner(), /Verifying the video upload/);
+  recording.failureCode = "MERGE_PENDING";
+  assert.match(renderBanner(), /Combining recorded segments/);
 });
 
 test("disabled and unavailable AI keep a visible explanation without offering generation", () => {
@@ -163,6 +327,7 @@ function recordingControls({
   captureEnded = false,
   captureError,
   startError,
+  statusQuery,
 } = {}) {
   let releases = 0,
     stops = 0,
@@ -173,6 +338,7 @@ function recordingControls({
     {
       react: {
         ...React,
+        useRef: (current) => ({ current }),
         useEffect() {},
         useState: (initial) => [initial === null ? "start" : initial, () => {}],
       },
@@ -197,11 +363,13 @@ function recordingControls({
               capabilities: { canStart: true },
               recordingAvailable: true,
             },
+            ...statusQuery,
           },
           start: {
             ...mutation,
             async mutateAsync() {
               if (startError) throw startError;
+
               return { id: "accepted-recording", status: "STARTING" };
             },
           },
@@ -222,6 +390,7 @@ function recordingControls({
         useMeetingTabCapture: () => ({
           async capture() {
             if (captureError) throw captureError;
+
             return "TR_synthetic";
           },
           async release() {
@@ -229,9 +398,6 @@ function recordingControls({
           },
           isCapturing: () => !captureEnded,
         }),
-      },
-      "../../utils/recording-control-label": {
-        recordingControlLabel: () => "Record",
       },
       "../common/meeting-room-control-button": {
         MeetingRoomControlButton: "button",
@@ -245,21 +411,57 @@ function recordingControls({
     if (Array.isArray(node)) return node.map(findButton).find(Boolean);
     if (node.props?.children === "Start recording" && node.props?.onClick)
       return node;
+
     return findButton(node.props?.children);
   }
-  const button = findButton(
-    MeetingRecordingControls({ joinToken: "meeting", meetingId: "meeting" }),
-  );
+  const controls = MeetingRecordingControls({
+    joinToken: "meeting",
+    meetingId: "meeting",
+  });
+  const button = findButton(controls);
   assert.ok(button);
+
   return {
     submit: button.props.onClick,
+    recordButton: findElements(
+      controls,
+      (element) => typeof element.props?.label === "string",
+    )[0].props,
     counts: () => ({ releases, stops, errors }),
   };
 }
 
+test("recording controls explain availability checks and status request failures", () => {
+  const pending = recordingControls({
+    statusQuery: { data: undefined, isPending: true },
+  }).recordButton;
+  assert.equal(pending.label, "Checking…");
+  assert.equal(pending.disabled, true);
+  assert.equal(pending.disabledReason, "Checking recording availability…");
+
+  const failed = recordingControls({
+    statusQuery: {
+      data: undefined,
+      isError: true,
+      error: {
+        isAxiosError: true,
+        response: { data: { message: "Please sign in again." } },
+      },
+    },
+  }).recordButton;
+  assert.equal(failed.disabled, true);
+  assert.equal(failed.disabledReason, "Please sign in again.");
+});
+
 test("capture ending during Start stops the accepted recording even before the query refreshes", async () => {
   const f = recordingControls({ captureEnded: true });
   await f.submit();
+  assert.equal(f.counts().stops, 1);
+});
+
+test("repeated capture-ended callbacks send one Stop per accepted recording", async () => {
+  const f = recordingControls({ captureEnded: true });
+  await Promise.all([f.submit(), f.submit()]);
   assert.equal(f.counts().stops, 1);
 });
 
@@ -282,6 +484,7 @@ function findElements(node, predicate) {
   if (!node || typeof node !== "object") return [];
   if (Array.isArray(node))
     return node.flatMap((child) => findElements(child, predicate));
+
   return [
     ...(predicate(node) ? [node] : []),
     ...findElements(node.props?.children, predicate),
@@ -361,7 +564,9 @@ test("recording menu preserves actions, pending states and owner permission hint
   const { MeetingRecordingCard } = load(
     "features/meeting/components/recordings/meeting-recording-card.tsx",
     {
-      "@/features/user-setting/hooks/use-account-timezone": { useAccountTimezone: () => "Asia/Ho_Chi_Minh" },
+      "@/features/user-setting/hooks/use-account-timezone": {
+        useAccountTimezone: () => "Asia/Ho_Chi_Minh",
+      },
       "@/components/ui/dropdown-menu": {
         DropdownMenu: "menu",
         DropdownMenuTrigger: "trigger",
@@ -478,18 +683,24 @@ test("inclusive local recording dates include the entire last day across dayligh
     const { recordingDateBounds } = load(
       "features/meeting/utils/recording-date-filter.ts",
     );
-    const spring = recordingDateBounds({
-      from: "2026-03-08",
-      to: "2026-03-08",
-    }, "America/New_York");
+    const spring = recordingDateBounds(
+      {
+        from: "2026-03-08",
+        to: "2026-03-08",
+      },
+      "America/New_York",
+    );
     assert.equal(
       new Date(spring.toDate) - new Date(spring.fromDate),
       23 * 60 * 60 * 1000,
     );
-    const autumn = recordingDateBounds({
-      from: "2026-11-01",
-      to: "2026-11-01",
-    }, "America/New_York");
+    const autumn = recordingDateBounds(
+      {
+        from: "2026-11-01",
+        to: "2026-11-01",
+      },
+      "America/New_York",
+    );
     assert.equal(
       new Date(autumn.toDate) - new Date(autumn.fromDate),
       25 * 60 * 60 * 1000,
@@ -594,6 +805,7 @@ test("recording sharing selects an account before granting and retains it on fai
         useState(initial) {
           const index = cursor++;
           if (!(index in cells)) cells[index] = initial;
+
           return [
             cells[index],
             (value) => {
@@ -635,6 +847,7 @@ test("recording sharing selects an account before granting and retains it on fai
   };
   const tree = () => {
     cursor = 0;
+
     return RecordingShareForm(props);
   };
   let form = tree();
@@ -719,4 +932,212 @@ test("recording access uses current profile photos with snapshot fallback", () =
     (node) => node.type === "avatar",
   )[0];
   assert.equal(avatar.props.src, "private/current-avatar");
+});
+
+test("queue position, countdown timer, timeout message and turn notification render accurately", () => {
+  const { recordingControlLabel } = load(
+    "features/meeting/utils/recording-control-label.ts",
+  );
+  const { recordingFailureMessage } = load(
+    "features/meeting/utils/recording-errors.ts",
+  );
+  assert.equal(
+    recordingControlLabel(
+      { status: "STARTING", failureCode: "WAITING_FOR_CAPACITY" },
+      2,
+    ),
+    "Queued (#2)",
+  );
+  assert.match(
+    recordingFailureMessage("QUEUE_TIMEOUT", "FAILED"),
+    /15-minute recording queue wait limit expired/,
+  );
+
+  let data = {
+    queuePosition: 2,
+    queueExpiresAt: new Date(Date.now() + 870_000).toISOString(),
+    recording: {
+      id: "rec-queue-1",
+      status: "STARTING",
+      failureCode: "WAITING_FOR_CAPACITY",
+      stopRequestedAt: null,
+      stoppedAt: null,
+    },
+  };
+  const { MeetingRecordingBanner } = load(
+    "features/meeting/components/room/meeting-recording-banner.tsx",
+    {
+      "../../hooks/useMeetingRecording": {
+        useMeetingRecordingStatus: () => ({ query: { data } }),
+      },
+      "../../utils/meeting-room.utils": {
+        formatElapsedTime: (secs) => `${Math.floor(secs / 60)}m`,
+      },
+    },
+  );
+  const html = renderToStaticMarkup(
+    React.createElement(MeetingRecordingBanner, {
+      joinToken: "meeting",
+      meetingId: "meeting",
+    }),
+  );
+  assert.match(html, /Queued \(#2 · 14m left\)\. Keep this tab open\./);
+});
+
+test("host recording permission dialog displays total requests (>50) and Previous/Next navigation", () => {
+  const { MeetingRecordingRequests } = load(
+    "features/meeting/components/room/meeting-recording-requests.tsx",
+    {
+      "@/components/ui/dialog": {
+        Dialog: ({ open, children }) =>
+          open
+            ? React.createElement("div", { "data-dialog": true }, children)
+            : null,
+        DialogContent: ({ children }) =>
+          React.createElement("div", null, children),
+        DialogTitle: ({ children }) =>
+          React.createElement("h2", null, children),
+        DialogDescription: ({ children }) =>
+          React.createElement("p", null, children),
+      },
+      "../ui/meeting-form-controls": {
+        MeetingButton: ({ children, disabled }) =>
+          React.createElement("button", { disabled }, children),
+      },
+      "../common/meeting-room-control-button": {
+        MeetingRoomControlButton: ({ label }) =>
+          React.createElement("button", null, label),
+      },
+    },
+  );
+  const html = renderToStaticMarkup(
+    React.createElement(MeetingRecordingRequests, {
+      state: {
+        capabilities: { canGrantRecord: true },
+        recordingRequestsTotal: 64,
+        recordingRequestsPage: 1,
+        recordingRequestsLimit: 20,
+        recordingRequestsTotalPages: 4,
+        recordingRequests: [
+          {
+            id: "req-1",
+            status: "PENDING",
+            requestedAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            displayName: "Alice",
+          },
+          {
+            id: "req-2",
+            status: "PENDING",
+            requestedAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            displayName: "Bob",
+          },
+        ],
+      },
+      saving: false,
+      onAnswer() {},
+    }),
+  );
+  assert.match(html, /Requests \(64\)/);
+  assert.match(html, /1 \/ 64/);
+  assert.match(html, /63 other request\(s\) waiting\./);
+  assert.match(html, /Previous/);
+  assert.match(html, /Next/);
+});
+
+test("deferring permission dialog keeps current batch dismissed on expiry but reopens for a new requester", () => {
+  let slots = [];
+  let slotIdx = 0;
+  let effects = [];
+  const { MeetingRecordingRequests } = load(
+    "features/meeting/components/room/meeting-recording-requests.tsx",
+    {
+      react: {
+        ...React,
+        useRef: (init) => (slots[slotIdx++] ??= { current: init }),
+        useState: (init) => {
+          const i = slotIdx++;
+          if (!(i in slots))
+            slots[i] = typeof init === "function" ? init() : init;
+          const set = (next) => {
+            slots[i] = typeof next === "function" ? next(slots[i]) : next;
+          };
+
+          return [slots[i], set];
+        },
+        useEffect: (fn) => {
+          effects.push(fn);
+        },
+      },
+      "@/components/ui/dialog": {
+        Dialog: ({ open, children }) =>
+          React.createElement("div", { "data-open": open }, children),
+        DialogContent: ({ children }) =>
+          React.createElement("div", null, children),
+        DialogTitle: ({ children }) =>
+          React.createElement("h2", null, children),
+        DialogDescription: ({ children }) =>
+          React.createElement("p", null, children),
+      },
+      "../ui/meeting-form-controls": {
+        MeetingButton: ({ children, onClick }) =>
+          React.createElement("button", { onClick }, children),
+      },
+      "../common/meeting-room-control-button": {
+        MeetingRoomControlButton: ({ label }) =>
+          React.createElement("button", null, label),
+      },
+    },
+  );
+  const renderWith = (reqs, total = reqs.length) => {
+    slotIdx = 0;
+    effects = [];
+    const tree = MeetingRecordingRequests({
+      state: {
+        capabilities: { canGrantRecord: true },
+        recordingRequestsTotal: total,
+        recordingRequestsPage: 1,
+        recordingRequestsLimit: 20,
+        recordingRequests: reqs.map((id) => ({
+          id,
+          status: "PENDING",
+          requestedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          displayName: id,
+        })),
+      },
+      saving: false,
+      onAnswer() {},
+    });
+    effects.forEach((fn) => fn());
+
+    return tree;
+  };
+  const isDialogOpen = (tree) =>
+    findElements(tree, (el) => typeof el.props?.open === "boolean")[0]?.props
+      .open;
+  const clickLater = (tree) =>
+    findElements(
+      tree,
+      (el) => el.props?.children === "Later",
+    )[0].props.onClick();
+
+  const initial = renderWith(["req-A", "req-B"]);
+  assert.equal(isDialogOpen(initial), true);
+  clickLater(initial);
+  assert.equal(isDialogOpen(renderWith(["req-A", "req-B"])), false);
+
+  // req-A expires -> req-B was already deferred so dialog remains closed
+  renderWith(["req-B"]);
+  assert.equal(isDialogOpen(renderWith(["req-B"])), false);
+
+  // New req-C arrives -> dialog immediately reopens
+  assert.equal(isDialogOpen(renderWith(["req-B", "req-C"])), true);
+
+  // Dismiss single req-X, then req-X is replaced by req-Y at total = 1 -> reopens
+  const single = renderWith(["req-X"]);
+  clickLater(single);
+  assert.equal(isDialogOpen(renderWith(["req-X"])), false);
+  assert.equal(isDialogOpen(renderWith(["req-Y"])), true);
 });

@@ -47,6 +47,7 @@ export class MeetingHarness {
       LIVEKIT_RECORDING_TEMPLATE_URL: this.providers.url + '/template',
       MEETING_RECORDING_ENABLED: 'true',
       LIVEKIT_EGRESS_WEBHOOK_URL: this.providers.url + '/webhook',
+      LIVEKIT_EGRESS_HEALTH_URL: this.providers.url + '/egress/ready',
       MEETING_RECORDING_MAX_CONCURRENT: '4',
       MEETING_RECORDING_WORKER_ROLE: 'control',
       AWS_S3_BUCKET_NAME: 'meeting-audit-only',
@@ -320,6 +321,11 @@ export class MeetingHarness {
       this.media,
       this.recordingRequests,
     );
+    this.meetingSummary = make(
+      'meeting-summary.service',
+      'MeetingSummaryService',
+      this.recordings,
+    );
     this.segments = make(
       'meeting-recording-segments.service',
       'MeetingRecordingSegmentsService',
@@ -400,6 +406,7 @@ export class MeetingHarness {
       this.messages,
       this.recordings,
       this.recordingRequests,
+      this.meetingSummary,
       this.preferences,
       this.bulk,
       this.calendar,

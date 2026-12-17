@@ -4,6 +4,7 @@ import {
   RoomServiceClient,
   WebhookReceiver,
   EgressClient,
+  EgressInfo,
   StartEgressRequest,
   EncodingOptionsPreset,
   EncodedFileType,
@@ -183,8 +184,20 @@ export class LiveKitService {
     );
   }
 
-  listRecordings(roomName?: string, egressId?: string) {
-    return this.createEgressClient().listEgress({ roomName, egressId });
+  listRecordings(roomName?: string, egressId?: string): Promise<EgressInfo[]> {
+    return this.createEgressClient()
+      .listEgress({ roomName, egressId })
+      .catch((error: unknown) => {
+        // An expired Egress ID returns a Twirp 404 instead of an empty list.
+        if (
+          egressId &&
+          error instanceof Error &&
+          'code' in error &&
+          error.code === 'not_found'
+        )
+          return [];
+        throw error;
+      });
   }
 
   stopRecording(egressId: string) {

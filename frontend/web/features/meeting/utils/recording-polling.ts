@@ -8,12 +8,17 @@ export function recordingPollInterval(
 ): number {
   const hasPendingRequest =
     state?.recordingRequest?.status === "PENDING" ||
-    Boolean(state?.recordingRequests?.length);
+    Boolean(state?.recordingRequestsTotal ?? state?.recordingRequests?.length);
   const isTransitioning = ["STARTING", "PAUSING", "PROCESSING"].includes(
     state?.recording?.status ?? "",
   );
+
   // Socket events drive connected clients; polling remains a recovery path.
-  return hasPendingRequest || isTransitioning ? 3000 : connected ? 30_000 : 5000;
+  return hasPendingRequest || isTransitioning
+    ? 3000
+    : connected
+      ? 30_000
+      : 5000;
 }
 
 export function recordingRequestRefreshAt(
@@ -26,6 +31,7 @@ export function recordingRequestRefreshAt(
   ].flatMap((request) =>
     request?.status === "PENDING" ? [Date.parse(request.expiresAt)] : [],
   );
+  if (state?.queueExpiresAt) times.push(Date.parse(state.queueExpiresAt));
   if (
     state?.needsRecordingPermission &&
     !state.canRequestRecording &&
@@ -36,5 +42,6 @@ export function recordingRequestRefreshAt(
         RECORDING_REQUEST_COOLDOWN_MS,
     );
   const future = times.filter((time) => Number.isFinite(time) && time > now);
+
   return future.length ? Math.min(...future) : undefined;
 }

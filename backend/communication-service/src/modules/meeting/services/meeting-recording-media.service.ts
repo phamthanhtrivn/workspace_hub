@@ -8,6 +8,14 @@ import { tmpdir } from 'os';
 import type { MeetingRecordingSegment } from '@prisma/client';
 import { S3Service } from '../../../infrastructure/s3/s3.service';
 
+const RECORDING_CONCAT_TIMEOUT_MS = 60 * 60_000;
+const PROGRESS_POLL_INTERVAL_MS = 15_000;
+
+export interface RecordingAssemblyProgress {
+  phase: 'download' | 'concat';
+  completedBytes: bigint;
+}
+
 @Injectable()
 export class MeetingRecordingMediaService implements OnModuleInit {
   private readonly logger = new Logger(MeetingRecordingMediaService.name);
@@ -42,6 +50,7 @@ export class MeetingRecordingMediaService implements OnModuleInit {
     id: string,
     segments: MeetingRecordingSegment[],
     signal: AbortSignal,
+    onProgress?: (progress: RecordingAssemblyProgress) => Promise<void> | void,
   ) {
     if (!this.available)
       throw new Error('Recording media worker is unavailable');
@@ -65,11 +74,25 @@ export class MeetingRecordingMediaService implements OnModuleInit {
     const disk = await statfs(directory, { bigint: true });
     if (disk.bavail * disk.bsize < total + remaining + 256n * 1024n * 1024n)
       throw new Error('Insufficient recording work space');
+    let downloadedBytes = 0n;
     for (const part of segments) {
       signal.throwIfAborted();
       const path = join(directory, `part-${part.index}.mp4`);
-      if (await this.validFile(path, part.sizeBytes)) continue;
+      if (await this.validFile(path, part.sizeBytes)) {
+        downloadedBytes += part.sizeBytes;
+        await onProgress?.({
+          phase: 'download',
+          completedBytes: downloadedBytes,
+        });
+        continue;
+      }
       const temporary = `${path}.${attempt}.downloading`;
+      const stopWatch = this.watchFileGrowth(
+        temporary,
+        downloadedBytes,
+        'download',
+        onProgress,
+      );
       try {
         await this.s3.downloadRecording(
           part.s3Key,
@@ -81,7 +104,13 @@ export class MeetingRecordingMediaService implements OnModuleInit {
           throw new Error('Segment download incomplete');
         signal.throwIfAborted();
         await this.publishFile(temporary, path, part.sizeBytes);
+        downloadedBytes += part.sizeBytes;
+        await onProgress?.({
+          phase: 'download',
+          completedBytes: downloadedBytes,
+        });
       } finally {
+        stopWatch();
         await rm(temporary, { force: true });
       }
     }
@@ -91,6 +120,12 @@ export class MeetingRecordingMediaService implements OnModuleInit {
       segments.map((part) => `file 'part-${part.index}.mp4'`).join('\n'),
     );
     const temporary = join(directory, `recording-${attempt}.building.mp4`);
+    const stopConcatWatch = this.watchFileGrowth(
+      temporary,
+      0n,
+      'concat',
+      onProgress,
+    );
     try {
       await this.concat(directory, manifest, temporary, signal);
       signal.throwIfAborted();
@@ -98,9 +133,11 @@ export class MeetingRecordingMediaService implements OnModuleInit {
         throw new Error('Recording assembly is empty');
       await this.publishFile(temporary, final);
     } finally {
+      stopConcatWatch();
       await rm(temporary, { force: true });
       await rm(join(directory, manifest), { force: true });
     }
+
     return final;
   }
 
@@ -114,12 +151,14 @@ export class MeetingRecordingMediaService implements OnModuleInit {
     const directory = resolve(this.root, id);
     if (!directory.startsWith(this.root + sep))
       throw new Error('Invalid recording work path');
+
     return directory;
   }
 
   private async validFile(path: string, size?: bigint) {
     try {
       const stat = await lstat(path, { bigint: true });
+
       return (
         stat.isFile() &&
         !stat.isSymbolicLink() &&
@@ -180,7 +219,7 @@ export class MeetingRecordingMediaService implements OnModuleInit {
           cwd: directory,
           windowsHide: true,
           signal,
-          timeout: 10 * 60_000,
+          timeout: RECORDING_CONCAT_TIMEOUT_MS,
           stdio: ['ignore', 'ignore', 'pipe'],
         },
       );
@@ -197,5 +236,35 @@ export class MeetingRecordingMediaService implements OnModuleInit {
             ),
       );
     });
+  }
+
+  private watchFileGrowth(
+    filePath: string,
+    baseBytes: bigint,
+    phase: RecordingAssemblyProgress['phase'],
+    onProgress?: (progress: RecordingAssemblyProgress) => Promise<void> | void,
+  ) {
+    if (!onProgress) return () => {};
+    let lastBytes = -1n;
+    let running = false;
+    const timer = setInterval(() => {
+      if (running) return;
+      running = true;
+      void lstat(filePath, { bigint: true })
+        .then(async (stat) => {
+          const totalBytes = baseBytes + stat.size;
+          if (stat.isFile() && totalBytes > lastBytes) {
+            lastBytes = totalBytes;
+            await onProgress({ phase, completedBytes: totalBytes });
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          running = false;
+        });
+    }, PROGRESS_POLL_INTERVAL_MS);
+    timer.unref();
+
+    return () => clearInterval(timer);
   }
 }

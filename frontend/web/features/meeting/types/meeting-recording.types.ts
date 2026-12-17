@@ -28,6 +28,7 @@ export interface MeetingRecording {
   startedBy: string;
   status: RecordingStatus;
   requestedAt: string;
+  layout: RecordingTemplateLayout;
   startedAt: string | null;
   stoppedAt: string | null;
   completedAt: string | null;
@@ -38,10 +39,17 @@ export interface MeetingRecording {
 }
 
 export interface RecordingRoomStatus {
+  captureSubscribers?: { identity: string; recorder: boolean }[] | null;
+  queuePosition?: number | null;
+  queueExpiresAt?: string | null;
   needsRecordingPermission?: boolean;
   canRequestRecording?: boolean;
   recordingRequest?: RecordingPermissionRequest | null;
   recordingRequests?: RecordingPermissionRequest[];
+  recordingRequestsTotal?: number;
+  recordingRequestsPage?: number;
+  recordingRequestsLimit?: number;
+  recordingRequestsTotalPages?: number;
   meetingId: string;
   ownerId: string;
   recordingAvailable: boolean;
@@ -56,8 +64,9 @@ export interface RecordingRoomStatus {
     startedAt: string | null;
     stoppedAt: string | null;
     stopRequestedAt: string | null;
+    failureCode?: string | null;
     version: number;
-    layout: RecordingLayout;
+    layout: RecordingTemplateLayout;
     recordedSeconds: number;
     segmentStartedAt: string | null;
   } | null;

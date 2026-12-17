@@ -263,7 +263,6 @@ export function MeetingRoomFooter({
   );
 
   useMeetingSocket({
-    meetingId,
     onJoinRequested: canManageAdmission ? playJoinRequestSound : undefined,
     onJoinRequestChanged: canManageAdmission
       ? invalidateJoinRequestCount

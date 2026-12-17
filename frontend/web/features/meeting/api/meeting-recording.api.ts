@@ -30,9 +30,14 @@ export const recordingApi = {
       `${room(token)}/recordings/permission-requests/${encodeURIComponent(requestId)}`,
       { approve },
     ),
-  status: async (token: string) =>
+  status: async (token: string, requestsPage?: number) =>
     normalizeApiResponse<RecordingRoomStatus>(
-      (await api.get(`${room(token)}/recordings/status`)).data,
+      (
+        await api.get(`${room(token)}/recordings/status`, {
+          params:
+            requestsPage && requestsPage > 1 ? { requestsPage } : undefined,
+        })
+      ).data,
     ).data,
   capturePermission: (token: string, enabled: boolean) =>
     enabled

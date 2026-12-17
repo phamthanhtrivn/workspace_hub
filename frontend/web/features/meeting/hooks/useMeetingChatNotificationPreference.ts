@@ -83,7 +83,6 @@ export function useMeetingChatNotificationPreference({
   );
 
   useMeetingSocket({
-    meetingId,
     onChatNotificationPreferenceUpdated: syncChatMutedFromSocket,
   });
 

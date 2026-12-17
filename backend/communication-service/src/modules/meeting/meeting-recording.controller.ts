@@ -22,6 +22,7 @@ import {
   StartMeetingRecordingDto,
   RecordingSettingsDto,
   RecordingRequestDecisionDto,
+  RecordingStatusQueryDto,
 } from './dto/meeting-recording.dto';
 import { MeetingRecordingService } from './services/meeting-recording.service';
 import { MeetingRecordingRequestsService } from './services/meeting-recording-requests.service';
@@ -39,6 +40,7 @@ export class MeetingRecordingController {
   private user(id: string) {
     if (!id)
       recordingError(401, 'UNAUTHENTICATED', 'Authentication is required');
+
     return id;
   }
   private result<T>(data: T) {
@@ -111,6 +113,7 @@ export class MeetingRecordingController {
       return this.result(
         await this.recordings.revoke(id, this.user(userId), targetId),
       );
+
     return this.result(
       await this.recordings.share(
         id,
@@ -161,9 +164,10 @@ export class MeetingRecordingController {
   async status(
     @Headers('x-user-id') userId: string,
     @Param('joinToken') joinToken: string,
+    @Query() query?: RecordingStatusQueryDto,
   ) {
     return this.result(
-      await this.recordings.status(joinToken, this.user(userId)),
+      await this.recordings.status(joinToken, this.user(userId), query),
     );
   }
 

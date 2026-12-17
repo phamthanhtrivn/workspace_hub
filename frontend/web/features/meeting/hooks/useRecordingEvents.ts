@@ -11,9 +11,14 @@ export function useRecordingEvents(
   onChange: () => void,
   meetingId?: string,
   enabled = true,
+  shouldRefreshOnMemberExit?: () => boolean,
 ) {
   const token = useAppSelector((state) => state.auth.accessToken);
   const userId = useAppSelector((state) => state.auth.userId);
+  const exitGuardRef = useCallback(
+    () => (shouldRefreshOnMemberExit ? shouldRefreshOnMemberExit() : true),
+    [shouldRefreshOnMemberExit],
+  );
   const subscribe = useCallback(
     (notify: () => void) => {
       if (!token || !enabled) return () => {};
@@ -21,6 +26,7 @@ export function useRecordingEvents(
       socket.on("connect", notify);
       socket.on("disconnect", notify);
       socket.on("connect_error", notify);
+
       return () => {
         socket.off("connect", notify);
         socket.off("disconnect", notify);
@@ -61,16 +67,23 @@ export function useRecordingEvents(
       "meeting:recording_updated",
       "meeting:host_transferred",
       "meeting:recording_request_updated",
-      "meeting:participant_left",
-      "meeting:participant_removed",
     ];
+    const handleMemberExit = (payload: {
+      meetingId: string;
+      userId?: string;
+    }) => {
+      if (payload.meetingId !== meetingId) return;
+      if (payload.userId === userId) {
+        handleEnded(payload);
+
+        return;
+      }
+      if (exitGuardRef()) refresh();
+    };
     const handleEnded = (payload: { meetingId: string }) => {
       if (payload.meetingId !== meetingId) return;
       stopped = true;
       if (timer) clearTimeout(timer);
-    };
-    const handleExit = (payload: { meetingId: string; userId: string }) => {
-      if (payload.userId === userId) handleEnded(payload);
     };
     const userEvents = [
       "meeting:recording_ready",
@@ -84,8 +97,9 @@ export function useRecordingEvents(
     socket.on("meeting:participant_updated", handlePermission);
     socket.on("connect", refresh);
     socket.on("meeting:ended", handleEnded);
-    socket.on("meeting:participant_left", handleExit);
-    socket.on("meeting:participant_removed", handleExit);
+    socket.on("meeting:participant_left", handleMemberExit);
+    socket.on("meeting:participant_removed", handleMemberExit);
+
     return () => {
       roomEvents.forEach((event) => socket.off(event, handleRoom));
       userEvents.forEach((event) => socket.off(event, refresh));
@@ -93,10 +107,11 @@ export function useRecordingEvents(
       socket.off("meeting:participant_updated", handlePermission);
       socket.off("connect", refresh);
       socket.off("meeting:ended", handleEnded);
-      socket.off("meeting:participant_left", handleExit);
-      socket.off("meeting:participant_removed", handleExit);
+      socket.off("meeting:participant_left", handleMemberExit);
+      socket.off("meeting:participant_removed", handleMemberExit);
       if (timer) clearTimeout(timer);
     };
-  }, [token, meetingId, onChange, userId, enabled]);
+  }, [token, meetingId, onChange, userId, enabled, exitGuardRef]);
+
   return connected;
 }
