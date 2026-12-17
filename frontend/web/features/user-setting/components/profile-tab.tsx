@@ -158,9 +158,9 @@ const ProfileTab = React.memo(function ProfileTab() {
             onChange={handleAvatarChange}
           />
         </div>
-        <div className="text-center sm:text-left w-full sm:w-auto">
+        <div className="min-w-0 flex-1 text-center sm:text-left">
           <p className="font-semibold text-muted-foreground mb-1">Email</p>
-          <p className="text-sm font-semibold text-foreground rounded-panel w-full sm:w-64 inline-block">
+          <p className="inline-block max-w-full break-all rounded-panel text-sm font-semibold text-foreground sm:truncate">
             {profileForm.email || email}
           </p>
         </div>
@@ -186,7 +186,7 @@ const ProfileTab = React.memo(function ProfileTab() {
         />
       </div>
 
-      <div className="space-y-1 w-full sm:w-1/2">
+      <div className="space-y-1 w-full md:w-[calc(50%-0.5rem)]">
         <label htmlFor="profile-dob" className="text-sm font-semibold">Date of birth</label>
         <CustomDatePicker
           disabled={updateProfileMutation.isPending || uploadAvatarMutation.isPending}

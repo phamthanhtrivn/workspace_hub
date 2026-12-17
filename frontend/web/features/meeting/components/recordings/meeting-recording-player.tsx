@@ -179,6 +179,7 @@ export function MeetingRecordingPlayer({
         <MeetingRecordingSummary
           key={recording.id}
           recordingId={recording.id}
+          title={recording.title}
         />
       </DialogContent>
     </Dialog>

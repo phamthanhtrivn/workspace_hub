@@ -143,7 +143,7 @@ function DocumentsWorkspace({
 
   return (
     <div className="@container/documents h-full min-h-0 min-w-0 w-full overflow-hidden bg-background text-foreground">
-      <div className="flex h-full min-h-0 min-w-0 flex-col @min-[960px]/documents:flex-row">
+      <div className="flex h-full min-h-0 min-w-0 flex-col @min-[740px]/documents:flex-row">
         {/* Navigation Sidebar */}
         <DocumentsSidebar
           activeView={activeView}
@@ -162,7 +162,7 @@ function DocumentsWorkspace({
         />
 
         {/* Document Explorer Main Canvas */}
-        <section className="flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden px-4 py-5 sm:px-6 lg:px-8">
+        <section className="flex min-w-0 flex-1 flex-col min-h-0 overflow-hidden px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
           <DocumentNotificationTarget />
           <div className="flex min-w-0 w-full flex-1 flex-col min-h-0 rounded-lg border border-border bg-card overflow-hidden">
             <DocumentExplorer

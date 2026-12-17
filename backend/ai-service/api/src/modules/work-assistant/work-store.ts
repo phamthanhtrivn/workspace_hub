@@ -18,6 +18,7 @@ import { WORK_HISTORY_LIMIT } from "./work-history";
 export type WorkSession = {
   id: string;
   owner_id: string;
+  task_id: string | null;
   project_id: string | null;
   context_type: ConversationContext["contextType"];
   scope_key: string;
@@ -30,9 +31,14 @@ export class WorkStore {
       `SELECT DISTINCT p.id FROM notebook_ai.work_assistant_sessions s
        JOIN notebook_ai.work_assistant_messages m ON m.session_id=s.id
        CROSS JOIN LATERAL jsonb_array_elements_text(m.project_ids) p(id)
-       WHERE s.owner_id=$1 AND s.context_type=$2 AND s.project_id IS NOT DISTINCT FROM $3::uuid
+       WHERE s.owner_id=$1 AND s.context_type=$2 AND s.project_id IS NOT DISTINCT FROM $3::uuid AND s.task_id IS NOT DISTINCT FROM $4::uuid
        LIMIT 1001`,
-      [actor.id, context.contextType, context.projectId ?? null],
+      [
+        actor.id,
+        context.contextType,
+        context.projectId ?? null,
+        context.taskId ?? null,
+      ],
     );
 
     return projects.map((project) => project.id);
@@ -51,11 +57,14 @@ export class WorkStore {
     const { projectId, contextType } = context;
     const lookup =
       "SELECT * FROM notebook_ai.work_assistant_sessions WHERE owner_id=$1 AND context_type=$2 AND " +
-      (projectId ? "project_id=$3::uuid" : "project_id IS NULL") +
+      "project_id IS NOT DISTINCT FROM $3::uuid AND task_id IS NOT DISTINCT FROM $4::uuid" +
       " ORDER BY updated_at DESC,id DESC LIMIT 1";
-    const parameters = projectId
-      ? [actor.id, contextType, projectId]
-      : [actor.id, contextType];
+    const parameters = [
+      actor.id,
+      contextType,
+      projectId ?? null,
+      context.taskId ?? null,
+    ];
     if (!create) {
       const [existing] = await rows<WorkSession>(lookup, parameters);
       if (existing) return existing;
@@ -77,8 +86,15 @@ export class WorkStore {
       const {
         rows: [session],
       } = await client.query<WorkSession>(
-        "INSERT INTO notebook_ai.work_assistant_sessions(id,owner_id,project_id,scope_key,context_type) VALUES($1,$2,$3,$4,$5) RETURNING *",
-        [sessionId, actor.id, projectId ?? null, sessionId, contextType],
+        "INSERT INTO notebook_ai.work_assistant_sessions(id,owner_id,project_id,scope_key,context_type,task_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING *",
+        [
+          sessionId,
+          actor.id,
+          projectId ?? null,
+          sessionId,
+          contextType,
+          context.taskId ?? null,
+        ],
       );
 
       return session;
@@ -89,15 +105,24 @@ export class WorkStore {
     const boundary = before ? parseConversationCursor(before) : undefined;
     if (boundary) {
       const [cursor] = await rows<{ updated_at: string }>(
-        `SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') updated_at FROM notebook_ai.work_assistant_sessions WHERE id=$1 AND owner_id=$2 AND project_id IS NOT DISTINCT FROM $3::uuid AND context_type=$4`,
-        [boundary.id, actor.id, projectId ?? null, contextType],
+        `SELECT to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') updated_at FROM notebook_ai.work_assistant_sessions WHERE id=$1 AND owner_id=$2 AND project_id IS NOT DISTINCT FROM $3::uuid AND context_type=$4 AND task_id IS NOT DISTINCT FROM $5::uuid`,
+        [
+          boundary.id,
+          actor.id,
+          projectId ?? null,
+          contextType,
+          context.taskId ?? null,
+        ],
       );
       if (!cursor) throw new NotFoundException("Conversation cursor not found");
       boundary.updatedAt ??= cursor.updated_at;
     }
-    const parameters = projectId
-      ? [actor.id, contextType, projectId]
-      : [actor.id, contextType];
+    const parameters = [
+      actor.id,
+      contextType,
+      projectId ?? null,
+      context.taskId ?? null,
+    ];
     const cursorParameter = parameters.length + 1;
     if (boundary) parameters.push(boundary.updatedAt!, boundary.id);
     const sessions = await rows<{
@@ -109,7 +134,7 @@ export class WorkStore {
       project_ids: string[];
     }>(
       `SELECT s.id,s.project_id,s.context_type,to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') updated_at,m.content,coalesce(m.project_ids,'[]'::jsonb) project_ids FROM (SELECT id,project_id,context_type,updated_at FROM notebook_ai.work_assistant_sessions WHERE owner_id=$1 AND context_type=$2 AND ` +
-        (projectId ? "project_id=$3::uuid " : "project_id IS NULL ") +
+        "project_id IS NOT DISTINCT FROM $3::uuid AND task_id IS NOT DISTINCT FROM $4::uuid " +
         (boundary
           ? `AND (updated_at,id)<($${cursorParameter}::timestamptz,$${cursorParameter + 1}::uuid) `
           : "") +

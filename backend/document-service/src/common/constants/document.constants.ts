@@ -45,3 +45,22 @@ export const DOCUMENT_CONSTANTS = {
   /** Replacement string for RFC 5987 single-quote encoding */
   PERCENT_ENCODED_SINGLE_QUOTE: '%27',
 };
+
+const TEXT_MIME_PREFIX = 'text/';
+const CHARSET_PARAMETER = /;\s*charset=/i;
+const TEXT_CHARSET_SUFFIX = '; charset=utf-8';
+
+/**
+ * Browsers that open a `text/*` URL directly fall back to Windows-1252 when the
+ * Content-Type has no charset, which garbles UTF-8 text such as Vietnamese.
+ * Stored text objects are UTF-8, so declare it on the way out.
+ */
+export function withTextCharset(mimeType: string): string;
+export function withTextCharset(mimeType?: string | null): string | undefined;
+export function withTextCharset(mimeType?: string | null) {
+  if (!mimeType) return mimeType ?? undefined;
+  if (!mimeType.toLowerCase().startsWith(TEXT_MIME_PREFIX)) return mimeType;
+  if (CHARSET_PARAMETER.test(mimeType)) return mimeType;
+
+  return `${mimeType}${TEXT_CHARSET_SUFFIX}`;
+}

@@ -1,5 +1,9 @@
 import type { ProjectTaskFilters } from "../project-task-view";
 import { TaskPriority, TaskStatus } from "../types/project";
+import {
+  isTaskDetailSection,
+  type TaskDetailFocusTarget,
+} from "../constants/task-detail-focus.constants";
 
 export const PROJECT_VIEWS = [
   "overview",
@@ -28,6 +32,8 @@ export const PROJECT_DETAIL_QUERY = {
   onlyMine: "onlyMine",
   taskId: "taskId",
   legacyTask: "task",
+  focus: "focus",
+  commentId: "commentId",
   memberSearch: "memberSearch",
   memberRole: "memberRole",
 } as const;
@@ -54,6 +60,26 @@ export function projectViewQuery(
   else next.set(PROJECT_DETAIL_QUERY.view, view);
   next.delete(PROJECT_DETAIL_QUERY.taskId);
   next.delete(PROJECT_DETAIL_QUERY.legacyTask);
+
+  return withoutTaskDetailFocus(next);
+}
+
+/** The drawer target from a notification link, or undefined. */
+export function parseTaskDetailFocus(
+  params: URLSearchParams,
+): TaskDetailFocusTarget | undefined {
+  const section = params.get(PROJECT_DETAIL_QUERY.focus);
+  if (!isTaskDetailSection(section)) return undefined;
+  const commentId = params.get(PROJECT_DETAIL_QUERY.commentId);
+  return commentId && UUID_PATTERN.test(commentId)
+    ? { section, commentId }
+    : { section };
+}
+
+export function withoutTaskDetailFocus(params: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(params);
+  next.delete(PROJECT_DETAIL_QUERY.focus);
+  next.delete(PROJECT_DETAIL_QUERY.commentId);
 
   return next;
 }

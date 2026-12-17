@@ -55,7 +55,7 @@ export function getPushSetupDiagnostic(
   }
   if (result.reason.includes("Push endpoint is not allowed"))
     result.hint =
-      "Check this exact provider hostname in notification-service WEB_PUSH_ALLOWED_HOSTS. Bell notifications do not require Web Push.";
+      "Check this provider hostname (or leading-dot suffix such as .notify.windows.com) in notification-service WEB_PUSH_ALLOWED_HOSTS. Bell notifications do not require Web Push.";
   else if (result.reason.includes("Too many push subscriptions"))
     result.hint =
       "The account has reached the configured browser subscription limit.";

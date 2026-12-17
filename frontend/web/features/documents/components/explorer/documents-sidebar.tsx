@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ChevronDown,
   FileText,
   FolderPlus,
   PanelLeftClose,
@@ -36,6 +37,7 @@ export function DocumentsSidebar({
   onCreateFolder,
 }: DocumentsSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileExtrasOpen, setMobileExtrasOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -79,10 +81,10 @@ export function DocumentsSidebar({
     <aside
       aria-label="Document navigation"
       className={cn(
-        "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-sidebar transition-[width] duration-200 @min-[960px]/documents:border-b-0 @min-[960px]/documents:border-r",
+        "flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border bg-sidebar transition-[width] duration-200 @min-[740px]/documents:border-b-0 @min-[740px]/documents:border-r",
         collapsed
-          ? "px-4 py-3 @min-[960px]/documents:w-12 @min-[960px]/documents:items-center @min-[960px]/documents:px-2 @min-[960px]/documents:py-3"
-          : "gap-3 px-4 py-4 @min-[960px]/documents:w-[272px] @min-[960px]/documents:gap-0 @min-[960px]/documents:p-0",
+          ? "px-4 py-3 @min-[740px]/documents:w-12 @min-[740px]/documents:items-center @min-[740px]/documents:px-2 @min-[740px]/documents:py-3"
+          : "gap-3 px-4 py-3 @min-[740px]/documents:w-60 @min-[960px]/documents:w-[272px] @min-[740px]/documents:gap-0 @min-[740px]/documents:p-0",
       )}
     >
       <input
@@ -99,7 +101,7 @@ export function DocumentsSidebar({
       />
 
       {collapsed ? (
-        <div className="hidden h-full w-full flex-col items-center justify-between @min-[960px]/documents:flex">
+        <div className="hidden h-full w-full flex-col items-center justify-between @min-[740px]/documents:flex">
           <div className="flex flex-col items-center gap-2">
             <Button
               type="button"
@@ -165,10 +167,10 @@ export function DocumentsSidebar({
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col",
-          collapsed && "@min-[960px]/documents:hidden",
+          collapsed && "@min-[740px]/documents:hidden",
         )}
       >
-        <div className="hidden items-center justify-between border-b border-border px-4 py-3.5 @min-[960px]/documents:flex">
+        <div className="hidden items-center justify-between border-b border-border px-4 py-3.5 @min-[740px]/documents:flex">
           <div className="flex items-center gap-2">
             <span className="grid size-6 place-items-center rounded-md bg-info-soft text-info-content">
               <FileText className="size-3.5" aria-hidden="true" />
@@ -189,7 +191,7 @@ export function DocumentsSidebar({
         </div>
 
         {(onUploadFiles || onCreateFolder) && (
-          <div className="hidden items-center gap-2 px-3.5 pt-3.5 pb-2 @min-[960px]/documents:flex">
+          <div className="hidden items-center gap-2 px-3.5 pt-3.5 pb-2 @min-[740px]/documents:flex">
             <Button
               type="button"
               size="sm"
@@ -215,9 +217,9 @@ export function DocumentsSidebar({
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-0 py-0 @min-[960px]/documents:px-3 @min-[960px]/documents:py-2">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-0 py-0 @min-[740px]/documents:px-3 @min-[740px]/documents:py-2">
           <nav
-            className="flex gap-1.5 overflow-x-auto @min-[960px]/documents:flex-col @min-[960px]/documents:gap-0.5 @min-[960px]/documents:overflow-visible"
+            className="flex gap-1.5 overflow-x-auto @min-[740px]/documents:flex-col @min-[740px]/documents:gap-0.5 @min-[740px]/documents:overflow-visible"
             aria-label="Document Navigation"
           >
             {DOCUMENT_NAVIGATION_ITEMS.map((item) => {
@@ -252,7 +254,7 @@ export function DocumentsSidebar({
                   {count !== undefined && (
                     <span
                       className={cn(
-                        "hidden rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums @min-[960px]/documents:inline-block",
+                        "hidden rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums @min-[740px]/documents:inline-block",
                         active
                           ? "bg-card text-info-content"
                           : "text-muted-foreground",
@@ -266,8 +268,37 @@ export function DocumentsSidebar({
             })}
           </nav>
 
+          <div className="flex items-center justify-between gap-2 @min-[740px]/documents:hidden">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={mobileExtrasOpen}
+              onClick={() => setMobileExtrasOpen((value) => !value)}
+              className="h-7 gap-1.5 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <ChevronDown
+                className={cn("size-3.5 transition-transform", mobileExtrasOpen && "rotate-180")}
+                aria-hidden="true"
+              />
+              Folders &amp; Storage
+            </Button>
+          </div>
+
+          {mobileExtrasOpen && (
+            <div className="space-y-3 border-t border-border pt-3 @min-[740px]/documents:hidden">
+              {onSelectFolder && (
+                <DocumentsFolderTree
+                  currentFolderId={currentFolderId}
+                  onSelectFolder={onSelectFolder}
+                />
+              )}
+              <DocumentsSidebarStoragePanel />
+            </div>
+          )}
+
           {onSelectFolder && (
-            <div className="hidden @min-[960px]/documents:block">
+            <div className="hidden @min-[740px]/documents:block">
               <DocumentsFolderTree
                 currentFolderId={currentFolderId}
                 onSelectFolder={onSelectFolder}
@@ -276,7 +307,7 @@ export function DocumentsSidebar({
           )}
         </div>
 
-        <div className="hidden border-t border-border p-3 @min-[960px]/documents:block">
+        <div className="hidden border-t border-border p-3 @min-[740px]/documents:block">
           <DocumentsSidebarStoragePanel />
         </div>
       </div>

@@ -335,7 +335,7 @@ export default function CalendarView({
               variant="outline"
               size="sm"
               onClick={goToToday}
-              className="ml-2 rounded-control border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-background cursor-pointer"
+              className="rounded-control border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-background cursor-pointer"
             >
               Today
             </Button>
@@ -370,6 +370,8 @@ export default function CalendarView({
             );
           })}
         </div>
+        </div>
+        </div>
 
         <UnscheduledTasksPanel
           unscheduledTasks={unscheduledTasks}
@@ -377,8 +379,6 @@ export default function CalendarView({
           canEditTask={canEditTask}
           onTaskClick={onTaskClick}
         />
-        </div>
-        </div>
       </div>
 
       <DragOverlay dropAnimation={null}>

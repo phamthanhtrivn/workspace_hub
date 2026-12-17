@@ -87,15 +87,16 @@ stop the corresponding background summary.
 
 ## Web Push provider hostnames
 
-`backend/notification-service/.env` must allow the exact hostname returned by the
-browser's push subscription. For the Windows endpoint observed locally:
+`backend/notification-service/.env` must allow the hostname returned by the
+browser's push subscription. You can list exact hostnames or single-label
+leading-dot suffixes (for example `.notify.windows.com` and `.push.apple.com`):
 
 ```dotenv
-WEB_PUSH_ALLOWED_HOSTS=fcm.googleapis.com,wns2-pn1p.notify.windows.com
+WEB_PUSH_ALLOWED_HOSTS=fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,wns2-pn1p.notify.windows.com,.push.apple.com,.notify.windows.com
 ```
 
-Keep existing providers when adding another hostname. Do not use wildcards; a
-different Windows endpoint must be added explicitly after checking its provider.
+Keep existing providers when adding another hostname. Arbitrary wildcards,
+multi-level subdomains, IP literals, and internal names remain rejected.
 Restart notification-service after changing this value, then refresh the web app
 to retry subscription registration. A rejected push subscription affects browser
 push delivery; notification persistence and bell updates use separate paths.

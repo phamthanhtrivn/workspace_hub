@@ -50,11 +50,11 @@ const NoteMessage = React.memo(function NoteMessage({
           <div className="bg-warning p-2.5 rounded-panel text-warning-foreground border border-warning-outline">
             <FileText size={22} />
           </div>
-          <div className="flex-1 pr-6">
+          <div className="min-w-0 flex-1 pr-6">
             <h3 className="text-section-title font-semibold text-warning-content leading-tight">
               {note.title}
             </h3>
-            <div className="flex items-center gap-2 text-xs text-warning-content mt-1 font-medium">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs font-medium text-warning-content">
               <span>
                 by{" "}
                 <Button variant="unstyled" type="button"

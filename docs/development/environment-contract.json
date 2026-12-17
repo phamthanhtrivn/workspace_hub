@@ -345,6 +345,9 @@
         "REDIS_URL": [
           "backend/project-service/src/common/auth/session-redis.adapter.ts:10"
         ],
+        "SERVICE_EMAIL_HTTP_TIMEOUT_MS": [
+          "backend/project-service/src/common/config/runtime-config.service.ts:27"
+        ],
         "SERVICE_HTTP_TIMEOUT_MS": [
           "backend/project-service/src/common/config/runtime-config.service.ts:25"
         ],
@@ -397,6 +400,11 @@
           "secret": false,
           "source": "runtime",
           "requiredLocal": true
+        },
+        "SERVICE_EMAIL_HTTP_TIMEOUT_MS": {
+          "secret": false,
+          "source": "runtime",
+          "requiredLocal": false
         },
         "SERVICE_HTTP_TIMEOUT_MS": {
           "secret": false,

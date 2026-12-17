@@ -29,7 +29,7 @@ export function CalendarToolbar({
 
 
   return (
-    <div className="flex min-h-14 min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 @min-[640px]/calendar-canvas:px-1">
+    <div className="flex min-h-14 min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 @min-[640px]/calendar-canvas:px-3">
       <div className="flex min-w-0 max-w-full flex-1 flex-wrap items-center gap-1 @min-[640px]/calendar-canvas:gap-2">
         <Button
           type="button"
@@ -72,7 +72,7 @@ export function CalendarToolbar({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-        <h2 className="min-w-0 break-words px-2 text-section-title font-semibold capitalize tracking-tight text-foreground">
+        <h2 className="min-w-0 truncate px-1 text-sm font-semibold capitalize tracking-tight text-foreground sm:px-2 sm:text-section-title">
           {title || "Calendar"}
         </h2>
       </div>

@@ -7,8 +7,18 @@ import {
 } from "./templates/calendar-reminder.template";
 import { CALENDAR_REMINDER } from "./constants/calendar-reminder.constants";
 
+type MailTransporter = ReturnType<typeof nodemailer.createTransport>;
+
+export interface PreparedEmail {
+  transporter: Pick<MailTransporter, "sendMail">;
+  mail: nodemailer.SendMailOptions;
+}
+
 @Injectable()
 export class EmailService {
+  /** One pooled SMTP connection set per process instead of a new TLS handshake per email. */
+  private transporter?: MailTransporter;
+
   prepareCalendarReminderEmail(input: CalendarReminderEmailInput) {
     return {
       transporter: this.createTransporter(),
@@ -20,9 +30,12 @@ export class EmailService {
     };
   }
 
-  async sendPreparedCalendarReminder(
-    prepared: ReturnType<EmailService["prepareCalendarReminderEmail"]>,
-  ): Promise<void> {
+  async sendPreparedCalendarReminder(prepared: PreparedEmail): Promise<void> {
+    await this.sendPrepared(prepared);
+  }
+
+  /** Throws when SMTP did not accept the recipient, so callers never record a false send. */
+  async sendPrepared(prepared: PreparedEmail): Promise<void> {
     const result = await prepared.transporter.sendMail(prepared.mail);
     if (!result.accepted?.length)
       throw Object.assign(new Error("SMTP did not accept recipient"), {
@@ -38,9 +51,9 @@ export class EmailService {
     );
   }
 
-  async sendProjectInvitationEmail(
+  prepareProjectInvitationEmail(
     dto: SendProjectInvitationEmailDto,
-  ): Promise<void> {
+  ): PreparedEmail {
     const transporter = this.createTransporter();
     const from = process.env.MAIL_FROM || process.env.MAIL_USERNAME!;
 
@@ -50,32 +63,36 @@ export class EmailService {
       ? `This invitation expires on ${new Date(dto.expiresAt).toLocaleString()}.`
       : "This invitation may expire according to the project settings.";
 
-    await transporter.sendMail({
-      from,
-      to: dto.recipientEmail,
-      subject: `${inviterName} invited you to join ${dto.projectName}`,
-      text: [
-        `Hello ${recipientName},`,
-        "",
-        `${inviterName} invited you to join the project "${dto.projectName}" on Workspace Hub.`,
-        "",
-        `Accept the invitation: ${dto.acceptUrl}`,
-        expiresText,
-        "",
-        "If you did not expect this invitation, you can ignore this email.",
-        "",
-        "Workspace Hub",
-      ].join("\n"),
-      html: this.buildInvitationHtml(
-        dto,
-        recipientName,
-        inviterName,
-        expiresText,
-      ),
-    });
+    return {
+      transporter,
+      mail: {
+        from,
+        to: dto.recipientEmail,
+        subject: `${inviterName} invited you to join ${dto.projectName}`,
+        text: [
+          `Hello ${recipientName},`,
+          "",
+          `${inviterName} invited you to join the project "${dto.projectName}" on Workspace Hub.`,
+          "",
+          `Accept the invitation: ${dto.acceptUrl}`,
+          expiresText,
+          "",
+          "If you did not expect this invitation, you can ignore this email.",
+          "",
+          "Workspace Hub",
+        ].join("\n"),
+        html: this.buildInvitationHtml(
+          dto,
+          recipientName,
+          inviterName,
+          expiresText,
+        ),
+      },
+    };
   }
 
-  private createTransporter() {
+  private createTransporter(): MailTransporter {
+    if (this.transporter) return this.transporter;
     const host = process.env.MAIL_HOST;
     const port = Number(process.env.MAIL_PORT || 587);
     const username = process.env.MAIL_USERNAME;
@@ -89,7 +106,8 @@ export class EmailService {
     if (!Number.isInteger(port) || port <= 0) {
       throw new ServiceUnavailableException("MAIL_PORT is invalid");
     }
-    return nodemailer.createTransport({
+    this.transporter = nodemailer.createTransport({
+      pool: true,
       host,
       port,
       secure: port === 465,
@@ -97,6 +115,7 @@ export class EmailService {
       socketTimeout: CALENDAR_REMINDER.SMTP_SOCKET_TIMEOUT_MS,
       auth: { user: username, pass: password },
     });
+    return this.transporter;
   }
 
   private buildInvitationHtml(

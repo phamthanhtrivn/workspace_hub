@@ -33,6 +33,7 @@ import FilePreviewModal from "./preview/file-preview-modal";
 import VersionManagementModal from "./versions/version-management-modal";
 import ShareModal from "./sharing/share-modal";
 import ShareToChatModal from "./sharing/share-to-chat-modal";
+import { AddToNotebookDialog } from "@/features/ai/components/add-to-notebook/add-to-notebook-dialog";
 
 // Custom Hooks & Utils
 import { useDocumentExplorerState } from "../hooks/useDocumentExplorerState";
@@ -152,6 +153,9 @@ export function DocumentExplorer({
     isShareToChatOpen,
     openShareToChatModal,
     closeShareToChatModal,
+    notebookItem,
+    openAddToNotebook,
+    closeAddToNotebook,
   } = useDocumentModals();
 
   // 3. Document Actions Hook
@@ -539,6 +543,7 @@ export function DocumentExplorer({
                     onManageVersions={openVersionModal}
                     onShare={isProjectDocuments ? undefined : openShareModal}
                     onShareToChat={openShareToChatModal}
+                    onAddToNotebook={openAddToNotebook}
                     isProjectDocuments={isProjectDocuments}
                   />
                   {loadMoreFooter}
@@ -594,6 +599,7 @@ export function DocumentExplorer({
                     onManageVersions={openVersionModal}
                     onShare={isProjectDocuments ? undefined : openShareModal}
                     onShareToChat={openShareToChatModal}
+                    onAddToNotebook={openAddToNotebook}
                     isProjectDocuments={isProjectDocuments}
                   />
                 </div>
@@ -720,6 +726,18 @@ export function DocumentExplorer({
             item={shareToChatItem}
             projectId={projectId}
             onClose={closeShareToChatModal}
+          />
+        ) : null}
+
+        {notebookItem ? (
+          <AddToNotebookDialog
+            input={{
+              kind: "document",
+              documentId: notebookItem.id,
+              name: notebookItem.name,
+              sizeBytes: notebookItem.sizeBytes,
+            }}
+            onClose={closeAddToNotebook}
           />
         ) : null}
       </div>

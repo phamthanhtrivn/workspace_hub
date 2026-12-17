@@ -37,7 +37,7 @@ function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "w-72 origin-[var(--radix-popover-content-transform-origin)] rounded-panel border bg-popover shadow-panel text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "w-72 max-w-[calc(100vw-1rem)] origin-[var(--radix-popover-content-transform-origin)] rounded-panel border bg-popover shadow-panel text-popover-foreground outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className,
           POPUP_LAYER_CLASS,
         )}

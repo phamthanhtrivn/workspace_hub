@@ -18,6 +18,7 @@ import { SheetPanel } from "@/components/ui/sheet";
 import { useElementMinWidth } from "@/components/ui/use-element-min-width";
 import { cn } from "@/lib/utils";
 import { ChatContextType } from "../types/chat.types";
+import { useChatRightPanelState } from "../hooks/useChatRightPanelState";
 
 export default function ChatLayout() {
   const urlParams = useSearchParams();
@@ -27,12 +28,14 @@ export default function ChatLayout() {
   const activeChatId = useAppSelector((state) => state.chat.activeChatId);
   const canvasRef = useRef<HTMLDivElement>(null);
   const wideCanvas = useElementMinWidth(canvasRef, 1060);
+  const canCollapseSidebar = useElementMinWidth(canvasRef, 720);
   const dispatch = useAppDispatch();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [showRightPanel, setShowRightPanel] = useState(
-    Boolean(urlSpaceId && urlChannelId && urlThreadId),
+  const activeChatType = useAppSelector((state) => state.chat.activeChatType);
+  const rightPanel = useChatRightPanelState(
+    activeChatId,
+    urlSpaceId && urlChannelId && urlThreadId ? urlChannelId : null,
   );
-  const [rightPanelTab, setRightPanelTab] = useState<"search" | null>(null);
   const [mobileView, setMobileView] = useState<"sidebar" | "chat">(
     (urlSpaceId && urlChannelId) || activeChatId ? "chat" : "sidebar",
   );
@@ -95,18 +98,6 @@ export default function ChatLayout() {
     if (activeChatId) setMobileView("chat");
   }
 
-  const toggleRightPanel = () => {
-    setShowRightPanel((prev) => !prev);
-    if (!showRightPanel) {
-      setRightPanelTab(null);
-    }
-  };
-
-  const handleOpenSearch = () => {
-    setRightPanelTab("search");
-    setShowRightPanel(true);
-  };
-
   const handleSelectChat = () => {
     setMobileView("chat");
   };
@@ -130,7 +121,7 @@ export default function ChatLayout() {
       >
         <ChatSidebar
           onSelectChat={handleSelectChat}
-          collapsed={isSidebarCollapsed}
+          collapsed={canCollapseSidebar && isSidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
         />
       </div>
@@ -141,8 +132,8 @@ export default function ChatLayout() {
       >
         {activeChatId ? (
           <ChatArea
-            onToggleRightPanel={toggleRightPanel}
-            onOpenSearch={handleOpenSearch}
+            onToggleRightPanel={rightPanel.toggle}
+            onOpenSearch={rightPanel.openSearch}
             onBack={() => setMobileView("sidebar")}
           />
         ) : (
@@ -164,19 +155,18 @@ export default function ChatLayout() {
       )}
 
       {/* Right Panel - Togglable (Only show if active chat and no thread) */}
-      {showRightPanel && activeChatId && !activeThreadRootMessageId && (
+      {rightPanel.isOpen && activeChatId && !activeThreadRootMessageId && (
         <SheetPanel
           open
           modal={!wideCanvas}
           aria-label="Conversation details"
-          onClose={() => setShowRightPanel(false)}
+          onClose={rightPanel.close}
           className="absolute inset-y-0 right-0 z-30 min-h-0 min-w-0 w-full shrink-0 bg-card shadow-panel @min-[720px]/messages:w-[340px] @min-[1060px]/messages:static"
         >
           <ChatRightPanel
-            onClose={() => {
-              setShowRightPanel(false);
-            }}
-            initialDetailView={rightPanelTab}
+            key={`${activeChatType}:${activeChatId}`}
+            onClose={rightPanel.close}
+            initialDetailView={rightPanel.tab}
           />
         </SheetPanel>
       )}

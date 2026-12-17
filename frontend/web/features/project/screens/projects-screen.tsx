@@ -95,7 +95,9 @@ export default function ProjectsScreen() {
         ? "No active projects found"
         : activeFilter === ProjectStatus.ON_HOLD
           ? "No on hold projects found"
-          : "No completed projects found";
+          : activeFilter === ProjectStatus.ARCHIVED
+            ? "No archived projects found"
+            : "No completed projects found";
   const emptyStateDescription = hasSearchQuery
     ? "Try adjusting your search or project status filter."
     : activeFilter === "ALL"
@@ -161,7 +163,7 @@ export default function ProjectsScreen() {
   };
 
   return (
-    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto px-4 py-5 sm:overflow-hidden sm:px-6 sm:py-6 lg:px-8">
 
       <div className="mt-2 flex shrink-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -202,7 +204,7 @@ export default function ProjectsScreen() {
       </div>
 
       {/* Main Table */}
-      <div className="mt-4 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-border bg-card">
+      <div className="mt-4 flex min-h-[18rem] min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-border bg-card sm:min-h-0">
         <div
           ref={tableViewportRef}
           role="region"
@@ -393,7 +395,7 @@ export default function ProjectsScreen() {
                   )} of ${paginationMeta.total} projects`
                 : undefined
             }
-            className="shrink-0 px-4 py-4 sm:px-6"
+            className="shrink-0 px-4 py-4 pr-16 sm:px-6 sm:pr-44"
           />
         )}
       </div>

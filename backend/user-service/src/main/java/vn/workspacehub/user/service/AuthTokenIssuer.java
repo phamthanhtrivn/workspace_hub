@@ -36,10 +36,16 @@ public class AuthTokenIssuer {
 
     public String createAndSaveRefreshToken(User user, HttpServletRequest request, String ipAddress,
             UUID familyId, LocalDateTime expiresAt) {
+        return createAndSaveRefreshToken(user, request, ipAddress, familyId, expiresAt, null);
+    }
+
+    /** A non-null {@code knownLocation} is reused as-is, skipping the GeoIP lookup. */
+    public String createAndSaveRefreshToken(User user, HttpServletRequest request, String ipAddress,
+            UUID familyId, LocalDateTime expiresAt, String knownLocation) {
         String rawRefreshToken = UUID.randomUUID().toString();
         String tokenHash = HashUtils.hmacSha256(rawRefreshToken, jwtSecret);
 
-        AuthServletAdapter.TokenClientContext context = servlet.readTokenContext(request, ipAddress);
+        AuthServletAdapter.TokenClientContext context = servlet.readTokenContext(request, ipAddress, knownLocation);
 
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)

@@ -70,6 +70,7 @@ export class CommentService {
         null,
         created.content,
         tx,
+        { commentId: created.id },
       );
       return created;
     });
@@ -102,6 +103,7 @@ export class CommentService {
           comment.content,
           result.content,
           tx,
+          { commentId: result.id },
         );
         return result;
       });

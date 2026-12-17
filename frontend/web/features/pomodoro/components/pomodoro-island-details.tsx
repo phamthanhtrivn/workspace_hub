@@ -43,7 +43,7 @@ export function PomodoroIslandDetails() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <span aria-label={`${theme.name}: ${formatTimerClock(timeLeft)} remaining`} className="text-5xl font-semibold leading-none tracking-tight tabular-nums">{formatTimerClock(timeLeft)}</span>
-        <p role="status" className="max-w-48 text-right text-xs text-(--mini-timer-foreground)/80">{timerStatusLabel(status, finished, completionStatus)}</p>
+        <p role="status" className="max-w-48 text-left text-xs text-(--mini-timer-foreground)/80 sm:text-right">{timerStatusLabel(status, finished, completionStatus)}</p>
       </div>
       <div role="progressbar" aria-label={`${theme.name} session progress`} aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={Math.round(timerProgress(timeLeft, totalDuration))} className="mt-4 h-1 overflow-hidden rounded-full bg-(--mini-timer-foreground)/20">

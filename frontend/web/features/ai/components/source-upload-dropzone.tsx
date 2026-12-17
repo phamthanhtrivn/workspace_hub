@@ -22,7 +22,7 @@ export function SourceUploadDropzone({
 }: {
   disabled: boolean;
   stage: UploadStage | null;
-  onFiles: (files: File[], rejected?: UploadRejection[]) => Promise<void>;
+  onFiles: (files: File[], rejected?: UploadRejection[]) => Promise<unknown>;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);

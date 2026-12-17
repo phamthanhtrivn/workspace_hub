@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleHelp,
   Menu,
+  PanelLeftOpen,
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -98,14 +99,14 @@ export function PreviewShell({
         </span>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-[76px] shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3.5 @min-[640px]/preview:px-6">
+        <div className="flex min-h-[76px] shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 py-3.5 @min-[640px]/preview:gap-4 @min-[640px]/preview:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground">
               <Menu
                 aria-hidden="true"
                 className="size-4 @min-[1024px]/preview:hidden"
               />
-              <ChevronRight
+              <PanelLeftOpen
                 aria-hidden="true"
                 className="hidden size-4 @min-[1024px]/preview:block"
               />
@@ -129,13 +130,21 @@ export function PreviewShell({
               <PreviewIcon
                 icon={CircleHelp}
                 label="Help & shortcuts"
-                className="size-9 rounded-xl border border-border bg-card"
+                className="hidden size-9 rounded-xl border border-border bg-card @min-[640px]/preview:inline-flex"
               />
-              <PreviewIcon
-                icon={Bell}
-                label="Notifications"
-                className="size-9 rounded-xl border border-border bg-card"
-              />
+              <span className="relative inline-flex shrink-0">
+                <PreviewIcon
+                  icon={Bell}
+                  label="Notifications, 3 unread"
+                  className="size-9 rounded-xl border border-border bg-card"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-1.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-none tabular-nums text-destructive-foreground ring-2 ring-card"
+                >
+                  3
+                </span>
+              </span>
             </span>
             <span className="flex h-11 items-center gap-2 px-1.5 @min-[640px]/preview:border-l @min-[640px]/preview:border-border @min-[640px]/preview:pl-3">
               <PreviewAvatar

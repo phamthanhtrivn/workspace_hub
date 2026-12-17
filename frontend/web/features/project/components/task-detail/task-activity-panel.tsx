@@ -36,7 +36,7 @@ export default function TaskActivityPanel({
   );
 
   return (
-    <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+    <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-foreground">
@@ -105,7 +105,7 @@ export default function TaskActivityPanel({
                   <History className="h-3.5 w-3.5" />
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-0.5">
                     <p className="text-xs leading-5 text-foreground">
                       <strong className="font-semibold text-foreground">
                         {activityActor(activity)}
@@ -122,7 +122,7 @@ export default function TaskActivityPanel({
                     </time>
                   </div>
                   {(oldValue || newValue) && (
-                    <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+                    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5 text-xs leading-4 text-muted-foreground">
                       {oldValue && (
                         <span className="min-w-0 break-words rounded-md bg-muted px-2 py-0.5 font-medium text-foreground">
                           {oldValue}

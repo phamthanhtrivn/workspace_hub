@@ -2,11 +2,11 @@
 
 | Method | Calendar bell | Foreground toast | App sound | Registered device push | Email |
 | --- | --- | --- | --- | --- | --- |
-| ALERT | Yes | No | No | No | No |
+| ALERT | Yes | No | Unless muted | No | No |
 | PUSH | Yes | Yes | Unless muted | With permission/subscription | No |
 | EMAIL | No | No | No | No | Yes |
 
-ALERT and PUSH share one bell notification per event occurrence, start time, reminder time and recipient. Each live PUSH is announced once in the focused tab. Browser/system notification sounds follow device settings. The app uses the existing notification sound and mute preference; autoplay restrictions do not prevent the toast.
+ALERT and PUSH share one bell notification per event occurrence, start time, reminder time and recipient. Each live PUSH is announced once in the focused tab (and does not double-play the bell sound). New unread bell notifications across modules play the app notification sound unless muted. Browser/system notification sounds follow device settings. The app uses the existing notification sound and mute preference; autoplay restrictions do not prevent the toast.
 
 The editor rejects duplicate method/offset pairs, including equivalent custom units. Saving unchanged reminders retains their IDs and delivery state. Newly configured past offsets are stored as cancelled and are not backfilled. Rescheduling resets retained reminders only for the new schedule; service downtime does not cancel already pending reminders.
 

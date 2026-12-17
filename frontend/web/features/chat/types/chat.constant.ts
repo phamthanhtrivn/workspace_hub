@@ -4,6 +4,9 @@ import { MessageType } from "./chat.enums";
 // ─── Pagination ────────────────────────────────────────────────────────────
 
 export const MAX_UNREAD_COUNT = 99;
+/** How long the "N unread messages" divider stays before fading out. */
+export const UNREAD_DIVIDER_VISIBLE_MS = 5000;
+export const UNREAD_DIVIDER_FADE_MS = 400;
 export const CHAT_DEFAULT_STALE_TIME_MS = 1000 * 60 * 5;
 export const CHAT_DEFAULT_MESSAGE_PAGE_SIZE = 20;
 export const CHAT_CODE_COPY_FEEDBACK_MS = 2000;

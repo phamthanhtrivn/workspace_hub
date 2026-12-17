@@ -64,8 +64,8 @@ export default function ChannelChatHeader({
   };
 
   return (
-    <div className="min-w-0 shrink-0 py-2 px-3 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card z-10">
-      <div className="flex items-center gap-2 md:gap-3 min-w-0">
+    <div className="min-w-0 shrink-0 py-2 px-3 border-b border-border flex items-center justify-between gap-2 bg-card z-10">
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
         {onBack && (
           <Button variant="unstyled" aria-label="Back"
             className="@min-[720px]/messages:hidden shrink-0 p-2 -ml-2 text-muted-foreground hover:bg-muted rounded-full transition"
@@ -93,7 +93,7 @@ export default function ChannelChatHeader({
             type="button"
             onClick={() => setIsMembersModalOpen(true)}
             disabled={!activeChannel?.id}
-            className="inline-flex cursor-pointer items-center gap-1 rounded-control bg-accent px-2 py-1 text-xs text-muted-foreground transition hover:bg-border disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-control bg-accent px-2 py-1 text-xs text-muted-foreground transition hover:bg-border disabled:cursor-not-allowed disabled:opacity-60"
             aria-label={`Members (${memberCount})`}
           >
             <span>

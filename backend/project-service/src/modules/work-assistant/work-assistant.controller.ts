@@ -11,6 +11,7 @@ import {
 import { timingSafeEqual } from "node:crypto";
 import {
   IsArray,
+  MaxLength,
   IsDateString,
   IsIn,
   IsOptional,
@@ -29,6 +30,14 @@ export class WorkContextDto {
   @IsDateString() to!: string;
   @IsDateString() now!: string;
   @IsString() timeZone!: string;
+}
+export class TaskScopeDto {
+  @IsUUID() userId!: string;
+  @IsUUID() projectId!: string;
+  @IsUUID() taskId!: string;
+}
+export class TaskDetailDto extends TaskScopeDto {
+  @IsOptional() @IsString() @MaxLength(4000) question?: string;
 }
 export class WorkAccessDto {
   @IsUUID() userId!: string;
@@ -61,6 +70,16 @@ export class WorkAssistantController {
     if (!body.projectId && body.audience === "project")
       throw new ForbiddenException();
     return { data: await this.service.context(body) };
+  }
+  @Post("task-access")
+  async taskAccess(@Headers("x-internal-service-key") key: string, @Body() body: TaskScopeDto) {
+    requireAssistantKey(key);
+    return { data: await this.service.taskAccess(body) };
+  }
+  @Post("task-detail")
+  async taskDetail(@Headers("x-internal-service-key") key: string, @Body() body: TaskDetailDto) {
+    requireAssistantKey(key);
+    return { data: await this.service.taskDetail(body) };
   }
   @Post("authorize")
   async authorize(

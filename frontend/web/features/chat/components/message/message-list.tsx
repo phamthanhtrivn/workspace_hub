@@ -8,6 +8,8 @@ import {
 import ChatMessage from "./chat-message";
 import { zonedDateKey } from "@/lib/timezone";
 import TimeDivider from "./time-divider";
+import UnreadDivider from "./unread-divider";
+import type { UnreadDividerState } from "../../hooks/message/useUnreadDivider";
 import { RenderableChatMessage, MemberProfilesMap } from "./chat-message.types";
 import { LoadingState } from "@/components/ui/loading-state";
 
@@ -46,6 +48,8 @@ interface MessageListProps {
   onMarkDirectAsRead?: (conversationId: string, messageId: string) => void;
   conversationId?: string;
   isDirectConversation: boolean;
+  /** Marker between read and unread messages, captured when the chat opened. */
+  unreadDivider?: UnreadDividerState | null;
 }
 
 /**
@@ -83,6 +87,7 @@ export default function MessageList({
   onMarkDirectAsRead,
   conversationId,
   isDirectConversation,
+  unreadDivider,
 }: MessageListProps) {
   useAccountTimezone();
   if (isLoading) {
@@ -154,6 +159,17 @@ export default function MessageList({
           onReadMessage(msg.id);
         }
       }
+    }
+
+    // flex-col-reverse: pushing after the message draws the divider above it.
+    if (unreadDivider?.messageId === msg.id) {
+      rendered.push(
+        <UnreadDivider
+          key="unread-divider"
+          count={unreadDivider.count}
+          fading={unreadDivider.fading}
+        />,
+      );
     }
 
     // ── Time Divider: hiện phía trên khi đổi ngày hoặc khoảng cách >= 6h ─

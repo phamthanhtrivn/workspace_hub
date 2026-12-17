@@ -3,7 +3,6 @@
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-
 interface JumpToRecentBannerProps {
   /** When true: viewing old history — shows text "Jump to Recent" */
   isViewingHistory: boolean;
@@ -11,30 +10,33 @@ interface JumpToRecentBannerProps {
 }
 
 /**
- * Floating banner at bottom/top of chat area.
+ * Floating pill centered at the bottom of the message list, just above the
+ * composer, so it never covers the header or date separators.
  */
 export default function JumpToRecentBanner({
   isViewingHistory,
   onAction,
 }: JumpToRecentBannerProps) {
+  const label = isViewingHistory ? "Jump to Recent" : "Scroll to Latest";
+
   return (
-    <div className="absolute top-15 left-1/2 -translate-x-1/2 z-20">
-      <Button variant="unstyled"
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-center px-4">
+      <Button
+        variant="unstyled"
         onClick={onAction}
-        className="cursor-pointer bg-primary hover:bg-primary text-primary-foreground px-4 py-2 rounded-full transition-all duration-200 flex items-center gap-2 text-xs font-semibold whitespace-nowrap"
+        aria-label={label}
+        className="pointer-events-auto flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-semibold text-foreground shadow-panel backdrop-blur transition-colors duration-200 animate-in fade-in slide-in-from-bottom-2 hover:bg-muted"
       >
+        <ChevronDown size={14} aria-hidden="true" className="shrink-0" />
         {isViewingHistory ? (
-          <>
-            <span>Viewing older messages</span>
-            <span className="bg-primary hover:bg-primary px-2 py-0.5 rounded-full text-xs transition-colors">
-              Jump to Recent
+          <span className="truncate">
+            <span className="hidden text-muted-foreground font-medium @min-[480px]/messages:inline">
+              Viewing older messages ·{" "}
             </span>
-          </>
+            Jump to Recent
+          </span>
         ) : (
-          <>
-            <ChevronDown size={14} />
-            <span>Scroll to Latest</span>
-          </>
+          <span className="truncate">Scroll to Latest</span>
         )}
       </Button>
     </div>

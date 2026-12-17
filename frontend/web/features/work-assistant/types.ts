@@ -1,9 +1,10 @@
 export type Audience = "mine" | "projects" | "calendar" | "project";
 export type ConversationContext = {
-  contextType: "dashboard" | "projects" | "calendar" | "project_detail";
+  contextType: "dashboard" | "projects" | "calendar" | "project_detail" | "task_detail";
   projectId?: string;
+  taskId?: string;
 };
-export type WorkScope = { projectId?: string; audience: Audience };
+export type WorkScope = { projectId?: string; taskId?: string; audience: Audience };
 export type TaskReference = {
   id: string;
   kind: "project" | "calendar";
@@ -21,6 +22,7 @@ export type WorkMessage = {
   hidden?: boolean;
   context?: {
     scope: WorkScope;
+    evidenceLinks?: string[];
     fetchedAt: string;
     timeZone: string;
     days: 7 | 30;
@@ -30,6 +32,7 @@ export type WorkSession = {
   id: string;
   contextType: ConversationContext["contextType"];
   projectId: string | null;
+  taskId?: string;
   messages: WorkMessage[];
   nextCursor: string | null;
 };
@@ -37,6 +40,7 @@ export type WorkConversation = {
   id: string;
   contextType: ConversationContext["contextType"];
   projectId: string | null;
+  taskId?: string;
   title: string;
   updatedAt: string;
 };

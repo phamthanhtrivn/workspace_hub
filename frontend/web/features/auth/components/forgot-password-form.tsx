@@ -243,11 +243,11 @@ const ForgotPasswordForm = React.memo(function ForgotPasswordForm() {
               <p className="text-sm text-muted-foreground mt-1">
                 We sent a verification code to:
                 <br />
-                <span className="font-semibold text-foreground">{email}</span>
+                <span className="break-words font-semibold text-foreground [overflow-wrap:anywhere]">{email}</span>
               </p>
             </div>
 
-            <div className="flex flex-col items-center gap-2">
+            <div className="flex w-full flex-col items-center gap-2">
               <Controller
                 control={otpForm.control}
                 name="otp"

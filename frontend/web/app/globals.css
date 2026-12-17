@@ -348,6 +348,19 @@
   @media (pointer: coarse) {
     .touch-target { min-width: 2.75rem; min-height: 2.75rem; }
   }
+  /* iOS Safari zooms into text fields under 16px on focus and never zooms back out. */
+  @supports (-webkit-touch-callout: none) {
+    @media (pointer: coarse) {
+      :is(
+        input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+        textarea,
+        select,
+        .ios-field-text
+      ) {
+        font-size: 16px !important;
+      }
+    }
+  }
   .dark :is(button, a, [role="button"]).bg-primary {
     @apply inset-ring-1 inset-ring-primary-outline;
   }
@@ -689,13 +702,19 @@
 }
 
 .calendar-shell .fc-popover {
+  display: flex;
+  flex-direction: column;
   max-width: min(320px, calc(100vw - 24px));
   max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow-panel);
   overflow: hidden;
+}
+
+.calendar-shell .fc-popover-body {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .calendar-shell .fc-popover-header {
@@ -722,13 +741,6 @@
   border-bottom-color: transparent;
   border-top-color: transparent;
   margin-top: -5px;
-}
-
-.calendar-shell .fc-list {
-  border: 0;
-  border-radius: 0;
-  overflow: hidden;
-  background: var(--card);
 }
 
 .calendar-shell .fc-timegrid-slot {

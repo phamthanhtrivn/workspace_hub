@@ -143,7 +143,7 @@ function Workspace({ id, userId }: { id: string; userId: string }) {
         </TabsTrigger>
       </TabsList>
       <div
-        className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 px-3 pb-3 [--sources-width:clamp(14.5rem,21cqw,23rem)] [--notes-width:clamp(15.5rem,22cqw,25rem)] data-[sources-open=false]:[--sources-width:3.5rem] data-[notes-open=false]:[--notes-width:3.5rem] @min-[60rem]/notebook:grid-cols-[var(--sources-width)_minmax(0,1fr)_var(--notes-width)]"
+        className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 px-3 pb-3 [--sources-width:clamp(13rem,20cqw,22rem)] [--notes-width:clamp(13.5rem,21cqw,24rem)] data-[sources-open=false]:[--sources-width:3.5rem] data-[notes-open=false]:[--notes-width:3.5rem] @min-[60rem]/notebook:grid-cols-[var(--sources-width)_minmax(0,1fr)_var(--notes-width)]"
         data-sources-open={sourcesOpen}
         data-notes-open={notesOpen}
       >

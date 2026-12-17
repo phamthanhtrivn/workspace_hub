@@ -28,6 +28,7 @@ interface GridViewProps {
   onManageVersions?: (item: DocumentItem) => void;
   onShare?: (item: DocumentItem) => void;
   onShareToChat?: (item: DocumentItem) => void;
+  onAddToNotebook?: (item: DocumentItem) => void;
   isProjectDocuments?: boolean;
 }
 
@@ -53,6 +54,7 @@ function GridView({
   onManageVersions,
   onShare,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments = false,
 }: GridViewProps) {
   return (
@@ -81,6 +83,7 @@ function GridView({
           onManageVersions={onManageVersions}
           onShare={onShare}
           onShareToChat={onShareToChat}
+          onAddToNotebook={onAddToNotebook}
           isProjectDocuments={isProjectDocuments}
         />
       ))}

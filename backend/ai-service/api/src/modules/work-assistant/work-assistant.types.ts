@@ -1,9 +1,15 @@
 export type Audience = "mine" | "projects" | "calendar";
 export type ConversationContext = {
-  contextType: "dashboard" | "projects" | "calendar" | "project_detail";
+  contextType:
+    "dashboard" | "projects" | "calendar" | "project_detail" | "task_detail";
   projectId?: string;
+  taskId?: string;
 };
-export type WorkScope = { projectId?: string; audience: Audience };
+export type WorkScope = {
+  projectId?: string;
+  taskId?: string;
+  audience: Audience;
+};
 export type WorkTask = {
   id: string;
   kind: "project" | "calendar";
@@ -47,7 +53,29 @@ export type SourceState = {
   state: "ready" | "empty" | "partial" | "unavailable";
   message?: string;
 };
+export type TaskDocumentRevision = {
+  documentId: string;
+  versionId: string;
+  revision: string;
+};
+export type TaskEvidence = {
+  facts: Record<string, unknown>;
+  comments: {
+    author: string;
+    createdAt: string;
+    content: string;
+    url: string;
+  }[];
+  files: {
+    name: string;
+    url?: string;
+    pages?: { page: number | null; text: string }[];
+    status: string;
+  }[];
+  partial: boolean;
+};
 export type WorkContext = {
+  taskEvidence?: TaskEvidence;
   scope: WorkScope;
   fetchedAt: string;
   date: string;
@@ -91,6 +119,8 @@ export type StoredMessage = {
   created_at: Date;
   hidden?: boolean;
   context?: {
+    documents?: TaskDocumentRevision[];
+    evidenceLinks?: string[];
     scope: WorkScope;
     fetchedAt: string;
     timeZone: string;

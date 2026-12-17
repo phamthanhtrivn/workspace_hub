@@ -19,6 +19,7 @@ import { useMeetingJoinRequestCount } from "@/features/meeting/hooks/useMeetingA
 import { useMeetingUnreadMessageCount } from "@/features/meeting/hooks/useMeetingMessages";
 import { useMeetingSocket } from "@/features/meeting/hooks/useMeetingSocket";
 import { playNotificationSound } from "@/features/notification/utils/notification-alert.utils";
+import { useNotificationAlertPreference } from "@/features/user-setting/hooks/useNotificationAlertPreference";
 import { useAppSelector } from "@/store/store";
 import type { ApiResponse } from "@/features/chat/types/chat.types";
 import { meetingRoomControlItems } from "../../types/meeting.constants";
@@ -163,6 +164,7 @@ export function MeetingRoomFooter({
   isEndPending = false,
 }: MeetingRoomFooterProps) {
   const currentUserId = useAppSelector((state) => state.auth.userId);
+  const soundEnabled = useNotificationAlertPreference();
   const queryClient = useQueryClient();
   const canManageAdmission = canManageMeetingAdmission(participantRole);
   const joinRequestCountQuery = useMeetingJoinRequestCount({
@@ -184,11 +186,11 @@ export function MeetingRoomFooter({
   );
   const playJoinRequestSound = useCallback(
     (payload: MeetingJoinRequestUpdatedPayload) => {
-      if (payload.meetingId !== meetingId) return;
+      if (payload.meetingId !== meetingId || !soundEnabled) return;
 
       playNotificationSound();
     },
-    [meetingId],
+    [meetingId, soundEnabled],
   );
   const updateUnreadMessageCount = useCallback(
     (getNextCount: (currentCount: number) => number) => {
@@ -222,7 +224,7 @@ export function MeetingRoomFooter({
       if (!currentUserId || message.senderId === currentUserId) return;
       if (activePanel === MeetingRoomPanel.CHAT) return;
 
-      if (!chatMuted) {
+      if (soundEnabled && !chatMuted) {
         playNotificationSound();
       }
       updateUnreadMessageCount((currentCount) => currentCount + 1);
@@ -232,6 +234,7 @@ export function MeetingRoomFooter({
       chatMuted,
       currentUserId,
       meetingId,
+      soundEnabled,
       updateUnreadMessageCount,
     ],
   );

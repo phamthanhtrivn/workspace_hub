@@ -24,9 +24,10 @@ export function useSourceUpload(
   const uploadFiles = async (
     files: File[],
     unreadable: UploadRejection[] = [],
-  ) => {
-    if (active.current || (!files.length && !unreadable.length)) return;
+  ): Promise<boolean> => {
+    if (active.current || (!files.length && !unreadable.length)) return false;
     active.current = true;
+    let uploaded = false;
     setError("");
     setRejections([]);
     const actorId = store.getState().auth.userId;
@@ -38,7 +39,7 @@ export function useSourceUpload(
       assertActor();
       const selection = selectUploadFiles(files, sources);
       setRejections([...unreadable, ...selection.rejected]);
-      if (!selection.accepted.length) return;
+      if (!selection.accepted.length) return false;
       setStage("UPLOADING");
       const ids: string[] = [];
       const completedKeys: string[] = [];
@@ -84,6 +85,7 @@ export function useSourceUpload(
       await notebooksApi.confirmUploads(id, ids);
       assertActor();
       completedKeys.forEach((key) => attempts.current.delete(key));
+      uploaded = true;
     } catch (cause) {
       if (isAxiosError(cause) && cause.response?.status === 410)
         attempts.current.clear();
@@ -98,6 +100,8 @@ export function useSourceUpload(
       setStage(null);
       active.current = false;
     }
+
+    return uploaded;
   };
 
   return { uploadFiles, uploading: stage !== null, stage, error, rejections };

@@ -223,7 +223,7 @@ export function NotebookChatPanel({
             value={question}
             disabled={chat.busy}
             onChange={(event) => setQuestion(event.target.value)}
-            className="max-h-40 min-h-24 resize-y rounded-panel border-0 bg-transparent pr-14 pb-12 focus-visible:ring-0"
+            className="max-h-40 min-h-20 resize-y rounded-panel border-0 bg-transparent px-3 pb-12 focus-visible:ring-0 sm:min-h-24"
             placeholder={
               selected.length
                 ? "Ask a question about your sources..."

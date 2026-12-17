@@ -146,11 +146,11 @@ export default function BoardView({
 
   return (
     <>
-      <div className="h-full min-h-0 min-w-0 overflow-x-auto overscroll-x-contain pb-2" role="region" aria-label="Kanban board" tabIndex={0}
+      <div className="h-full min-h-0 min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain pb-2 sm:snap-none" role="region" aria-label="Kanban board" tabIndex={0}
         onDragStart={(event) => setDraggedTaskId(event.dataTransfer.getData("text/plain") || null)}
         onDragEnd={() => setDraggedTaskId(null)}
       >
-        <div className="grid h-full min-h-0 grid-cols-[repeat(5,minmax(200px,1fr))] gap-[12px]">
+        <div className="grid h-full min-h-0 grid-cols-[repeat(5,minmax(240px,1fr))] gap-[12px] xl:grid-cols-[repeat(5,minmax(210px,1fr))]">
           {COLUMNS.map((col) => {
             const columnTasks = getTasksByStatus(tasks, col.status);
             const canCreateInColumn = col.status === TaskStatus.TODO;

@@ -90,13 +90,13 @@ export default function CreateProjectDialog({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && !isSubmitting && onClose()}>
-      <DialogContent className="max-w-xl p-0 gap-0 overflow-hidden rounded-dialog border-border bg-card text-foreground sm:rounded-dialog">
+      <DialogContent className="flex max-h-[92dvh] max-w-xl flex-col gap-0 overflow-hidden rounded-dialog border-border bg-card p-0 text-foreground sm:rounded-dialog">
         <form
           onSubmit={handleSubmit}
           onFocusCapture={() => setToday(getTodayDateValue())}
-          className="flex flex-col"
+          className="flex min-h-0 max-h-[inherit] flex-col"
         >
-          <DialogHeader className="px-6 pt-6 pb-4 text-left border-b border-border">
+          <DialogHeader className="shrink-0 border-b border-border px-4 pt-5 pb-4 pr-12 text-left sm:px-6 sm:pt-6">
             <DialogTitle className="text-section-title font-semibold tracking-tight text-foreground">
               Create Project
             </DialogTitle>
@@ -105,7 +105,7 @@ export default function CreateProjectDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-5 px-6 py-5 max-h-[calc(100dvh-16rem)] overflow-y-auto">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
             <ProjectPreviewCard
               name={name}
               description={description}

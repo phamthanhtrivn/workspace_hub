@@ -5,7 +5,8 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../common/prisma/prisma.service";
-import type { WorkContextDto } from "./work-assistant.controller";
+import { readTaskDetail } from "./task-detail";
+import type { TaskScopeDto, TaskDetailDto, WorkContextDto } from "./work-assistant.controller";
 
 const active = { deletedAt: null };
 function localDate(date: Date, timeZone: string) {
@@ -26,6 +27,20 @@ export class WorkAssistantService {
         { members: { some: { userId, status: "ACTIVE" } } },
       ],
     };
+  }
+  private taskWhere({ userId, projectId, taskId }: TaskScopeDto): Prisma.TaskWhereInput {
+    return { id: taskId, projectId, deletedAt: null, project: this.access(userId) };
+  }
+  async taskAccess(scope: TaskScopeDto) {
+    const task = await this.prisma.task.findFirst({
+      where: this.taskWhere(scope),
+      select: { documentAttachments: { select: { documentItemId: true } } },
+    });
+    if (!task) throw new ForbiddenException();
+    return { documentIds: task.documentAttachments.map(file => file.documentItemId) };
+  }
+  taskDetail(scope: TaskDetailDto) {
+    return readTaskDetail(this.prisma, this.taskWhere(scope), scope.question ?? "");
   }
   async authorize(userId: string, projectIds: string[]) {
     const projects = await this.prisma.project.findMany({

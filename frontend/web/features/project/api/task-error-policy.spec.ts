@@ -4,8 +4,8 @@ import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from "axios
 import { api } from "@/lib/axios";
 import { logApiError } from "@/lib/interceptors";
 import { getActionErrorMessage } from "@/lib/permission-feedback";
-import { updateTask } from "./task.api";
-import { TASK_EXPECTED_CONFLICT_MESSAGES, taskActionRequest } from "./task-error-policy";
+import { createTask, updateTask } from "./task.api";
+import { isArchivedProjectTaskError, TASK_EXPECTED_CONFLICT_MESSAGES, taskActionRequest } from "./task-error-policy";
 import { TaskStatus } from "../types/project";
 
 test("task PATCH business conflict stays rejected for the toast without console errors or retry", async (context) => {
@@ -56,4 +56,25 @@ test("every declared task business message is toast-only, while unexpected failu
   logApiError(fail(500, "Task status cannot move backwards"));
   logApiError(new AxiosError("Network Error", "ERR_NETWORK", config));
   assert.equal(errors.mock.callCount(), 3);
+});
+
+test("creating a task in an archived project is a recognised conflict without console errors", async (context) => {
+  const errors = context.mock.method(console, "error", () => {});
+  const originalAdapter = api.defaults.adapter;
+  context.after(() => { api.defaults.adapter = originalAdapter; });
+  let requestCount = 0;
+  const message = "Archived projects are read-only";
+
+  api.defaults.adapter = async (config) => {
+    requestCount++;
+    throw new AxiosError("Conflict", "ERR_BAD_REQUEST", config, undefined, {
+      status: 409, statusText: "Conflict", config, headers: {}, data: { message },
+    });
+  };
+  await assert.rejects(createTask("archived-project-test", { title: "New task" }), (error: unknown) => {
+    assert.equal(isArchivedProjectTaskError(error), true);
+    return true;
+  });
+  assert.equal(requestCount, 1);
+  assert.equal(errors.mock.callCount(), 0);
 });

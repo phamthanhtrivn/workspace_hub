@@ -103,7 +103,6 @@ test("notebook API parses real counts and persists metadata for create and edit"
     title: "Research",
     description: "Interview findings",
     category: "Academic",
-    color_theme: "ocean",
   };
   const { notebooksApi } = load("features/ai/api/notebooks.api.ts", {
     "@/lib/axios": {
@@ -160,7 +159,7 @@ test("notebook API parses real counts and persists metadata for create and edit"
   );
 });
 
-test("edit dialog retains notebook description, category and accent in the save payload", async () => {
+test("editing a previously colored notebook saves only editable metadata", async () => {
   let mutation;
   let saved;
   const notebook = { id: "one", title: "Research", description: "Methodology", category: "Academic", color_theme: "emerald" };
@@ -173,7 +172,7 @@ test("edit dialog retains notebook description, category and accent in the save 
   });
   NotebookDialog({ userId: "owner", action: { type: "rename", notebook }, onClose() {} });
   await mutation.mutationFn();
-  assert.deepEqual(saved, { id: "one", input: { title: "Research", description: "Methodology", category: "Academic", color_theme: "emerald" } });
+  assert.deepEqual(saved, { id: "one", input: { title: "Research", description: "Methodology", category: "Academic" } });
 });
 
 test("library switches layouts without changing filters, pagination or notebook actions", () => {

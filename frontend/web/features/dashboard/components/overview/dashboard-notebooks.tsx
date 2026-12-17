@@ -14,14 +14,6 @@ import { DASHBOARD_ACCENTS } from "../../constants/dashboard-appearance";
 
 type NotebookPageData = Awaited<ReturnType<typeof notebooksApi.page>>;
 
-const THEME_BAR_CLASS: Record<string, string> = {
-  midnight: "bg-wsh-primary",
-  ocean: "bg-wsh-primary-hover",
-  emerald: "bg-teal-600",
-  amber: "bg-amber-500",
-  rose: "bg-rose-600",
-};
-
 export function DashboardNotebooks({
   query,
 }: {
@@ -53,9 +45,6 @@ export function DashboardNotebooks({
       {notebooks.length > 0 && (
         <ul className="space-y-2">
           {notebooks.map((nb) => {
-            const barClass =
-              THEME_BAR_CLASS[nb.color_theme] ?? "bg-wsh-primary";
-
             return (
               <li key={nb.id}>
                 <Link
@@ -65,7 +54,7 @@ export function DashboardNotebooks({
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
                       aria-hidden="true"
-                      className={`h-7 w-1.5 shrink-0 rounded-full ${barClass}`}
+                      className="h-7 w-1.5 shrink-0 rounded-full bg-primary"
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">

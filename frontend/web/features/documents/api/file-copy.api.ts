@@ -19,12 +19,18 @@ export const fileCopyApi = {
       projectId?: string;
       search: string;
       page: number;
+      /** Only folders and files with these extensions are listed. */
+      extensions?: readonly string[];
     },
     signal?: AbortSignal,
   ): Promise<PaginatedResponse<PickerDocument[]>> =>
     (
       await api.get(PICKER_ROUTE, {
-        params: { ...params, limit: FILE_PICKER_PAGE_SIZE },
+        params: {
+          ...params,
+          extensions: params.extensions?.join(",") || undefined,
+          limit: FILE_PICKER_PAGE_SIZE,
+        },
         signal,
       })
     ).data,

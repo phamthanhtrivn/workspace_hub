@@ -153,9 +153,9 @@ export default function MediaLightbox({
       onClick={onClose}
     >
       {/* Top Bar */}
-      <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between z-10 bg-media-surface">
-        <span className="text-media-foreground text-sm">{currentMedia.name}</span>
-        <div className="flex items-center gap-2">
+      <div className="absolute top-0 left-0 right-0 p-4 flex items-center justify-between gap-3 z-10 bg-media-surface">
+        <span className="min-w-0 flex-1 truncate text-media-foreground text-sm">{currentMedia.name}</span>
+        <div className="flex shrink-0 items-center gap-2">
           <Button variant="unstyled"
             onClick={handleDownload}
             className="cursor-pointer p-2 text-media-foreground hover:text-media-foreground bg-media-surface hover:bg-overlay rounded-full transition"
@@ -183,7 +183,7 @@ export default function MediaLightbox({
             e.stopPropagation();
             handlePrev();
           }}
-          className="cursor-pointer absolute left-4 p-3 text-media-foreground hover:text-media-foreground bg-media-surface hover:bg-overlay rounded-full z-10 transition"
+          className="cursor-pointer absolute left-2 p-2 sm:left-4 sm:p-3 text-media-foreground hover:text-media-foreground bg-media-surface hover:bg-overlay rounded-full z-10 transition"
         >
           <ChevronLeft size={32} />
         </Button>
@@ -235,7 +235,7 @@ export default function MediaLightbox({
             e.stopPropagation();
             handleNext();
           }}
-          className="cursor-pointer absolute right-4 p-3 text-media-foreground hover:text-media-foreground bg-media-surface hover:bg-overlay rounded-full z-10 transition"
+          className="cursor-pointer absolute right-2 p-2 sm:right-4 sm:p-3 text-media-foreground hover:text-media-foreground bg-media-surface hover:bg-overlay rounded-full z-10 transition"
         >
           <ChevronRight size={32} />
         </Button>

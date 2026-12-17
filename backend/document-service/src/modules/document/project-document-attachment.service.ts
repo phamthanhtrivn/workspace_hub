@@ -91,7 +91,7 @@ export class ProjectDocumentAttachmentService {
       );
       this.assertAttachableFile(source);
       const version = await this.prisma.documentVersion.findFirst({
-        where: { documentItemId: sourceId },
+        where: { documentItemId: sourceId, s3Key: source.s3Key! },
         orderBy: { versionNumber: 'desc' },
       });
       if (

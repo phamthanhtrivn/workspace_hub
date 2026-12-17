@@ -127,6 +127,30 @@ test('comment notifications include comment participants and name the comment an
   assert.match(f.sent[0].content, /comment in TASK-5/);
   assert.equal(f.sent[0].metadata?.activityKind, 'COMMENT');
 });
+test('comment notifications carry the comment id and link to it in the drawer', async () => {
+  const f = fixture();
+  await f.service.notify(
+    'task',
+    'owner',
+    [['comment_created', null, 'Please review']],
+    f.tx,
+    { commentId: 'comment-1' },
+  );
+  assert.equal(f.sent[0].metadata?.commentId, 'comment-1');
+  assert.equal(
+    f.sent[0].link,
+    '/projects/project?taskId=task&focus=comments&commentId=comment-1',
+  );
+});
+test('section changes link to their drawer section without a comment id', async () => {
+  const f = fixture();
+  await f.service.notify('task', 'owner', [['checklist_completed', false, true]], f.tx);
+  assert.equal(f.sent[0].link, '/projects/project?taskId=task&focus=checklist');
+  assert.equal(f.sent[0].metadata?.commentId, undefined);
+  f.sent.length = 0;
+  await f.service.notify('task', 'owner', [['title', 'old', 'new']], f.tx);
+  assert.equal(f.sent[0].link, '/projects/project?taskId=task');
+});
 test('removed project members and unchanged fields never receive notifications', async () => {
   const f = fixture();
   f.active.delete('assignee');

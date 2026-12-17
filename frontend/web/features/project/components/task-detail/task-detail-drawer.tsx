@@ -29,6 +29,17 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { PERMISSION_REASON } from "@/lib/permission-feedback";
 import { useAppSelector } from "@/store/store";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { TaskAssistantButton } from "@/features/work-assistant/components/task-assistant-button";
+import { useRef } from "react";
+import { isSubmitEnter } from "@/lib/keyboard-submit";
+import { useTaskDetailFocus } from "@/features/project/hooks/use-task-detail-focus";
+import {
+  TaskDetailSection,
+  TASK_DETAIL_SECTION_ATTRIBUTE,
+} from "@/features/project/constants/task-detail-focus.constants";
+
+// Hides the wrapper when its section renders nothing, so spacing stays intact.
+const SECTION_WRAPPER_CLASS = "empty:hidden";
 
 export default function TaskDetailDrawer({
   task,
@@ -51,8 +62,11 @@ export default function TaskDetailDrawer({
   canContributeTask = false,
   canComment = false,
   canEditDocuments = false,
+  focusTarget,
+  onFocusTargetConsumed,
 }: TaskDetailDrawerProps) {
   const currentUserId = useAppSelector(state => state.auth.userId);
+  const detailsScrollRef = useRef<HTMLDivElement>(null);
   const {
     activeTab,
     handleTabChange,
@@ -98,6 +112,15 @@ export default function TaskDetailDrawer({
     canContributeTask,
   });
 
+  useTaskDetailFocus({
+    taskId: task?.id ?? "",
+    focusTarget: task ? focusTarget : undefined,
+    scrollContainerRef: detailsScrollRef,
+    isDetailsTabActive: activeTab === "details",
+    showDetailsTab: () => handleTabChange("details"),
+    onFocusTargetConsumed,
+  });
+
   if (!task) return null;
 
   const issueKey = getIssueKey(task);
@@ -123,8 +146,9 @@ export default function TaskDetailDrawer({
               {issueKey}
             </span>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {isTaskClosed && canEditTask && <TaskReopenButton task={task} parent={tasks.find(parent => parent.id === task.parentTaskId)} onTaskClick={onTaskClick} />}
+            {currentUserId && !task.deletedAt && <TaskAssistantButton key={task.id} task={task} userId={currentUserId} />}
             <ProjectTaskFocusButton task={task} />
             <TaskChatButton task={task} onOpenChat={onOpenChat} />
             <Button
@@ -190,7 +214,7 @@ export default function TaskDetailDrawer({
 
         {(isTerminalTaskStatus(task.status) ||
           (!canEditTask && !canContributeTask)) && (
-          <div className="mx-5 mt-3 flex items-center gap-2 rounded-panel border border-border bg-success-soft px-3 py-2 text-xs font-semibold text-success-content">
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-panel border border-border bg-success-soft px-3 py-2 text-xs font-semibold text-success-content sm:mx-5">
             <LockKeyhole className="h-3.5 w-3.5 shrink-0" />
             {isTerminalTaskStatus(task.status)
               ? task.status === TaskStatus.CANCELLED
@@ -201,7 +225,7 @@ export default function TaskDetailDrawer({
         )}
 
         {/* ── Main details content ── */}
-        <TabsContent value="details" forceMount
+        <TabsContent value="details" forceMount ref={detailsScrollRef}
 
           className={[
             "min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4.5 space-y-5.5 sm:px-5",
@@ -217,7 +241,10 @@ export default function TaskDetailDrawer({
                   value={tempTitle}
                   onChange={(e) => setTempTitle(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") void handleTitleSave();
+                    if (isSubmitEnter(e)) {
+                      e.preventDefault();
+                      void handleTitleSave();
+                    }
                     if (e.key === "Escape") {
                       setTempTitle(task.title);
                       setIsEditingTitle(false);
@@ -249,7 +276,7 @@ export default function TaskDetailDrawer({
               </div>
             ) : (
               <>
-                <h2 className="min-w-0 flex-1">
+                <h2 className="min-w-0 flex-1 basis-full sm:basis-auto">
                 <Button variant="unstyled" type="button" disabled={isReadOnly} disabledReason={isReadOnly ? editReason : undefined} aria-label="Edit task title"
                   onClick={
                     isReadOnly
@@ -309,7 +336,7 @@ export default function TaskDetailDrawer({
           </div>
 
           {/* Description Section */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 rounded-panel" {...{ [TASK_DETAIL_SECTION_ATTRIBUTE]: TaskDetailSection.DESCRIPTION }}>
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
               Description
             </h3>
@@ -368,33 +395,40 @@ export default function TaskDetailDrawer({
           </div>
 
           {/* Subtasks Section */}
-          <TaskSubtasksSection
-            task={task}
-            tasks={tasks}
-            isReadOnly={isReadOnly}
-            onCreateSubtask={onCreateSubtask}
-            onTaskClick={onTaskClick}
-            onMarkParentDone={() => handleStatusChange(TaskStatus.DONE)}
-          />
+          <div className={SECTION_WRAPPER_CLASS} {...{ [TASK_DETAIL_SECTION_ATTRIBUTE]: TaskDetailSection.SUBTASKS }}>
+            <TaskSubtasksSection
+              task={task}
+              tasks={tasks}
+              isReadOnly={isReadOnly}
+              onCreateSubtask={onCreateSubtask}
+              onTaskClick={onTaskClick}
+              onMarkParentDone={() => handleStatusChange(TaskStatus.DONE)}
+            />
+          </div>
 
           {/* Checklist Section */}
-          <TaskChecklistSection
-            readOnlyReason={isTaskClosed ? PERMISSION_REASON.taskClosed : PERMISSION_REASON.projectContribute}
-            task={task}
-            isReadOnly={isCollaborationReadOnly}
-            onCreate={onCreateChecklist}
-            onUpdate={onUpdateChecklist}
-            onDelete={onDeleteChecklist}
-          />
+          <div className={SECTION_WRAPPER_CLASS} {...{ [TASK_DETAIL_SECTION_ATTRIBUTE]: TaskDetailSection.CHECKLIST }}>
+            <TaskChecklistSection
+              readOnlyReason={isTaskClosed ? PERMISSION_REASON.taskClosed : PERMISSION_REASON.projectContribute}
+              task={task}
+              isReadOnly={isCollaborationReadOnly}
+              onCreate={onCreateChecklist}
+              onUpdate={onUpdateChecklist}
+              onDelete={onDeleteChecklist}
+            />
+          </div>
 
-          <TaskDocumentsSection
-            task={task}
-            isReadOnly={isReadOnly}
-            readOnlyReason={editReason}
-            canEditDocuments={canEditDocuments}
-          />
+          <div className={SECTION_WRAPPER_CLASS} {...{ [TASK_DETAIL_SECTION_ATTRIBUTE]: TaskDetailSection.DOCUMENTS }}>
+            <TaskDocumentsSection
+              task={task}
+              isReadOnly={isReadOnly}
+              readOnlyReason={editReason}
+              canEditDocuments={canEditDocuments}
+            />
+          </div>
 
           {/* Details Accordion / Properties Panel */}
+          <div className={SECTION_WRAPPER_CLASS} {...{ [TASK_DETAIL_SECTION_ATTRIBUTE]: TaskDetailSection.PROPERTIES }}>
           <TaskPropertiesPanel
             readOnlyReason={editReason}
             key={task.id}
@@ -413,6 +447,7 @@ export default function TaskDetailDrawer({
             isSavingSchedule={isSavingSchedule}
             scheduleErrors={scheduleErrors}
           />
+          </div>
 
           {/* Comments Section */}
           <TaskFocusHistory target={{ taskId: task.id }} />

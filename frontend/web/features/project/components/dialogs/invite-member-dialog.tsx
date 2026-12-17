@@ -257,7 +257,7 @@ export default function InviteMemberDialog({
               ? "1 pending invitation"
               : `${pendingInvitations.length} pending invitations`}
           </p>
-          <div className="flex gap-2">
+          <div className="ml-auto flex gap-2">
             <Button
               type="button"
               variant="outline"

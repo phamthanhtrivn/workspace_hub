@@ -248,7 +248,7 @@ export default function ProjectMembersView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Tab buttons */}
-          <div className="inline-flex max-w-full flex-wrap gap-y-1 rounded-lg border border-border bg-background p-1">
+          <div className="flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-lg border border-border bg-background p-1 [&>button]:shrink-0">
             <Button
               type="button"
               variant="ghost"
@@ -324,7 +324,7 @@ export default function ProjectMembersView({
 
       {/* ── 3. Main Content: Members Table or Pending Invites Tab ── */}
       {activeTab === "PENDING" ? (
-        <div className="rounded-panel border border-border bg-card p-6">
+        <div className="rounded-panel border border-border bg-card p-4 sm:p-6">
           <QueryFeedback label="pending invitations" pending={pendingInvitationsQuery.isPending} error={pendingInvitationsQuery.isError} retrying={pendingInvitationsQuery.isFetching} onRetry={() => pendingInvitationsQuery.refetch()} />
           {pendingInvitationsQuery.isSuccess && pendingInvitations.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No pending invitations</p>}
           <PendingInvitationsList

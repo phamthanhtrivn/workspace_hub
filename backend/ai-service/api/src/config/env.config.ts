@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const VISUAL_PROVIDER_ORIGIN = "https://api.vibi.top";
+
 export const config = z
   .object({
     USER_SERVICE_URL: z.string().url().default("http://localhost:8081"),
@@ -129,7 +131,7 @@ export const config = z
     LLM_TIMEOUT_MS: z.coerce.number().min(1000).max(120000).default(90000),
     LLM_MAX_TOKENS: z.coerce.number().int().min(256).max(10000).default(4096),
     LLM_REQUESTS_PER_MINUTE: z.coerce.number().int().min(1).default(5),
-    LLM_TOKENS_PER_MINUTE: z.coerce.number().int().min(1000).default(20000),
+    LLM_TOKENS_PER_MINUTE: z.coerce.number().int().min(1000).default(100000),
     LLM_REQUESTS_PER_DAY: z.coerce.number().int().min(1).default(100),
     LLM_INTERACTIVE_RESERVE_PER_DAY: z.coerce.number().int().min(0).default(50),
   })
@@ -150,12 +152,12 @@ export const config = z
       });
     if (
       value.VISUAL_ENABLED === "true" &&
-      new URL(value.LLM_BASE_URL).origin !== "https://vibi.top"
+      new URL(value.LLM_BASE_URL).origin !== VISUAL_PROVIDER_ORIGIN
     )
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["LLM_BASE_URL"],
-        message: "Visual data egress is approved only for https://vibi.top",
+        message: `Visual data egress is approved only for ${VISUAL_PROVIDER_ORIGIN}`,
       });
     if (
       value.CONVERSATION_AI_ENABLED === "true" &&

@@ -17,8 +17,9 @@ export const TASK_ASSIGNEE_LABELS = {
 
 // Header and rows share tracks; the minimum width includes 32px horizontal padding.
 export const BACKLOG_LAYOUT = {
-  columns: "grid-cols-[minmax(240px,1fr)_120px_110px_72px_72px_96px]",
-  minWidth: "min-w-[742px]",
+  columns:
+    "grid-cols-[minmax(240px,1fr)_120px_110px_72px_72px_160px] pointer-coarse:grid-cols-[minmax(240px,1fr)_120px_110px_72px_72px_192px]",
+  minWidth: "min-w-[806px] pointer-coarse:min-w-[838px]",
 } as const;
 
 export const TASK_STATUS_OPTIONS = [
@@ -36,6 +37,11 @@ export const TASK_STATUS_RESTRICTIONS = {
   backwards: "Task status cannot move backwards",
   readOnly: "Completed or cancelled tasks are read-only",
   openSubtasks: "Complete all subtasks before marking this task as done.",
+} as const;
+
+export const ARCHIVED_PROJECT_TASK_FEEDBACK = {
+  backendMessage: "Archived projects are read-only",
+  createTask: "This project is archived, so new tasks can't be added. Restore the project to keep working on it.",
 } as const;
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {

@@ -23,12 +23,17 @@ export {
   WORKSPACE_ICON_OPTIONS as CALENDAR_ICON_CHOICES,
 } from "@/components/ui/custom/appearance.constants";
 
+export const CALENDAR_CUSTOM_VIEWS = {
+  YEAR: "year",
+  SCHEDULE: "schedule",
+} as const;
+
 export const CALENDAR_VIEW_OPTIONS = [
-  { value: "listYear", label: "Year" },
+  { value: CALENDAR_CUSTOM_VIEWS.YEAR, label: "Year" },
   { value: "dayGridMonth", label: "Month" },
   { value: "timeGridWeek", label: "Week" },
   { value: "timeGridDay", label: "Day" },
-  { value: "listWeek", label: "List" },
+  { value: CALENDAR_CUSTOM_VIEWS.SCHEDULE, label: "Schedule" },
 ] as const;
 
 export const CALENDAR_RECURRENCE_PRESET_VALUES = {

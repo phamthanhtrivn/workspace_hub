@@ -47,13 +47,13 @@ export function CalendarConferenceCard({
         variant="ghost"
         disabled={disabled}
         onClick={handleAddConferenceClick}
-        className="h-auto w-full cursor-pointer justify-start rounded-control border border-border bg-card px-3 py-2.5 text-left text-sm font-medium text-foreground transition hover:border-input hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
+        className="h-auto w-full cursor-pointer justify-start whitespace-normal rounded-control border border-border bg-card px-3 py-2 text-left text-sm font-medium text-foreground transition hover:border-input hover:bg-background disabled:cursor-not-allowed disabled:opacity-60"
         title={
           isPastEvent ? "Cannot add video conference to past events" : undefined
         }
       >
         <Video
-          className={`mr-2 h-4 w-4 ${
+          className={`mr-2 h-4 w-4 shrink-0 ${
             isPastEvent ? "text-muted-foreground" : "text-info-content"
           }`}
         />

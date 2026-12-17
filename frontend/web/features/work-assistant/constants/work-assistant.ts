@@ -3,13 +3,15 @@ import type { Audience, ConversationContext, WorkScope } from "../types";
 export function conversationContext(
   projectId: string | undefined,
   audience: Audience,
+  taskId?: string,
 ): ConversationContext {
   return {
     contextType: projectId
-      ? "project_detail"
+      ? (taskId ? "task_detail" : "project_detail")
       : audience === "projects" || audience === "calendar"
         ? audience
         : "dashboard",
+    ...(taskId ? { taskId } : {}),
     ...(projectId ? { projectId } : {}),
   };
 }
@@ -17,11 +19,18 @@ export function conversationContext(
 export function conversationContextKey(
   projectId: string | undefined,
   audience: Audience,
+  taskId?: string,
 ) {
-  const context = conversationContext(projectId, audience);
+  const context = conversationContext(projectId, audience, taskId);
 
-  return `${context.contextType}:${projectId ?? ""}`;
+  return `${context.contextType}:${projectId ?? ""}${taskId ? ":" + taskId : ""}`;
 }
+
+export const TASK_SUGGESTIONS = [
+  { label: "Summarize task", question: "Summarize this task and its remaining work." },
+  { label: "Review decisions", question: "What decisions were made in the comments? Cite them." },
+  { label: "Check attachments", question: "Compare the attached files with the checklist. What is missing?" },
+] as const;
 
 export const WORK_SUGGESTIONS = [
   { label: "Plan my day", question: "What should I work on first today?" },
@@ -93,6 +102,7 @@ export function resolveWorkContext(pathname: string): ResolvedWorkContext {
 }
 
 export function formatMessageScopeLabel(scope: WorkScope): string {
+  if (scope.taskId) return "Current task";
   if (scope.projectId) return WORK_MESSAGE_SCOPE_LABELS.CURRENT_PROJECT;
   if (scope.audience === "projects")
     return WORK_MESSAGE_SCOPE_LABELS.ALL_PROJECTS;

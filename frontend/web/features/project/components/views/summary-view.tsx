@@ -154,7 +154,9 @@ export default function SummaryView({
                   <span className="shrink-0 text-xs font-semibold text-warning-content">
                     {formatDate(task.dueDate, task.allDay)}
                   </span>
-                  <TaskStatusBadge status={task.status} compact />
+                  <span className="shrink-0">
+                    <TaskStatusBadge status={task.status} compact />
+                  </span>
                 </div>
               ))}
             </div>
@@ -219,7 +221,7 @@ export default function SummaryView({
                   <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
                     {task.title}
                   </span>
-                  <span className="text-xs font-semibold text-muted-foreground">
+                  <span className="shrink-0 text-xs font-semibold text-muted-foreground">
                     {formatTimeAgo(task.updatedAt || task.createdAt)}
                   </span>
                 </div>

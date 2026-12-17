@@ -47,6 +47,7 @@ export interface ListViewRowProps {
   onManageVersions?: (item: DocumentItem) => void;
   onShare?: (item: DocumentItem) => void;
   onShareToChat?: (item: DocumentItem) => void;
+  onAddToNotebook?: (item: DocumentItem) => void;
   isProjectDocuments?: boolean;
 }
 
@@ -72,6 +73,7 @@ export function ListViewRow({
   onManageVersions,
   onShare,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments = false,
 }: ListViewRowProps) {
   useAccountTimezone();
@@ -182,11 +184,11 @@ export function ListViewRow({
             className="p-2 rounded-panel"
           />
         </Button>
-        <div className="flex min-w-0 flex-col items-start gap-1">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <Button
             variant="unstyled"
             type="button"
-            className="relative min-w-0 max-w-xs truncate rounded-xs text-left font-semibold text-foreground focus-visible:z-10"
+            className="relative min-w-0 w-full max-w-[11rem] truncate rounded-xs text-left font-semibold text-foreground focus-visible:z-10 sm:max-w-xs"
             disabled={selectionDisabled}
             onPointerDown={(event) => {
               event.stopPropagation();
@@ -257,6 +259,7 @@ export function ListViewRow({
               onManageVersions={() => onManageVersions?.(item)}
               onShare={() => onShare?.(item)}
               onShareToChat={() => onShareToChat?.(item)}
+              onAddToNotebook={() => onAddToNotebook?.(item)}
               isProjectDocuments={isProjectDocuments}
             />
           )}

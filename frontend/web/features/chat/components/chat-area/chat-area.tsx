@@ -74,6 +74,8 @@ import {
 import MessageList from "../message/message-list";
 import EditingBanner from "./editing-banner";
 import JumpToRecentBanner from "./jump-to-recent-banner";
+import { useUnreadDivider } from "../../hooks/message/useUnreadDivider";
+import { findUnreadDivider } from "../../utils/unread-divider";
 import { RenderableChatMessage } from "../message/chat-message.types";
 
 type ChatInputRef = ChannelChatInputRef | DirectMessageInputRef;
@@ -219,6 +221,25 @@ export default function ChatArea({
   const { readReceipts, setReadReceipts } = useChatReadReceipts(
     activeConversation?.members,
     activeConversation?.id,
+  );
+
+  // ─── Unread divider ───────────────────────────────────────────────────────
+  const firstLoadedMessage = allMessages[0] as ChatMessageResponse | undefined;
+  const messagesBelongToChat = firstLoadedMessage
+    ? (firstLoadedMessage.conversationId ?? firstLoadedMessage.channelId) ===
+      activeConversation?.id
+    : true;
+  const unreadDivider = useUnreadDivider(
+    activeConversation?.id ? `${activeChatType}:${activeConversation.id}` : null,
+    !isLoading && messagesBelongToChat,
+    () =>
+      findUnreadDivider([...(allMessages as ChatMessageResponse[])].reverse(), {
+        currentUserId: auth.userId,
+        lastReadMessageId: activeConversation?.members?.find(
+          (member) => member.userId === auth.userId,
+        )?.lastReadMessageId,
+        unreadCount: activeConversation?.unreadCount,
+      }),
   );
 
   // ─── Typing indicator ─────────────────────────────────────────────────────
@@ -820,9 +841,11 @@ export default function ChatArea({
         onBack={onBack}
       />
 
-      {/* Message List Area */}
+      {/* Message List Area: the wrapper anchors the floating jump button above the composer. */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
       <div
         ref={chatContainerRef}
+        data-chat-scroll-container=""
         className="flex-1 min-h-0 overflow-y-auto p-4 bg-background space-y-1 relative flex flex-col-reverse"
       >
         <div
@@ -874,16 +897,18 @@ export default function ChatArea({
           }
           conversationId={activeConversation?.id}
           isDirectConversation={isDirectConversation}
+          unreadDivider={unreadDivider}
         />
       </div>
 
-      {/* Floating banner: hiện khi scroll khỏi cuối (lịch sử cũ hoặc scroll lên) */}
+      {/* Floating button: shown when scrolled away from the latest messages */}
       {(!isBottomInView || hasPreviousPage) && allMessages.length > 0 && (
         <JumpToRecentBanner
           isViewingHistory={hasPreviousPage}
           onAction={handleJumpToRecent}
         />
       )}
+      </div>
 
       {/* Editing Banner */}
       {editingMessage && (

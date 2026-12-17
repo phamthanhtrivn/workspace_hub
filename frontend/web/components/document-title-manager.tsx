@@ -10,6 +10,7 @@ import {
   refreshDocumentTitle,
   subscribeDocumentTitle,
 } from "@/lib/document-title";
+import { isUserAwayFromPage } from "@/lib/page-attention";
 
 function changesTitle(mutation: MutationRecord): boolean {
   const isTitle = (node: Node | null) => node?.nodeName === "TITLE";
@@ -25,12 +26,11 @@ export function DocumentTitleManager() {
     let flashing = false;
     let interval: ReturnType<typeof setInterval> | undefined;
     const writeTitle = () => {
-      const hidden = document.visibilityState === "hidden";
-      const title = composeDocumentTitle(window.location.pathname, hidden && flashing);
+      const title = composeDocumentTitle(window.location.pathname, isUserAwayFromPage() && flashing);
       if (document.head.querySelector("title") && document.title !== title) document.title = title;
     };
     const update = () => {
-      if (document.visibilityState === "hidden" && hasDocumentTitleAlerts()) {
+      if (isUserAwayFromPage() && hasDocumentTitleAlerts()) {
         if (!interval) {
           flashing = true;
           interval = setInterval(() => { flashing = !flashing; writeTitle(); }, DOCUMENT_TITLE_FLASH_INTERVAL_MS);
@@ -43,7 +43,7 @@ export function DocumentTitleManager() {
       writeTitle();
     };
     const onVisibility = () => {
-      if (document.visibilityState === "visible") clearDocumentTitleAlerts();
+      if (!isUserAwayFromPage()) clearDocumentTitleAlerts();
       update();
     };
     const unsubscribe = subscribeDocumentTitle(update);
@@ -54,6 +54,7 @@ export function DocumentTitleManager() {
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", onVisibility);
+    window.addEventListener("blur", onVisibility);
     update();
     return () => {
       unsubscribe();
@@ -61,6 +62,7 @@ export function DocumentTitleManager() {
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onVisibility);
+      window.removeEventListener("blur", onVisibility);
     };
   }, []);
 

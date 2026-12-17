@@ -2,7 +2,9 @@ package vn.workspacehub.user.util;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -13,24 +15,32 @@ import java.util.regex.Pattern;
 @Slf4j
 public class GeoIpUtils {
 
+    // Kept well under the frontend session request timeout so a slow lookup cannot drop a rotated cookie.
+    private static final Duration CONNECT_TIMEOUT = Duration.ofMillis(1_000);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofMillis(1_500);
+    private static final String UNKNOWN_LOCATION = "Unknown";
+    private static final String LOCAL_NETWORK = "Local Network";
+    // Dotted IPv4 or anything containing ':' (IPv6) is parsed by InetAddress without a DNS lookup.
+    private static final Pattern IP_LITERAL =
+            Pattern.compile("^(\\d{1,3}(\\.\\d{1,3}){3}|[0-9a-fA-F:.]*:[0-9a-fA-F:.]*)$");
+
     private static final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(3))
+            .connectTimeout(CONNECT_TIMEOUT)
             .build();
 
     public static String getLocationFromIp(String ipAddress) {
         if (ipAddress == null || ipAddress.isBlank()) {
-            return "Unknown";
+            return UNKNOWN_LOCATION;
         }
 
-        // Handle localhost
-        if (ipAddress.equals("127.0.0.1") || ipAddress.equals("0:0:0:0:0:0:0:1") || ipAddress.startsWith("192.168.") || ipAddress.startsWith("10.")) {
-            return "Local Network";
+        if (isNonPublicAddress(ipAddress)) {
+            return LOCAL_NETWORK;
         }
 
         try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("http://ip-api.com/json/" + ipAddress + "?fields=status,country,city"))
-                    .timeout(Duration.ofSeconds(3))
+                    .timeout(REQUEST_TIMEOUT)
                     .GET()
                     .build();
 
@@ -50,7 +60,25 @@ public class GeoIpUtils {
             log.warn("Failed to fetch GeoIP for {}: {}", ipAddress, e.getMessage());
         }
 
-        return "Unknown";
+        return UNKNOWN_LOCATION;
+    }
+
+    /** Literal-only parse (no DNS): loopback, link-local, RFC1918 and IPv6 ULA addresses are not geolocatable. */
+    static boolean isNonPublicAddress(String ipAddress) {
+        if (!IP_LITERAL.matcher(ipAddress).matches()) {
+            return true;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(ipAddress);
+            if (address.isLoopbackAddress() || address.isLinkLocalAddress()
+                    || address.isSiteLocalAddress() || address.isAnyLocalAddress()) {
+                return true;
+            }
+            byte[] bytes = address.getAddress();
+            return bytes.length == 16 && (bytes[0] & 0xFE) == 0xFC;
+        } catch (UnknownHostException e) {
+            return true;
+        }
     }
 
     private static String extractField(String json, String field) {

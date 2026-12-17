@@ -24,11 +24,13 @@ import {
   FaUndo,
   FaTrash,
   FaPaperPlane,
+  FaBook,
 } from "react-icons/fa";
 
 import { AnchoredMenu } from "@/components/ui/anchored-popup";
 import { DocumentActionMenuItem as DropdownMenuItem } from "./document-action-menu-item";
 import { isProjectRootFolder } from "../../utils/project-documents";
+import { isNotebookSourceFile } from "@/features/ai/utils/notebook-source-selection";
 
 interface ItemActionsMenuProps {
   item: DocumentItem;
@@ -47,6 +49,7 @@ interface ItemActionsMenuProps {
   onShare?: () => void;
   onDownloadFolder?: () => void;
   onShareToChat?: () => void;
+  onAddToNotebook?: () => void;
   isProjectDocuments?: boolean;
 }
 
@@ -67,6 +70,7 @@ export function ItemActionsMenu({
   onShare,
   onDownloadFolder,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments: isProjectContext = false,
 }: ItemActionsMenuProps) {
   const menuId = React.useId();
@@ -103,6 +107,27 @@ export function ItemActionsMenu({
       </DropdownMenuItem>
     ) : null;
 
+  const addToNotebookAction =
+    onAddToNotebook &&
+    !isFolder &&
+    !item.isArchived &&
+    activeView !== DocumentViewType.TRASH &&
+    userRole !== DocumentRole.NONE &&
+    isNotebookSourceFile({ name: item.name, size: item.sizeBytes }) ? (
+      <DropdownMenuItem
+        closeOnClick={false}
+        onClick={(e) => {
+          e.stopPropagation();
+          setActiveMenuId(null);
+          onAddToNotebook();
+        }}
+        className="flex w-full items-center gap-2.5 rounded-control px-3 py-2 text-foreground hover:bg-background transition cursor-pointer"
+      >
+        <FaBook className="h-3.5 w-3.5 text-link" />
+        <span>Add to notebook</span>
+      </DropdownMenuItem>
+    ) : null;
+
   return (
     <div className="relative" ref={menuRef}>
       <DocumentsIconButton
@@ -131,6 +156,7 @@ export function ItemActionsMenu({
           {isSharedItem ? (
             <>
               {sendCopyAction}
+              {addToNotebookAction}
               {!isFolder && onPreview ? (
                 <DropdownMenuItem
                   closeOnClick={false}
@@ -309,6 +335,7 @@ export function ItemActionsMenu({
               ) : null}
 
               {sendCopyAction}
+              {addToNotebookAction}
 
               <DropdownMenuItem
                 closeOnClick={false}

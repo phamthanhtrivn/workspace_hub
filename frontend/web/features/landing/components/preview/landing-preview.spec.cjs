@@ -92,6 +92,7 @@ test("Notebook preview shows sources, citations and notes without implying live 
     "Notes",
     "Illustrative answer",
     "1 · Research brief",
+    "your projects, chat and meeting summaries",
   ])
     assert.ok(markup.includes(label), label);
   assert.doesNotMatch(markup, /<button|<input|<textarea/);

@@ -2,6 +2,8 @@
 
 import { LiveKitRoom } from "@livekit/components-react";
 import { useMeetingRoomJoinFlow } from "../../hooks/useMeetingRoomJoinFlow";
+import { useMeetingRoomConnection } from "../../hooks/useMeetingRoomConnection";
+import { MEETING_CONNECTION_LABELS } from "../../types/meeting-error.constants";
 import {
   MeetingJoinFlowStep,
   MeetingPreJoinMode,
@@ -34,6 +36,10 @@ export function MeetingRoomShell({ joinToken }: MeetingRoomShellProps) {
     passwordGateProps,
     goBackToMeetings,
   } = useMeetingRoomJoinFlow(joinToken);
+  const connection = useMeetingRoomConnection({
+    joinToken,
+    onExit: goBackToMeetings,
+  });
 
   switch (flowStep) {
     case MeetingJoinFlowStep.CHECKING:
@@ -69,14 +75,27 @@ export function MeetingRoomShell({ joinToken }: MeetingRoomShellProps) {
       return <MeetingRoomError onBack={goBackToMeetings} />;
     case MeetingJoinFlowStep.ROOM:
       if (!room) return <MeetingRoomError onBack={goBackToMeetings} />;
+      if (connection.hasConnectionFailed)
+        return (
+          <MeetingRoomError
+            onBack={goBackToMeetings}
+            title={MEETING_CONNECTION_LABELS.failedTitle}
+            description={MEETING_CONNECTION_LABELS.failedDescription}
+            onRetry={connection.retry}
+            retryLabel={MEETING_CONNECTION_LABELS.retry}
+          />
+        );
       return (
         <LiveKitRoom
+          key={connection.attempt}
           serverUrl={room.livekit.serverUrl}
           token={room.livekit.token}
           connect
           audio={getAudioSetting(settings)}
           video={getVideoSetting(settings)}
-          onDisconnected={goBackToMeetings}
+          onConnected={connection.handleConnected}
+          onDisconnected={connection.handleDisconnected}
+          onError={connection.handleError}
           onMediaDeviceFailure={() => undefined}
           className="contents"
         >

@@ -35,7 +35,7 @@ export function SharedPreview({
 
   return (
     <div className="bg-card rounded-dialog border border-border overflow-hidden flex-1 flex flex-col min-h-[450px]">
-      <div className="border-b border-border px-6 py-4.5 bg-background shrink-0 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 py-3.5 sm:px-6 sm:py-4.5">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <DocumentIcon
             item={item}
@@ -59,7 +59,7 @@ export function SharedPreview({
         </span>
       </div>
 
-      <div className="p-6 flex-1 flex flex-col justify-center bg-card min-h-[400px]">
+      <div className="flex min-h-[320px] flex-1 flex-col justify-center bg-card p-3 sm:min-h-[400px] sm:p-6">
         <PreviewContent
           key={item.id}
           item={item}

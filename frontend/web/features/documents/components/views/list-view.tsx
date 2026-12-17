@@ -31,6 +31,7 @@ interface ListViewProps {
   onManageVersions?: (item: DocumentItem) => void;
   onShare?: (item: DocumentItem) => void;
   onShareToChat?: (item: DocumentItem) => void;
+  onAddToNotebook?: (item: DocumentItem) => void;
   isProjectDocuments?: boolean;
 }
 
@@ -58,6 +59,7 @@ function ListView({
   onManageVersions,
   onShare,
   onShareToChat,
+  onAddToNotebook,
   isProjectDocuments = false,
 }: ListViewProps) {
   return (
@@ -68,7 +70,7 @@ function ListView({
       >
         <Table
           unstyled
-          className="w-full min-w-[640px] border-collapse text-left text-sm text-foreground"
+          className="w-full min-w-0 border-collapse text-left text-sm text-foreground sm:min-w-[520px] md:min-w-[640px]"
         >
           <TableBody unstyled className="divide-y divide-border">
             {items.map((item) => (
@@ -95,6 +97,7 @@ function ListView({
                 onManageVersions={onManageVersions}
                 onShare={onShare}
                 onShareToChat={onShareToChat}
+                onAddToNotebook={onAddToNotebook}
                 isProjectDocuments={isProjectDocuments}
               />
             ))}

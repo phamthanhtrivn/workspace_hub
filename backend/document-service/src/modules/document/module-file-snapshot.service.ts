@@ -269,6 +269,7 @@ export class ModuleFileSnapshotService {
               snapshot.name,
               FILE_COPY.URL_SECONDS,
               true,
+              snapshot.mimeType,
             ),
           }
         : {}),

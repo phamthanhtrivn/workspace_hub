@@ -54,8 +54,8 @@ export default function DirectConversationHeader({
   };
 
   return (
-    <div className="min-h-16 min-w-0 shrink-0 px-3 py-2 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card z-10">
-      <div className="flex items-center gap-2 md:gap-3 min-w-0">
+    <div className="min-h-16 min-w-0 shrink-0 px-3 py-2 border-b border-border flex items-center justify-between gap-2 bg-card z-10">
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
         {onBack && (
           <Button variant="unstyled" aria-label="Back"
             className="@min-[720px]/messages:hidden shrink-0 p-2 -ml-2 text-muted-foreground hover:bg-muted rounded-full transition"

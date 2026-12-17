@@ -9,7 +9,6 @@ import {
 } from "@fullcalendar/core";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
-import listPlugin from "@fullcalendar/list";
 import luxonPlugin from "@fullcalendar/luxon3";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -32,14 +31,25 @@ const FULL_CALENDAR_PLUGINS = [
   dayGridPlugin,
   timeGridPlugin,
   interactionPlugin,
-  listPlugin,
   luxonPlugin,
 ];
 
 const renderMoreLinkText = (count: number) => `+${count} nữa`;
+const handleMoreLinkDidMount = ({ el }: { el: HTMLElement }) => {
+  el.setAttribute("role", "button");
+};
+const EVENT_TIME_FORMAT = {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: false,
+} as const;
+const CALENDAR_VIEWS_CONFIG = {
+  timeGridWeek: { eventMaxStack: 2 },
+};
 
 export const CalendarGrid = memo(function CalendarGrid({
   calendarRef,
+  hidden = false,
   events,
   timeZone,
   loading,
@@ -52,6 +62,7 @@ export const CalendarGrid = memo(function CalendarGrid({
   taskCompletionBusy,
 }: {
   calendarRef: RefObject<FullCalendar | null>;
+  hidden?: boolean;
   events: EventInput[];
   timeZone: string;
   loading: boolean;
@@ -211,18 +222,30 @@ export const CalendarGrid = memo(function CalendarGrid({
   );
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current || hidden) return;
+    let frameId: number | undefined;
     const observer = new ResizeObserver(() => {
-      calendarRef.current?.getApi().updateSize();
+      if (frameId !== undefined) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(() => {
+        calendarRef.current?.getApi().updateSize();
+      });
     });
     observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [calendarRef]);
+    return () => {
+      if (frameId !== undefined) cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
+  }, [calendarRef, hidden]);
 
   return (
     <div
       ref={containerRef}
-      className="calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card"
+      hidden={hidden}
+      className={
+        hidden
+          ? "hidden"
+          : "calendar-shell relative min-h-0 min-w-0 flex-1 overflow-auto bg-card [&_.fc-timeGridWeek-view]:min-w-[36rem] sm:[&_.fc-timeGridWeek-view]:min-w-0"
+      }
     >
       {loading && (
         <LoadingState label="Loading..." className="absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded-full border border-border bg-card px-4 py-2 text-xs font-semibold text-info-content shadow-panel" />
@@ -245,13 +268,11 @@ export const CalendarGrid = memo(function CalendarGrid({
         dayMaxEvents={3}
         moreLinkText={renderMoreLinkText}
         moreLinkClick="popover"
-        moreLinkDidMount={({ el }) => el.setAttribute("role", "button")}
+        moreLinkDidMount={handleMoreLinkDidMount}
         slotEventOverlap={false}
         displayEventEnd
-        eventTimeFormat={{ hour: "numeric", minute: "2-digit", hour12: false }}
-        views={{
-          timeGridWeek: { eventMaxStack: 2 },
-        }}
+        eventTimeFormat={EVENT_TIME_FORMAT}
+        views={CALENDAR_VIEWS_CONFIG}
         expandRows
         navLinks
         navLinkDayClick="timeGridDay"

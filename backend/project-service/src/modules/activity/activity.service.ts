@@ -9,6 +9,8 @@ import { TaskActivityNotificationService } from './task-activity-notification.se
 
 type ActivityDatabase = PrismaService | Prisma.TransactionClient;
 export type ActivityChange = [field: string, oldValue: unknown, newValue: unknown];
+/** The record a change points at, so notifications can link straight to it. */
+export type TaskActivityTarget = { commentId?: string };
 
 @Injectable()
 export class ActivityService {
@@ -55,6 +57,7 @@ export class ActivityService {
     oldValue?: unknown,
     newValue?: unknown,
     database: ActivityDatabase = this.prisma,
+    target?: TaskActivityTarget,
   ) {
     const serializedOldValue = this.stringify(oldValue);
     const serializedNewValue = this.stringify(newValue);
@@ -70,7 +73,7 @@ export class ActivityService {
         createdAt: new Date(),
       },
     });
-    await this.notifications.notify(taskId, actorId, [[field, oldValue, newValue]], database);
+    await this.notifications.notify(taskId, actorId, [[field, oldValue, newValue]], database, target);
     return activity;
   }
 

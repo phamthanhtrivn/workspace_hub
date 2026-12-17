@@ -1,23 +1,15 @@
 import { BookOpen, FileText, StickyNote } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  notebookThemes,
-  NOTEBOOK_DEFAULT_THEME,
-  type NotebookTheme,
-} from "../types/notebook-presentation";
 
 export function NotebookIcon({
-  theme = NOTEBOOK_DEFAULT_THEME,
   className,
 }: {
-  theme?: NotebookTheme;
   className?: string;
 }) {
   return (
     <span
       className={cn(
-        "grid size-10 shrink-0 place-items-center rounded-control",
-        notebookThemes[theme].icon,
+        "grid size-10 shrink-0 place-items-center rounded-control bg-primary-soft text-primary-soft-foreground",
         className,
       )}
     >
@@ -28,18 +20,13 @@ export function NotebookIcon({
 
 export function NotebookCategory({
   category,
-  theme = NOTEBOOK_DEFAULT_THEME,
 }: {
   category?: string;
-  theme?: NotebookTheme;
 }) {
   return category ? (
     <span
       title={category}
-      className={cn(
-        "max-w-40 truncate rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        notebookThemes[theme].badge,
-      )}
+      className="max-w-40 truncate rounded-full border px-2.5 py-0.5 text-xs font-medium border-primary-outline/20 bg-primary-soft text-primary-soft-foreground"
     >
       {category}
     </span>

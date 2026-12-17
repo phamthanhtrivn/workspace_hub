@@ -77,6 +77,8 @@ deploy. Push/merge to main invokes one production coordinator: it reads non-secr
 release metadata over SSH, runs selective CI, builds changed images and deploys
 only affected hosts in INFRA → REALTIME → APP order. A failed required host blocks
 later hosts. Image builds can run alongside INFRA deployment after CI succeeds.
+Pushes that only change `docs/**` or Markdown files skip the release; the next code
+push still includes them because planning diffs against each host's deployed baseline.
 
 **Release production** on main accepts `services=auto`, `all`, or comma-separated
 Compose names, such as `calendar-service,frontend-web`. `auto` reconciles pending
@@ -175,7 +177,7 @@ or include them in a deployment bundle.
 | INFRA | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `INFRA_BIND_HOST`, `KAFKA_ADVERTISED_HOST` |
 | REALTIME | `INFRA_PRIVATE_HOST`, `LIVEKIT_URL`, `LIVEKIT_PUBLIC_IP`, `LIVEKIT_DOMAIN`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `LIVEKIT_WEBHOOK_URL` |
 
-All 21 service/caller keys (`*_TO_*_KEY`, `CALENDAR_DOCUMENT_SERVICE_KEY`, `AI_GATEWAY_KEY`, `AI_DOCUMENT_SERVICE_KEY`, `RAG_SERVICE_KEY`, `MEETING_STT_SERVICE_KEY`) and `NOTEBOOK_POSTGRES_PASSWORD` must be at least 32 characters and **distinct** from each other. Optional APP names: `AWS_CLOUDFRONT_URL`, `TRUSTED_PROXY_CIDRS`, `KONG_BIND_HOST` (`127.0.0.1`), `KONG_PORT` (`8000`), `MAIL_FROM`, `MAIL_PORT` (`587`), `MEETING_RECORDING_ENABLED`, `MEETING_RECORDING_MAX_CONCURRENT`, `AWS_S3_USE_IAM_ROLE` (`true`), `LIVEKIT_RECORDING_TEMPLATE_URL`, `LIVEKIT_EGRESS_WEBHOOK_URL`, `LIVEKIT_EGRESS_HEALTH_URL`, `CONVERSATION_AI_ENABLED`, `MEETING_SUMMARY_ENABLED`, `VOICE_TRANSCRIPTION_ENABLED`, `MEETING_MEDIA_HOSTS`. Optional REALTIME names for Egress S3: `AWS_S3_BUCKET_NAME`, `AWS_REGION` (uses EC2 IAM Role by default).
+All 21 service/caller keys (`*_TO_*_KEY`, `CALENDAR_DOCUMENT_SERVICE_KEY`, `AI_GATEWAY_KEY`, `AI_DOCUMENT_SERVICE_KEY`, `RAG_SERVICE_KEY`, `MEETING_STT_SERVICE_KEY`) and `NOTEBOOK_POSTGRES_PASSWORD` must be at least 32 characters and **distinct** from each other. Optional APP names: `AWS_CLOUDFRONT_URL`, `TRUSTED_PROXY_CIDRS`, `KONG_BIND_HOST` (`127.0.0.1`), `KONG_PORT` (`8000`), `MAIL_FROM`, `MAIL_PORT` (`587`), `MEETING_RECORDING_ENABLED`, `MEETING_RECORDING_MAX_CONCURRENT`, `AWS_S3_USE_IAM_ROLE` (`true`), `LIVEKIT_RECORDING_TEMPLATE_URL`, `LIVEKIT_EGRESS_WEBHOOK_URL`, `LIVEKIT_EGRESS_HEALTH_URL`, `CONVERSATION_AI_ENABLED`, `MEETING_SUMMARY_ENABLED`, `VOICE_TRANSCRIPTION_ENABLED`, `MEETING_MEDIA_HOSTS`, `WEB_PUSH_ALLOWED_HOSTS` (defaults in `deploy/prod/app/compose.yml` to `fcm.googleapis.com,updates.push.services.mozilla.com,web.push.apple.com,.push.apple.com,.notify.windows.com`). Optional REALTIME names for Egress S3: `AWS_S3_BUCKET_NAME`, `AWS_REGION` (uses EC2 IAM Role by default).
 
 `MEETING_RECORDING_MAX_CONCURRENT` defaults to `3` locally and in production.
 Verify Egress capacity for three simultaneous rooms or lower this limit before deployment. Each room
@@ -258,7 +260,9 @@ in APP and set `LIVEKIT_EGRESS_WEBHOOK_URL` to the webhook URL above.
 | All three | SSH port from authorized administrators and runner egress |
 | APP | TCP 3000/8000 from intended clients during IP testing; later proxy 80/443 |
 | APP | TCP 8000 from REALTIME for signed webhooks |
-| REALTIME | TCP 7880 signaling, TCP 7881 fallback, UDP 7882 media from clients |
+| REALTIME | TCP 443 from `0.0.0.0/0`: browsers open the `wss://<LIVEKIT_DOMAIN>` signaling socket through Caddy. If this is limited to one IP, every other user fails with "could not establish signal connection" |
+| REALTIME | TCP 80 from `0.0.0.0/0` for Caddy's Let's Encrypt HTTP challenge and renewals |
+| REALTIME | TCP 7881 fallback and UDP 7882 media from `0.0.0.0/0` (TCP 7880 direct signaling only when no Caddy/TLS proxy is used) |
 | REALTIME | TCP 7880 from APP for server API calls and TCP 9090 from APP for Egress health |
 | INFRA | TCP 5432 from APP only |
 | INFRA | TCP 6379 from APP and REALTIME only |

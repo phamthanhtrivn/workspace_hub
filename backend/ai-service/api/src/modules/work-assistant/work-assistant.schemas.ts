@@ -30,13 +30,21 @@ export const conversationContextSchema = z
       "projects",
       "calendar",
       "project_detail",
+      "task_detail",
     ]),
     projectId: z.string().uuid().toLowerCase().optional(),
+    taskId: z.string().uuid().toLowerCase().optional(),
   })
   .strict()
   .refine(
-    (s) => (s.contextType === "project_detail") === !!s.projectId,
-    "Only Project Detail requires a projectId",
+    (s) => (s.contextType === "task_detail") === !!s.taskId,
+    "Task context requires a task ID",
+  )
+  .refine(
+    (s) =>
+      (s.contextType === "project_detail" ||
+        s.contextType === "task_detail") === !!s.projectId,
+    "Project and task contexts require a project ID",
   );
 export const querySchema = conversationContextSchema.safeExtend({
   before: z.string().uuid().optional(),

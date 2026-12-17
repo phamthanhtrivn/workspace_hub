@@ -17,7 +17,10 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { v4 as uuidv4 } from 'uuid';
 import { Readable } from 'stream';
-import { DOCUMENT_CONSTANTS } from '../../common/constants/document.constants';
+import {
+  DOCUMENT_CONSTANTS,
+  withTextCharset,
+} from '../../common/constants/document.constants';
 import { UploadIntentService } from './upload-intent.service';
 import { isMissingS3Object, s3FailureDetails } from './s3-errors';
 import {
@@ -350,6 +353,7 @@ export class S3Service {
     filename?: string,
     expiresIn = 3600,
     inline = false,
+    contentType?: string | null,
   ): Promise<string> {
     try {
       let contentDisposition: string | undefined;
@@ -368,6 +372,9 @@ export class S3Service {
         Key: s3Key,
         ...(contentDisposition && {
           ResponseContentDisposition: contentDisposition,
+        }),
+        ...(contentType && {
+          ResponseContentType: withTextCharset(contentType),
         }),
       });
 

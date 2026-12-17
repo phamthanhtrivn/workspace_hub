@@ -23,7 +23,7 @@ test("legacy task metadata opens the exact drawer without trusting notification.
 test("new metadata includes readable task/project details", () => {
   assert.deepEqual(getProjectTaskNotificationMetadata({ ...notification,
     metadata: { projectId, taskId, projectName: " Workspace ", taskTitle: " Review ", taskNumber: 17 },
-  }), { projectId, taskId, projectName: "Workspace", taskTitle: "Review", taskNumber: 17 });
+  }), { projectId, taskId, projectName: "Workspace", taskTitle: "Review", taskNumber: 17, focus: undefined });
   assert.equal(projectTaskNotificationDescription(notification, "Review", 17), "TASK-17 · Review");
 });
 
@@ -45,5 +45,39 @@ test("other notification types and malformed metadata cannot navigate to a task"
 test("invalid optional task fields are ignored without losing valid legacy IDs", () => {
   assert.deepEqual(getProjectTaskNotificationMetadata({ ...notification,
     metadata: { projectId, taskId, projectName: 123, taskTitle: {}, taskNumber: -1 },
-  }), { projectId, taskId, projectName: undefined, taskTitle: undefined, taskNumber: undefined });
+  }), { projectId, taskId, projectName: undefined, taskTitle: undefined, taskNumber: undefined, focus: undefined });
+});
+
+const commentId = "00000000-0000-4000-8000-000000000003";
+const updated = (field: string, extra: Record<string, unknown> = {}): Notification => ({
+  ...notification,
+  type: NotificationType.PROJECT_TASK_UPDATED,
+  metadata: { projectId, taskId, changes: [{ field }], ...extra },
+});
+
+test("comment notifications link straight to the comment in the drawer", () => {
+  assert.equal(getProjectTaskNotificationLink(updated("comment_created", { activityKind: "COMMENT", commentId })),
+    `/projects/${projectId}?taskId=${taskId}&focus=comments&commentId=${commentId}`);
+});
+
+test("older notifications without a comment id still land on their section", () => {
+  assert.equal(getProjectTaskNotificationLink(updated("comment_deleted")),
+    `/projects/${projectId}?taskId=${taskId}&focus=comments`);
+  assert.equal(getProjectTaskNotificationLink(updated("checklist_completed")),
+    `/projects/${projectId}?taskId=${taskId}&focus=checklist`);
+  assert.equal(getProjectTaskNotificationLink(updated("dueDate")),
+    `/projects/${projectId}?taskId=${taskId}&focus=properties`);
+});
+
+test("changes without a section and malformed comment ids only open the drawer", () => {
+  assert.equal(getProjectTaskNotificationLink(updated("title")), `/projects/${projectId}?taskId=${taskId}`);
+  assert.equal(getProjectTaskNotificationLink(updated("comment_created", { commentId: "../x" })),
+    `/projects/${projectId}?taskId=${taskId}&focus=comments`);
+});
+
+test("comment headings name the exact comment action", () => {
+  const heading = (field: string) => projectTaskNotificationHeading(updated(field, { activityKind: "COMMENT" }), "Alex");
+  assert.equal(heading("comment_created"), "Alex commented in a task");
+  assert.equal(heading("comment_updated"), "Alex edited a comment in a task");
+  assert.equal(heading("comment_deleted"), "Alex deleted a comment in a task");
 });

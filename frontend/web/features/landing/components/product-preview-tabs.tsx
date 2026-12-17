@@ -74,13 +74,13 @@ export function ProductPreviewTabs({
             className="overflow-hidden rounded-panel border border-border bg-card shadow-panel"
           >
             <div className="flex h-10 items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 text-[10px] text-muted-foreground sm:px-5 sm:text-xs">
-              <span className="flex gap-1.5" aria-hidden="true">
+              <span className="flex shrink-0 gap-1.5" aria-hidden="true">
                 <span className="size-2 rounded-full bg-border" />
                 <span className="size-2 rounded-full bg-border" />
                 <span className="size-2 rounded-full bg-border" />
               </span>
-              <span>WorkspaceHub / {panel.label}</span>
-              <span>Illustrative preview</span>
+              <span className="min-w-0 truncate">WorkspaceHub / {panel.label}</span>
+              <span className="hidden shrink-0 min-[420px]:inline">Illustrative preview</span>
             </div>
             {panel.content}
           </SlideIn>

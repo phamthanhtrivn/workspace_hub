@@ -4,7 +4,6 @@ import {
   NotebookCategory,
   NotebookCounts,
 } from "@/features/ai/components/notebook-identity";
-import { notebookThemes } from "@/features/ai/types/notebook-presentation";
 import { PreviewAction, PreviewBadge, PreviewSearch } from "./preview-ui";
 
 export function NotebookLibraryExample() {
@@ -35,7 +34,7 @@ export function NotebookLibraryExample() {
       <div className="grid gap-4 @min-[700px]/preview-module:grid-cols-2">
         <article className="min-w-0 rounded-panel border border-border bg-card">
           <div
-            className={`h-1.5 rounded-t-panel ${notebookThemes.navy.strip}`}
+            className="h-1.5 rounded-t-panel bg-primary"
           />
           <div className="space-y-3 p-4">
             <div className="flex items-center gap-2.5">

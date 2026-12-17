@@ -190,17 +190,17 @@ export function QuickCreateModal({
             placeholder={copy.addTitle}
             aria-invalid={Boolean(formState.errors.title)}
             aria-describedby={formState.errors.title ? "calendar-quick-create-title-error" : undefined}
-            className="ml-12 h-auto w-[calc(100%-3rem)] rounded-none border-0 border-b border-input bg-transparent px-0 pb-2 text-2xl font-medium leading-tight text-foreground shadow-none outline-none placeholder:text-muted-foreground focus:border-primary sm:text-[1.7rem]"
+            className="ml-0 h-auto w-full rounded-none border-0 border-b border-input bg-transparent px-0 pb-2 text-2xl font-medium leading-tight text-foreground shadow-none outline-none placeholder:text-muted-foreground focus:border-primary sm:ml-12 sm:w-[calc(100%-3rem)] sm:text-[1.7rem]"
           />
           {formState.errors.title && (
-            <p id="calendar-quick-create-title-error" role="alert" className="ml-12 mt-2 text-xs font-semibold text-destructive-content">
+            <p id="calendar-quick-create-title-error" role="alert" className="ml-0 mt-2 text-xs font-semibold text-destructive-content sm:ml-12">
               {formState.errors.title.message || copy.requiredFields}
             </p>
           )}
 
           {!isEditing && (
             <div
-              className="ml-12 mt-4 inline-grid grid-cols-2 items-center gap-1 rounded-panel bg-muted p-1 align-middle"
+              className="ml-0 mt-4 inline-grid grid-cols-2 items-center gap-1 rounded-panel bg-muted p-1 align-middle sm:ml-12"
               role="group" aria-label="Event or task"
             >
               {QUICK_CREATE_TABS.map((tab) => (
@@ -254,7 +254,7 @@ export function QuickCreateModal({
               recurrenceDisabled={controller.isRecurring}
               recurrenceRule={event?.recurrenceRule}
             />
-            {controller.isRecurring && <p className="ml-12 text-xs text-muted-foreground">{copy.recurringTimeLocked}</p>}
+            {controller.isRecurring && <p className="ml-0 text-xs text-muted-foreground sm:ml-12">{copy.recurringTimeLocked}</p>}
 
             {/* Event Specific: Attendees, Video Conference, Location */}
             {kind === "event" && (

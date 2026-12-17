@@ -14,6 +14,7 @@ import { NotificationSubscriptionService } from "./notification-subscription.ser
 import { NotificationDeliveryService } from "./notification-delivery.service";
 import { CalendarReminderDeliveryService } from "./calendar-reminder-delivery.service";
 import { CalendarReminderEmailService } from "./calendar-reminder-email.service";
+import { ProjectInvitationEmailService } from "./project-invitation-email.service";
 
 @Module({
   imports: [],
@@ -31,6 +32,7 @@ import { CalendarReminderEmailService } from "./calendar-reminder-email.service"
     NotificationDeliveryService,
     CalendarReminderDeliveryService,
     CalendarReminderEmailService,
+    ProjectInvitationEmailService,
     NotificationGateway,
     EmailService,
     PushService,

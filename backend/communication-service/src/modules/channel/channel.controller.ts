@@ -29,7 +29,6 @@ import { PrivateChannelMembersService } from './private-channel-members.service'
 import { CheckChannelTaskPermissionDto } from './dto/check-channel-task-permission.dto';
 import { UpdateMemberRoleDto } from './dto/update-member-role.dto';
 import { ChannelService } from './channel.service';
-import { decodeHeaderUtf8 } from '../../common/utils/string.util';
 import { RuntimeConfigService } from '../../common/config/runtime-config.service';
 import {
   CHANNEL_ERROR_MESSAGES,
@@ -323,11 +322,10 @@ export class ChannelController {
     if (!userId || !channelId) {
       throw new BadRequestException('Missing channelId or userId');
     }
-    const decodedUserName = decodeHeaderUtf8(userName);
     const result = await this.channelService.joinChannel(
       channelId,
       userId,
-      decodedUserName,
+      userName,
     );
     return {
       message: 'Joined channel successfully',

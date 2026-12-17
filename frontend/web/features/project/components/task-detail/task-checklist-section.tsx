@@ -155,8 +155,8 @@ export default function TaskChecklistSection({
                 <span
                   className={
                     item.completed
-                      ? "font-medium text-muted-foreground line-through select-none"
-                      : "font-semibold text-foreground select-none"
+                      ? "min-w-0 flex-1 break-words [overflow-wrap:anywhere] font-medium text-muted-foreground line-through select-none"
+                      : "min-w-0 flex-1 break-words [overflow-wrap:anywhere] font-semibold text-foreground select-none"
                   }
                 >
                   {item.title}
@@ -167,7 +167,7 @@ export default function TaskChecklistSection({
                     variant="ghost"
                     size="icon"
                     onClick={() => void handleDelete(item.id)}
-                    className="ml-auto h-6 w-6 rounded text-muted-foreground hover:bg-destructive-soft hover:text-destructive-content cursor-pointer"
+                    className="ml-auto h-6 w-6 shrink-0 rounded text-muted-foreground hover:bg-destructive-soft hover:text-destructive-content cursor-pointer"
                     title="Delete item"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

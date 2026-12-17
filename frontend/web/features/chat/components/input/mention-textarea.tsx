@@ -58,7 +58,8 @@ export const MentionTextarea = forwardRef<
           aria-hidden="true"
           className={cn(
             className,
-            "pointer-events-none absolute left-0 top-0 whitespace-pre-wrap break-words overflow-hidden text-foreground",
+            // Same font size as the textarea on iOS, so highlighted mentions stay aligned.
+            "ios-field-text pointer-events-none absolute left-0 top-0 whitespace-pre-wrap break-words overflow-hidden text-foreground",
           )}
         >
           {parts.map((part, index) =>

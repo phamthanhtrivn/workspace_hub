@@ -28,7 +28,7 @@ export function DashboardWeather({ now, zone }: { now: string | null; zone: stri
     : "Uses your approximate location for weather from Open-Meteo. Location is not saved to your account.";
 
   return (
-    <div className="w-24 shrink-0 text-center sm:w-32">
+    <div className="w-28 shrink-0 text-center sm:w-32">
       <Popover>
         <PopoverTrigger asChild>
           <Button type="button" variant="unstyled" disabled={!locationEnabled}
@@ -56,8 +56,8 @@ export function DashboardWeather({ now, zone }: { now: string | null; zone: stri
           </p> : null}
         </PopoverContent>
       </Popover>
-      <label htmlFor={toggleId} className="mt-1 flex cursor-pointer items-center justify-center gap-2 text-left text-xs leading-4 text-muted-foreground">
-        <span>Use location</span>
+      <label htmlFor={toggleId} className="mt-1 flex cursor-pointer items-center justify-center gap-1.5 text-left text-xs leading-4 text-muted-foreground">
+        <span className="whitespace-nowrap">Use location</span>
         <Switch id={toggleId} aria-label="Use location for weather" checked={locationEnabled} onCheckedChange={setLocationEnabled} />
       </label>
     </div>

@@ -35,6 +35,7 @@ export class HttpNotificationAdapter implements NotificationGateway {
       method: "POST",
       headers: this.internalHeaders(),
       body: email,
+      timeoutMs: this.config.emailHttpTimeoutMs,
     });
   }
 

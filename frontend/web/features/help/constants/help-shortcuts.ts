@@ -1,3 +1,4 @@
+import { CALENDAR_CUSTOM_VIEWS } from "@/features/calendar/types/calendar.constants";
 import type { HelpShortcut } from "../types";
 import { HELP_TOPICS } from "./help-topics";
 
@@ -10,8 +11,8 @@ const CALENDAR_VIEW_SHORTCUTS = [
   { key: "d", view: "timeGridDay", action: "Day view" },
   { key: "w", view: "timeGridWeek", action: "Week view" },
   { key: "m", view: "dayGridMonth", action: "Month view" },
-  { key: "a", view: "listWeek", action: "Week agenda" },
-  { key: "y", view: "listYear", action: "Year list" },
+  { key: "a", view: CALENDAR_CUSTOM_VIEWS.SCHEDULE, action: "Schedule view" },
+  { key: "y", view: CALENDAR_CUSTOM_VIEWS.YEAR, action: "Year view" },
 ] as const;
 export const CALENDAR_SHORTCUT_VIEWS: Readonly<Record<string, string>> =
   Object.fromEntries(

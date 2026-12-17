@@ -78,7 +78,7 @@ function TimerPreview() {
             strokeWidth="6"
           />
         </svg>
-        <div className="relative flex w-full flex-col items-center px-10 text-center">
+        <div className="relative flex w-full flex-col items-center px-6 text-center @min-[480px]/preview-pomodoro:px-10">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] ${POMODORO_MODE_THEMES.FOCUS.badgeClass}`}
           >
@@ -86,7 +86,7 @@ function TimerPreview() {
             <FocusIcon aria-hidden="true" className="size-3" />
             Focus
           </span>
-          <p className="my-3.5 text-[3.25rem] font-semibold leading-none tracking-[-0.04em] tabular-nums">
+          <p className="my-2 text-4xl font-semibold leading-none tracking-[-0.04em] tabular-nums @min-[480px]/preview-pomodoro:my-3.5 @min-[480px]/preview-pomodoro:text-[3.25rem]">
             {PREVIEW_FOCUS_MINUTES}:00
           </p>
           <p className="flex max-w-full items-center gap-1.5 text-[15px] font-semibold">
@@ -172,7 +172,7 @@ export function PomodoroPreview() {
         </div>
         <div className="space-y-6">
           <div className="grid grid-cols-1 items-start gap-6 @min-[900px]/preview-pomodoro:grid-cols-12">
-            <div className="rounded-panel border border-border bg-card p-5 @min-[900px]/preview-pomodoro:col-span-7">
+            <div className="rounded-panel border border-border bg-card p-3.5 sm:p-5 @min-[900px]/preview-pomodoro:col-span-7">
               <TimerPreview />
             </div>
             <div className="space-y-6 @min-[900px]/preview-pomodoro:col-span-5">

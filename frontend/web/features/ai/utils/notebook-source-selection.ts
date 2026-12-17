@@ -35,3 +35,14 @@ export function documentSourceReason(
     return (error as Error).message;
   }
 }
+
+/** True when a single file satisfies the notebook's file type and size rules. */
+export function isNotebookSourceFile(file: { name: string; size: number }) {
+  try {
+    validateUploadBatch([file], []);
+
+    return true;
+  } catch {
+    return false;
+  }
+}

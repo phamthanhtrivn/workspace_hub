@@ -1,7 +1,13 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight, CircleHelp, Menu } from "lucide-react";
+import {
+  ChevronRight,
+  CircleHelp,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 import { useWorkspaceHelp } from "@/features/help/hooks/use-workspace-help";
 import NotificationDropdown from "@/components/common/notification-dropdown";
 import UserProfileDropdown from "../common/user-profile-dropdown";
@@ -36,7 +42,7 @@ const WorkspaceHeader = React.memo(function WorkspaceHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card px-4 py-3.5 sm:px-6 lg:px-8">
-      <div className="flex w-full items-center justify-between gap-4">
+      <div className="flex w-full items-center justify-between gap-2 sm:gap-4">
         {/* Left: Breadcrumbs & Mobile Menu */}
         <div className="flex min-w-0 items-center gap-3">
           <Button
@@ -65,9 +71,9 @@ const WorkspaceHeader = React.memo(function WorkspaceHeader({
             className="hidden size-9 shrink-0 rounded-xl border-border bg-card text-muted-foreground hover:bg-info-soft hover:text-info-content lg:inline-flex"
           >
             {sidebarCollapsed ? (
-              <ChevronRight aria-hidden="true" />
+              <PanelLeftOpen aria-hidden="true" />
             ) : (
-              <ChevronLeft aria-hidden="true" />
+              <PanelLeftClose aria-hidden="true" />
             )}
           </Button>
           <div className="min-w-0">
@@ -107,7 +113,7 @@ const WorkspaceHeader = React.memo(function WorkspaceHeader({
               aria-keyshortcuts="?"
               title="Help & shortcuts (?)"
               onClick={openHelp}
-              className="size-9 shrink-0 rounded-xl border-border bg-card text-muted-foreground hover:bg-info-soft hover:text-info-content"
+              className="hidden size-9 shrink-0 rounded-xl border-border bg-card text-muted-foreground hover:bg-info-soft hover:text-info-content sm:inline-flex"
             >
               <CircleHelp aria-hidden="true" />
             </Button>

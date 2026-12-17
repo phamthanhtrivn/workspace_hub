@@ -18,10 +18,7 @@ import {
 import dialogLayout from "@/components/ui/responsive-dialog.module.css";
 import { store } from "@/store/store";
 import { notebooksApi } from "../api/notebooks.api";
-import {
-  NOTEBOOK_DEFAULT_THEME,
-  type NotebookMetadata,
-} from "../types/notebook-presentation";
+import type { NotebookMetadata } from "../types/notebook-presentation";
 import { NotebookMetadataFields } from "./notebook-metadata-fields";
 import {
   NOTEBOOK_TITLE_LIMIT,
@@ -48,10 +45,6 @@ export function NotebookDialog({
     description:
       action.type === "create" ? "" : (action.notebook.description ?? ""),
     category: action.type === "create" ? "" : (action.notebook.category ?? ""),
-    color_theme:
-      action.type === "create"
-        ? NOTEBOOK_DEFAULT_THEME
-        : (action.notebook.color_theme ?? NOTEBOOK_DEFAULT_THEME),
   });
   const submitting = useRef(false);
   const client = useQueryClient();
@@ -72,7 +65,6 @@ export function NotebookDialog({
         title: title.trim(),
         description: metadata.description.trim(),
         category: metadata.category.trim(),
-        color_theme: metadata.color_theme,
       };
       if (action.type === "create") return notebooksApi.create(input);
       if (action.type === "rename")

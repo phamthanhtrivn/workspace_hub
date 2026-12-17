@@ -2,10 +2,12 @@ package vn.workspacehub.user.service;
 
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import vn.workspacehub.user.common.AuthPolicy;
 import vn.workspacehub.user.dto.response.LoginResponseDto;
 import vn.workspacehub.user.entity.RefreshToken;
 import vn.workspacehub.user.entity.User;
@@ -19,6 +21,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Internal collaborator; authentication transactions are owned by the AuthService facade. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthRefreshService {
@@ -74,21 +77,29 @@ public class AuthRefreshService {
         String currentBrowser = agent.browser();
         String currentOs = agent.operatingSystem();
 
-        boolean ipMismatch = storedToken.getIpAddress() != null && !storedToken.getIpAddress().equals(currentIp);
         boolean browserMismatch = storedToken.getBrowser() != null && !storedToken.getBrowser().equals(currentBrowser);
         boolean osMismatch = storedToken.getOperatingSystem() != null
                 && !storedToken.getOperatingSystem().equals(currentOs);
 
-        if (ipMismatch || browserMismatch || osMismatch) {
+        if (browserMismatch || osMismatch) {
             refreshTokenRepository.revokeFamily(storedToken.getFamilyId(), LocalDateTime.now());
             revocations.revoked(userId.get(), storedToken.getFamilyId());
-            throw new BusinessException("A security anomaly was detected. Please sign in again.");
+            throw new BusinessException(AuthPolicy.SESSION_ANOMALY);
+        }
+
+        // Public IPs rotate routinely (ISP leases, IPv6 privacy addresses, Wi-Fi/mobile switches),
+        // so an IP change is recorded on the rotated token but never ends the session.
+        boolean sameIp = currentIp != null && currentIp.equals(storedToken.getIpAddress());
+        if (!sameIp) {
+            log.info("Refresh token family {} of user {} rotated from a new IP address",
+                    storedToken.getFamilyId(), userId.get());
         }
 
         revokeToken(storedToken);
         storedToken.setRotatedAt(LocalDateTime.now());
         String replacement = tokens.createAndSaveRefreshToken(userOpt.get(), request, currentIp,
-                storedToken.getFamilyId(), storedToken.getExpiresAt());
+                storedToken.getFamilyId(), storedToken.getExpiresAt(),
+                sameIp ? storedToken.getLocation() : null);
         servlet.setRefreshTokenCookie(response, replacement, storedToken.getExpiresAt());
         return responses.buildLoginResponse(userOpt.get(), storedToken.getFamilyId());
     }

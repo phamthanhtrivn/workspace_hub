@@ -30,11 +30,10 @@ export async function* modelAnswer(
             ]),
           ) / 3,
         ) +
-          config.LLM_MAX_TOKENS +
-          images.length * 1024,
+        config.LLM_MAX_TOKENS +
+        images.length * 1024,
       ),
     signal,
-    0,
   );
   signal.throwIfAborted();
   const timeout = AbortSignal.timeout(config.LLM_TIMEOUT_MS);
@@ -62,15 +61,15 @@ export async function* modelAnswer(
             role: "user",
             content: images.length
               ? [
-                  { type: "text", text: prompt },
-                  ...images.flatMap((image) => [
-                    {
-                      type: "text",
-                      text: `Document image for citation [[${image.label}]]:`,
-                    },
-                    { type: "image_url", image_url: { url: image.dataUrl } },
-                  ]),
-                ]
+                { type: "text", text: prompt },
+                ...images.flatMap((image) => [
+                  {
+                    type: "text",
+                    text: `Document image for citation [[${image.label}]]:`,
+                  },
+                  { type: "image_url", image_url: { url: image.dataUrl } },
+                ]),
+              ]
               : prompt,
           },
         ],
@@ -78,7 +77,7 @@ export async function* modelAnswer(
     },
   );
   if (!response.ok || !response.body) {
-    await response.body?.cancel().catch(() => {});
+    await response.body?.cancel().catch(() => { });
     throw new Error(AI_UI_MESSAGES.PROVIDER_HTTP(response.status));
   }
   let stopped = false;

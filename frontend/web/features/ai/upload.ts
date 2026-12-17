@@ -5,8 +5,23 @@ export const NOTEBOOK_SOURCE_LIMIT = 5;
 type StoredSource = { size_bytes: number };
 export type UploadBatch = { count: number; bytes: number };
 export type UploadStage = "UPLOADING" | "ADDING";
-export const NOTEBOOK_UPLOAD_ACCEPT =
-  ".pdf,.docx,.txt,.md,.png,.jpg,.jpeg,.webp";
+export const NOTEBOOK_SOURCE_EXTENSIONS = [
+  "pdf",
+  "docx",
+  "txt",
+  "md",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+] as const;
+export const NOTEBOOK_UPLOAD_ACCEPT = NOTEBOOK_SOURCE_EXTENSIONS.map(
+  (extension) => `.${extension}`,
+).join(",");
+const NOTEBOOK_SOURCE_NAME = new RegExp(
+  `\\.(${NOTEBOOK_SOURCE_EXTENSIONS.join("|")})$`,
+  "i",
+);
 export type UploadRejection = { name: string; message: string };
 
 /** Preserve file order and accept every file that still fits the existing limits. */
@@ -47,10 +62,7 @@ export function validateUploadBatch(
       "A notebook can have up to 5 files. Select fewer files or remove a source.",
     );
   for (const file of files) {
-    if (
-      file.name.length > 300 ||
-      !/\.(pdf|docx|txt|md|png|jpe?g|webp)$/i.test(file.name)
-    )
+    if (file.name.length > 300 || !NOTEBOOK_SOURCE_NAME.test(file.name))
       throw new Error(
         `${file.name}: use PDF, DOCX, TXT, MD, PNG, JPEG or WebP, with a name of up to 300 characters.`,
       );

@@ -10,7 +10,8 @@ public final class AuthPolicy {
     public static final String GOOGLE_FAILED = "Google authentication failed";
     public static final String INVALID_RESET = "Reset token is invalid or has expired";
     public static final String INVALID_OTP = "OTP is invalid or has expired";
-    public static final String SESSION_NOT_FOUND = "Session does not exist or has already been revoked";
+    public static final String SESSION_ANOMALY = "A security anomaly was detected. Please sign in again.";
+    public static final String SESSION_NOT_FOUND ="Session does not exist or has already been revoked";
     public static final String RETRY_LATER = "Too many attempts. Please try again later.";
     public static final String FORGOT_ACCEPTED = "If the account is eligible, a verification code will be sent.";
     public static final int AVATAR_UPLOAD_LIMIT = 5;

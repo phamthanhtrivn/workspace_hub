@@ -1,6 +1,28 @@
 import { KAFKA_EVENTS } from "../constants/kafka.constants";
 import type { ProjectNotification } from "../adapters/project-communication.port";
 import { projectNotificationIdentity } from "./project-notification.util";
+import {
+  TASK_NOTIFICATION_QUERY,
+  type TaskNotificationFocus,
+} from "../constants/task-notification-focus.constants";
+
+export type TaskNotificationFocusTarget = {
+  section?: TaskNotificationFocus;
+  commentId?: string;
+};
+
+export function taskNotificationLink(
+  projectId: string,
+  taskId: string,
+  focus?: TaskNotificationFocusTarget,
+): string {
+  const query = new URLSearchParams({ [TASK_NOTIFICATION_QUERY.TASK_ID]: taskId });
+  if (focus?.section) {
+    query.set(TASK_NOTIFICATION_QUERY.FOCUS, focus.section);
+    if (focus.commentId) query.set(TASK_NOTIFICATION_QUERY.COMMENT_ID, focus.commentId);
+  }
+  return `/projects/${projectId}?${query.toString()}`;
+}
 
 type TaskNotificationType =
   | typeof KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_ASSIGNED
@@ -54,14 +76,16 @@ export function buildTaskNotification(input: {
   senderId: string;
   project: { id: string; name: string; icon?: string | null; color?: string | null };
   task: { id: string; title: string; taskNumber: number };
+  focus?: TaskNotificationFocusTarget;
 }): ProjectNotification {
-  const { type, recipientId, senderId, project, task } = input;
-  const metadata = {
+  const { type, recipientId, senderId, project, task, focus } = input;
+  const metadata: Record<string, unknown> = {
     taskId: task.id,
     ...projectNotificationIdentity(project),
     taskTitle: task.title,
     taskNumber: task.taskNumber,
   };
+  if (focus?.commentId) metadata.commentId = focus.commentId;
   return {
     recipientId,
     senderId,
@@ -72,7 +96,7 @@ export function buildTaskNotification(input: {
         : type === KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_UNASSIGNED ? 'Task assignment removed'
         : type === KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_DELETED ? 'Task deleted' : "Task updated",
     content: taskNotificationContent(type, metadata)!,
-    link: type === KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_DELETED ? `/projects/${project.id}` : `/projects/${project.id}?taskId=${task.id}`,
+    link: type === KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_DELETED ? `/projects/${project.id}` : taskNotificationLink(project.id, task.id, focus),
     metadata,
   };
 }
