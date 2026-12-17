@@ -1,7 +1,12 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showMeetingActionError } from "../utils/meeting-action-errors";
 import { recordingApi } from "../api/meeting-recording.api";
@@ -27,6 +32,7 @@ export function useMeetingRecordingStatus(
   joinToken: string,
   meetingId: string,
   observeOnly = false,
+  requestsPage = 1,
 ) {
   const userId = useAppSelector((state) => state.auth.userId);
   const client = useQueryClient();
@@ -39,8 +45,9 @@ export function useMeetingRecordingStatus(
   }, [client, joinToken, userId]);
   const connected = useRecordingEvents(refresh, meetingId, !observeOnly);
   const query = useQuery({
-    queryKey: ["meeting-recording-status", userId, joinToken],
-    queryFn: () => recordingApi.status(joinToken),
+    queryKey: ["meeting-recording-status", userId, joinToken, requestsPage],
+    queryFn: () => recordingApi.status(joinToken, requestsPage),
+    placeholderData: keepPreviousData,
     refetchInterval: (query) => {
       if (
         observeOnly ||
@@ -124,8 +131,8 @@ function useMeetingRecordingActions(joinToken: string, refresh: () => void) {
   const requestPermission = useMutation({
     mutationFn: () => recordingApi.requestPermission(joinToken),
     onSuccess: (request) => {
-      client.setQueryData<RecordingRoomStatus>(
-        ["meeting-recording-status", userId, joinToken],
+      client.setQueriesData<RecordingRoomStatus>(
+        { queryKey: ["meeting-recording-status", userId, joinToken] },
         (current) =>
           current
             ? {
@@ -164,8 +171,14 @@ function useMeetingRecordingActions(joinToken: string, refresh: () => void) {
 }
 
 export function useMeetingRecording(joinToken: string, meetingId: string) {
-  const { query, refresh } = useMeetingRecordingStatus(joinToken, meetingId);
+  const [requestsPage, setRequestsPage] = useState(1);
+  const { query, refresh } = useMeetingRecordingStatus(
+    joinToken,
+    meetingId,
+    false,
+    requestsPage,
+  );
   const actions = useMeetingRecordingActions(joinToken, refresh);
 
-  return { query, ...actions };
+  return { query, requestsPage, setRequestsPage, ...actions };
 }

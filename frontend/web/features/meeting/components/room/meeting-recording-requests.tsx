@@ -17,19 +17,25 @@ export function MeetingRecordingRequests({
   state,
   saving,
   pendingAnswer,
+  requestsPage = 1,
+  onPageChange,
   onAnswer,
 }: {
   state: RecordingRoomStatus;
   saving: boolean;
   pendingAnswer?: { id: string; approve: boolean };
+  requestsPage?: number;
+  onPageChange?: (page: number) => void;
   onAnswer: (id: string, approve: boolean) => void;
 }) {
-  const [deferredId, setDeferredId] = useState<string>();
+  const [dismissedAtTotal, setDismissedAtTotal] = useState<number | null>(null);
+  const [cursorIndex, setCursorIndex] = useState(0);
   const previous = useRef<{ id: string; status: string } | null>(null);
   const own = state.recordingRequest;
   useEffect(() => {
     if (!own) {
       previous.current = null;
+
       return;
     }
     const before = previous.current;
@@ -42,53 +48,100 @@ export function MeetingRecordingRequests({
     else if (own.status === "EXPIRED")
       toast.info("Your recording request expired. You can request again.");
   }, [own]);
-  const requests = state.capabilities.canGrantRecord
-    ? (state.recordingRequests ?? [])
-    : [];
-  const request = requests[0];
+  const canGrant = state.capabilities.canGrantRecord;
+  const requests = canGrant ? (state.recordingRequests ?? []) : [];
+  const total = canGrant
+    ? (state.recordingRequestsTotal ?? requests.length)
+    : 0;
+  const pageSize = Math.max(1, state.recordingRequestsLimit ?? 20);
+  const activeIndex = total > 0 ? Math.min(cursorIndex, total - 1) : 0;
+  const targetPage = Math.floor(activeIndex / pageSize) + 1;
+  const serverPage = state.recordingRequestsPage ?? requestsPage;
+  useEffect(() => {
+    if (total === 0) {
+      if (requestsPage !== 1) onPageChange?.(1);
+
+      return;
+    }
+    if (targetPage !== requestsPage) {
+      onPageChange?.(targetPage);
+    }
+  }, [total, targetPage, requestsPage, onPageChange]);
+  if (total <= 0 || !requests.length) return null;
+  const localIndex = serverPage === targetPage ? activeIndex % pageSize : 0;
+  const request = requests[localIndex] ?? requests[0];
   if (!request) return null;
+  const isDismissed = dismissedAtTotal !== null && total <= dismissedAtTotal;
+
   return (
     <>
       <MeetingRoomControlButton
-        label={`Requests (${requests.length})`}
-        ariaLabel={`Recording permission requests (${requests.length})`}
+        label={`Requests (${total})`}
+        ariaLabel={`Recording permission requests (${total})`}
         icon={Hand}
-        onClick={() => setDeferredId(undefined)}
+        onClick={() => setDismissedAtTotal(null)}
       />
       <Dialog
-        open={request.id !== deferredId}
+        open={!isDismissed}
         onOpenChange={(open) => {
-          if (!open) setDeferredId(request.id);
+          if (!open) setDismissedAtTotal(total);
         }}
       >
         <DialogContent
           className="p-6"
           aria-labelledby="recording-request-title"
         >
-          <DialogTitle id="recording-request-title">
-            Recording permission request
-          </DialogTitle>
+          <div className="flex items-center justify-between gap-3">
+            <DialogTitle id="recording-request-title">
+              Recording permission request
+            </DialogTitle>
+            <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              {activeIndex + 1} / {total}
+            </span>
+          </div>
           <DialogDescription className="mt-3">
             {request.displayName || "A participant"} wants permission to record
             this meeting. Approving lets them press Record; it does not start
             recording automatically.
           </DialogDescription>
-          {requests.length > 1 && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              {requests.length - 1} more request(s) waiting.
-            </p>
+          {total > 1 && (
+            <div className="mt-3 flex items-center justify-between gap-2 text-sm text-muted-foreground">
+              <span>{total - 1} other request(s) waiting.</span>
+              <div className="flex items-center gap-1.5">
+                <MeetingButton
+                  tone="outline"
+                  disabled={saving || activeIndex <= 0}
+                  onClick={() => setCursorIndex(Math.max(0, activeIndex - 1))}
+                >
+                  Previous
+                </MeetingButton>
+                <MeetingButton
+                  tone="outline"
+                  disabled={saving || activeIndex >= total - 1}
+                  onClick={() =>
+                    setCursorIndex(Math.min(total - 1, activeIndex + 1))
+                  }
+                >
+                  Next
+                </MeetingButton>
+              </div>
+            </div>
           )}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <MeetingButton
               tone="secondary"
               disabled={saving}
-              onClick={() => setDeferredId(request.id)}
+              onClick={() => setDismissedAtTotal(total)}
             >
               Later
             </MeetingButton>
             <MeetingButton
               tone="outline"
-              loading={saving && pendingAnswer?.id === request.id && !pendingAnswer.approve}
+              loading={
+                saving &&
+                pendingAnswer?.id === request.id &&
+                !pendingAnswer.approve
+              }
               disabled={saving}
               onClick={() => onAnswer(request.id, false)}
             >
@@ -96,7 +149,11 @@ export function MeetingRecordingRequests({
             </MeetingButton>
             <MeetingButton
               disabled={saving}
-              loading={saving && pendingAnswer?.id === request.id && pendingAnswer.approve}
+              loading={
+                saving &&
+                pendingAnswer?.id === request.id &&
+                pendingAnswer.approve
+              }
               onClick={() => onAnswer(request.id, true)}
             >
               Allow recording

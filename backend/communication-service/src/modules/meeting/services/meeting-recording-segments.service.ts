@@ -7,6 +7,23 @@ import { MeetingRecordingMediaService } from './meeting-recording-media.service'
 
 export class RecordingJobPending extends Error {}
 
+export function extractJobProgressAtMs(
+  uploadState: Prisma.JsonValue | null | undefined,
+  fallback: Date,
+): number {
+  if (
+    uploadState &&
+    typeof uploadState === 'object' &&
+    !Array.isArray(uploadState)
+  ) {
+    const progressAtMs = (uploadState as Record<string, unknown>).progressAtMs;
+    if (typeof progressAtMs === 'number' && Number.isFinite(progressAtMs))
+      return progressAtMs;
+  }
+
+  return fallback.getTime();
+}
+
 @Injectable()
 export class MeetingRecordingSegmentsService {
   constructor(
@@ -119,30 +136,63 @@ export class MeetingRecordingSegmentsService {
       throw new RecordingJobPending('Waiting for recording segments');
     signal.throwIfAborted();
     let size: bigint;
+    const recordProgress = async (
+      payload: Prisma.InputJsonValue | Prisma.NullTypes.DbNull,
+    ) => {
+      signal.throwIfAborted();
+      const saved = await this.prisma.meetingRecordingJob.updateMany({
+        where: {
+          id: job.id,
+          leaseToken,
+          state: 'RUNNING',
+          recording: { status: 'PROCESSING', failureCode: 'MERGE_PENDING' },
+        },
+        data: { uploadState: payload },
+      });
+      if (!saved.count) throw new Error('Recording merge lease lost');
+    };
     if (parts.length === 1 && parts[0].sizeBytes <= 5n * 1024n ** 3n) {
+      await recordProgress({
+        phase: 'copy',
+        progressAtMs: Date.now(),
+        completedBytes: '0',
+      });
       await this.s3.copyRecording(parts[0].s3Key, recording.s3Key, signal);
       size = parts[0].sizeBytes;
     } else {
-      const path = await this.media.assemble(recording.id, parts, signal);
+      const existingMultipart = parseRecordingUploadState(job.uploadState);
+      if (!existingMultipart) {
+        await recordProgress({
+          phase: 'starting',
+          completedBytes: '0',
+          progressAtMs: Date.now(),
+        });
+      }
+      const path = await this.media.assemble(
+        recording.id,
+        parts,
+        signal,
+        async (progress) => {
+          if (existingMultipart) return;
+          await recordProgress({
+            phase: progress.phase,
+            completedBytes: progress.completedBytes.toString(),
+            progressAtMs: Date.now(),
+          });
+        },
+      );
       size = await this.s3.uploadRecordingBackup(path, recording.s3Key, {
-        state: parseRecordingUploadState(job.uploadState),
+        state: existingMultipart,
         signal,
         onCheckpoint: async (state) => {
-          signal.throwIfAborted();
-          const saved = await this.prisma.meetingRecordingJob.updateMany({
-            where: {
-              id: job.id,
-              leaseToken,
-              state: 'RUNNING',
-              recording: { status: 'PROCESSING', failureCode: 'MERGE_PENDING' },
-            },
-            data: {
-              uploadState: state
-                ? (state as unknown as Prisma.InputJsonValue)
-                : Prisma.DbNull,
-            },
-          });
-          if (!saved.count) throw new Error('Recording merge lease lost');
+          await recordProgress(
+            state
+              ? ({
+                  ...state,
+                  progressAtMs: Date.now(),
+                } as unknown as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+          );
         },
       });
     }

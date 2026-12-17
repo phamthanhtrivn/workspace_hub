@@ -27,6 +27,8 @@ export function MeetingRecordingControls({
 }) {
   const {
     query,
+    requestsPage,
+    setRequestsPage,
     start,
     stop,
     pause,
@@ -165,6 +167,8 @@ export function MeetingRecordingControls({
           state={state}
           saving={answerPermissionRequest.isPending}
           pendingAnswer={answerPermissionRequest.variables}
+          requestsPage={requestsPage}
+          onPageChange={setRequestsPage}
           onAnswer={(id, approve) =>
             answerPermissionRequest.mutate({ id, approve })
           }
@@ -219,7 +223,9 @@ export function MeetingRecordingControls({
           </DialogTitle>
           <DialogDescription className="mt-3">
             {cancellingStartup
-              ? "Wait for Recording to appear if you want a saved video."
+              ? state?.recording?.failureCode === "WAITING_FOR_CAPACITY"
+                ? `This room is queued${state.queuePosition ? ` at position #${state.queuePosition}` : ""} (max wait 15 minutes). Leaving the queue cancels startup.`
+                : "Wait for Recording to appear if you want a saved video."
               : dialog === "stop"
                 ? "The recording will be processed and saved. The meeting will continue."
                 : `Choose this Meeting tab in the browser picker. The full application view, including shared content and open panels, will be recorded with meeting audio. Everyone will be notified. ${state?.ownerId === userId ? "You own the recording and can share it afterwards." : "The meeting creator owns the recording and can give you access afterwards."}`}

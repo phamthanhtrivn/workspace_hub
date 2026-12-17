@@ -29,6 +29,7 @@ import { MeetingPolicyService } from './meeting-policy.service';
 import { MeetingPresenterService } from './meeting-presenter.service';
 import { MeetingRealtimeService } from './meeting-realtime.service';
 import { MeetingScreenShareService } from './meeting-screen-share.service';
+import { cancelParticipantQueuedRecordings } from '../utils/recording-capacity';
 
 @Injectable()
 export class MeetingParticipantService {
@@ -151,6 +152,12 @@ export class MeetingParticipantService {
       payload,
     );
     this.meetingRealtimeService.removeUserFromMeetingSocket(meeting.id, userId);
+    await cancelParticipantQueuedRecordings(
+      this.prisma,
+      this.meetingRealtimeService,
+      meeting.id,
+      userId,
+    );
     if (meeting.activeScreenShareUserId === userId) {
       await this.meetingScreenShareService.clearActiveScreenShare({
         meetingId: meeting.id,
@@ -256,6 +263,12 @@ export class MeetingParticipantService {
       payload,
     );
     this.meetingRealtimeService.removeUserFromMeetingSocket(
+      meeting.id,
+      targetUserId,
+    );
+    await cancelParticipantQueuedRecordings(
+      this.prisma,
+      this.meetingRealtimeService,
       meeting.id,
       targetUserId,
     );

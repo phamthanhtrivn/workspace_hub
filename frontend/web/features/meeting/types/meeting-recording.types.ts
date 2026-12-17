@@ -40,10 +40,16 @@ export interface MeetingRecording {
 
 export interface RecordingRoomStatus {
   captureSubscribers?: { identity: string; recorder: boolean }[] | null;
+  queuePosition?: number | null;
+  queueExpiresAt?: string | null;
   needsRecordingPermission?: boolean;
   canRequestRecording?: boolean;
   recordingRequest?: RecordingPermissionRequest | null;
   recordingRequests?: RecordingPermissionRequest[];
+  recordingRequestsTotal?: number;
+  recordingRequestsPage?: number;
+  recordingRequestsLimit?: number;
+  recordingRequestsTotalPages?: number;
   meetingId: string;
   ownerId: string;
   recordingAvailable: boolean;

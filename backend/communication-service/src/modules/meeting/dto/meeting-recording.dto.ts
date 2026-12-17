@@ -44,6 +44,21 @@ export class RecordingRequestDecisionDto {
   approve: boolean;
 }
 
+export class RecordingStatusQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  requestsPage?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  requestsLimit?: number;
+}
+
 export class ShareRecordingDto {
   @IsBoolean()
   canView: boolean;

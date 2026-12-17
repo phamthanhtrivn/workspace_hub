@@ -4,6 +4,8 @@ import type { RecordingStatus } from "../types/meeting-recording.types";
 const RECORDING_FAILURE_MESSAGES = {
   WAITING_FOR_CAPACITY:
     "Queued. Recording will start when a recorder is available.",
+  QUEUE_TIMEOUT:
+    "The 15-minute recording queue wait limit expired. Start a new recording when a recorder becomes available.",
   START_UNCONFIRMED:
     "Recording did not start successfully. Check the recording service and start a new recording.",
   START_CANCELLED:

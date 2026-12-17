@@ -99,8 +99,8 @@ export function registerRecordingTests(h) {
       await until(
         () =>
           h.providers.calls.filter((call) => call.path === path).length >=
-          before + 2,
-        'both starts passed replay lookup',
+          before + 1,
+        'shared egress check started',
         5000,
       );
     } finally {
@@ -108,6 +108,7 @@ export function registerRecordingTests(h) {
       h.providers.holds.delete(path);
     }
     const [first, replay] = await pending;
+    assert.equal(h.providers.calls.filter((call) => call.path === path).length, before + 1);
     assert.deepEqual([first.status, replay.status], [202, 202]);
     assert.equal(first.payload.id, replay.payload.id);
     assert.equal(
@@ -796,5 +797,307 @@ export function registerRecordingTests(h) {
     assert.equal(saved.failureCode, 'MERGE_PENDING');
     assert.equal(saved.segmentIndex, 0);
     assert.ok(saved.jobs.some(job => job.kind === 'MERGE'));
+  });
+
+  test('RECORDING-19: 64 concurrent starts share one LiveKit egress check and >50 permission requests paginate with total count', async () => {
+    const meeting = await h.instant();
+    const path = '/twirp/livekit.Egress/ListEgress';
+    let release;
+    h.providers.holds.set(
+      path,
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+    const before = h.providers.calls.filter((call) => call.path === path).length;
+    const burst = Promise.all(
+      Array.from({ length: 64 }, () =>
+        h.request(`/${meeting.joinToken}/recordings`, {
+          method: 'POST',
+          body: { layout: 'speaker' },
+          headers: { 'idempotency-key': randomUUID() },
+        }),
+      ),
+    );
+    try {
+      await until(
+        () =>
+          h.providers.calls.filter((call) => call.path === path).length >=
+          before + 1,
+        'coalesced egress check started',
+        5000,
+      );
+    } finally {
+      release();
+      h.providers.holds.delete(path);
+    }
+    const responses = await burst;
+    assert.equal(
+      h.providers.calls.filter((call) => call.path === path).length,
+      before + 1,
+    );
+    assert.equal(responses.filter((r) => r.status === 202).length, 1);
+    assert.equal(responses.filter((r) => r.status === 409).length, 63);
+
+    const requestMeeting = await h.instant();
+    const now = Date.now();
+    const participants = Array.from({ length: 55 }, (_, i) => ({
+      id: randomUUID(),
+      meetingId: requestMeeting.id,
+      userId: randomUUID(),
+      role: 'PARTICIPANT',
+      status: 'JOINED',
+      canRecord: false,
+      joinedAt: new Date(now - 10_000),
+      recordingRequestId: randomUUID(),
+      recordingRequestState: 'PENDING',
+      recordingRequestedAt: new Date(now - 5_000 + i * 10),
+    }));
+    await h.db.meetingParticipant.createMany({ data: participants });
+    const page1 = await h.request(
+      `/${requestMeeting.joinToken}/recordings/status?requestsPage=1&requestsLimit=20`,
+      { status: 200 },
+    );
+    assert.equal(page1.payload.recordingRequestsTotal, 55);
+    assert.equal(page1.payload.recordingRequestsPage, 1);
+    assert.equal(page1.payload.recordingRequestsTotalPages, 3);
+    assert.equal(page1.payload.recordingRequests.length, 20);
+    const page3 = await h.request(
+      `/${requestMeeting.joinToken}/recordings/status?requestsPage=3&requestsLimit=20`,
+      { status: 200 },
+    );
+    assert.equal(page3.payload.recordingRequestsPage, 3);
+    assert.equal(page3.payload.recordingRequests.length, 15);
+    assert.equal(
+      page3.payload.recordingRequests[14].id,
+      participants[54].recordingRequestId,
+    );
+  });
+
+  test('RECORDING-20: cursor reconciliation sweeps >50 active recordings and preserves active >30m merges while failing stalled merges + cleaning temp files', async () => {
+    const rooms = await Promise.all(
+      Array.from({ length: 55 }, () => h.instant()),
+    );
+    await Promise.all(
+      rooms.map((room) =>
+        h.db.meeting.update({
+          where: { id: room.id },
+          data: { status: 'ENDED', endedAt: new Date() },
+        }),
+      ),
+    );
+    const batch = await Promise.all(
+      rooms.map((room) =>
+        h.readyRecording(room, {
+          status: 'RECORDING',
+          completedAt: null,
+          stoppedAt: null,
+        }),
+      ),
+    );
+    h.worker.reconcileCursor = undefined;
+    await h.worker.reconcile();
+    await h.worker.reconcile();
+    const stoppedCount = await h.db.meetingRecording.count({
+      where: {
+        id: { in: batch.map((r) => r.id) },
+        stopRequestedAt: { not: null },
+      },
+    });
+    assert.equal(stoppedCount, 55);
+
+    const activeMergeRoom = await h.instant();
+    const fortyMinsAgo = new Date(Date.now() - 40 * 60_000);
+    const activeMerge = await h.readyRecording(activeMergeRoom, {
+      status: 'PROCESSING',
+      failureCode: 'MERGE_PENDING',
+      segmentKey: 'segments/long-active.mp4',
+      stopRequestedAt: fortyMinsAgo,
+      stoppedAt: fortyMinsAgo,
+      completedAt: null,
+    });
+    await h.db.meetingRecordingJob.create({
+      data: {
+        recordingId: activeMerge.id,
+        kind: 'MERGE',
+        state: 'RUNNING',
+        leaseToken: randomUUID(),
+        leaseUntil: new Date(Date.now() + 90_000),
+        uploadState: {
+          phase: 'concat',
+          completedBytes: '104857600',
+          progressAtMs: Date.now() - 60_000,
+        },
+        createdAt: fortyMinsAgo,
+      },
+    });
+
+    const stalledMergeRoom = await h.instant();
+    const stalledMerge = await h.readyRecording(stalledMergeRoom, {
+      status: 'PROCESSING',
+      failureCode: 'MERGE_PENDING',
+      segmentKey: 'segments/long-stalled.mp4',
+      stopRequestedAt: fortyMinsAgo,
+      stoppedAt: fortyMinsAgo,
+      completedAt: null,
+    });
+    await h.db.meetingRecordingJob.create({
+      data: {
+        recordingId: stalledMerge.id,
+        kind: 'MERGE',
+        state: 'RUNNING',
+        leaseToken: randomUUID(),
+        leaseUntil: new Date(Date.now() + 90_000),
+        uploadState: {
+          phase: 'concat',
+          completedBytes: '0',
+          progressAtMs: Date.now() - 35 * 60_000,
+        },
+        createdAt: fortyMinsAgo,
+      },
+    });
+
+    h.worker.reconcileCursor = undefined;
+    await h.worker.reconcile();
+    await h.worker.reconcile();
+
+    const activeReloaded = await h.db.meetingRecording.findUniqueOrThrow({
+      where: { id: activeMerge.id },
+    });
+    assert.equal(activeReloaded.status, 'PROCESSING');
+    assert.equal(activeReloaded.failureCode, 'MERGE_PENDING');
+
+    const stalledReloaded = await h.db.meetingRecording.findUniqueOrThrow({
+      where: { id: stalledMerge.id },
+      include: { jobs: true },
+    });
+    assert.equal(stalledReloaded.status, 'FAILED');
+    assert.equal(stalledReloaded.failureCode, 'PROCESSING_TIMEOUT');
+    assert.ok(stalledReloaded.jobs.some((j) => j.kind === 'CLEANUP'));
+  });
+
+  test('RECORDING-21: Pause racing with segment completion enforces version locking and prevents corrupting MERGE_PENDING', async () => {
+    const room = await h.instant();
+    const segKey = 'segments/' + randomUUID() + '.mp4';
+    const recording = await h.readyRecording(room, {
+      status: 'RECORDING',
+      segmentKey: segKey,
+      livekitEgressId: 'EG_' + randomUUID(),
+      completedAt: null,
+      stoppedAt: null,
+    });
+    h.providers.objects.set(segKey, Buffer.from('segment-data'));
+    // Segment reaches limit and completes (stopRequestedAt remains null, pauseRequestedAt is null) right as Pause races
+    await h.segments.complete(recording, {
+      egressId: recording.livekitEgressId,
+      size: 12n,
+      duration: 8,
+      startedAt: new Date(Date.now() - 8000),
+      stoppedAt: new Date(),
+      updatedAt: BigInt(Date.now()) * 1_000_000n,
+    });
+    const conflict = await h.request(
+      `/${room.joinToken}/recordings/${recording.id}/pause`,
+      {
+        method: 'POST',
+        body: {},
+        headers: { 'idempotency-key': randomUUID() },
+        status: 409,
+      },
+    );
+    assert.equal(conflict.data.code, 'RECORDING_STATE_CONFLICT');
+    const after = await h.db.meetingRecording.findUniqueOrThrow({
+      where: { id: recording.id },
+    });
+    assert.equal(after.status, 'PROCESSING');
+    assert.equal(after.failureCode, 'MERGE_PENDING');
+  });
+
+  test('RECORDING-22: queue reports position & 15m expiry, cancels immediately when requester leaves, and expires stale queue entries', async () => {
+    const capacity = process.env.MEETING_RECORDING_MAX_CONCURRENT;
+    const queueTtl = process.env.MEETING_RECORDING_QUEUE_MAX_WAIT_MS;
+    process.env.MEETING_RECORDING_MAX_CONCURRENT = '1';
+    try {
+      const activeRoom = await h.instant();
+      await h.readyRecording(activeRoom, {
+        status: 'RECORDING',
+        completedAt: null,
+      });
+
+      const queuedRoom1 = await h.instant();
+      await h.join(queuedRoom1);
+      await h.recordings.grantRecording(
+        queuedRoom1.joinToken,
+        h.actors.host.id,
+        h.actors.member.id,
+        true,
+      );
+      const start1 = await h.request(`/${queuedRoom1.joinToken}/recordings`, {
+        actor: h.actors.member,
+        method: 'POST',
+        body: {},
+        headers: { 'idempotency-key': randomUUID() },
+        status: 202,
+      });
+
+      const queuedRoom2 = await h.instant();
+      const start2 = await h.request(`/${queuedRoom2.joinToken}/recordings`, {
+        method: 'POST',
+        body: {},
+        headers: { 'idempotency-key': randomUUID() },
+        status: 202,
+      });
+
+      const status1 = await h.request(
+        `/${queuedRoom1.joinToken}/recordings/status`,
+        { actor: h.actors.member, status: 200 },
+      );
+      const status2 = await h.request(
+        `/${queuedRoom2.joinToken}/recordings/status`,
+        { status: 200 },
+      );
+      assert.equal(status1.payload.queuePosition, 1);
+      assert.ok(status1.payload.queueExpiresAt);
+      assert.equal(status2.payload.queuePosition, 2);
+
+      // Requester leaves queuedRoom1 -> queue cancels immediately and queuedRoom2 moves to position #1
+      await h.request(`/${queuedRoom1.joinToken}/leave`, {
+        actor: h.actors.member,
+        method: 'POST',
+        body: {},
+        status: 201,
+      });
+      h.worker.nextReconcileAt = h.worker.nextAutoAt = Date.now() + 60_000;
+      await h.worker.tick();
+      const cancelled1 = await h.db.meetingRecording.findUniqueOrThrow({
+        where: { id: start1.payload.id },
+      });
+      assert.equal(cancelled1.status, 'FAILED');
+      assert.equal(cancelled1.failureCode, 'START_CANCELLED');
+
+      const status2After = await h.request(
+        `/${queuedRoom2.joinToken}/recordings/status`,
+        { status: 200 },
+      );
+      assert.equal(status2After.payload.queuePosition, 1);
+
+      // Simulate 15-minute wait expiration on queuedRoom2
+      process.env.MEETING_RECORDING_QUEUE_MAX_WAIT_MS = '50';
+      await new Promise((r) => setTimeout(r, 80));
+      h.worker.reconcileCursor = undefined;
+      await h.worker.reconcile();
+      const timedOut2 = await h.db.meetingRecording.findUniqueOrThrow({
+        where: { id: start2.payload.id },
+      });
+      assert.equal(timedOut2.status, 'FAILED');
+      assert.equal(timedOut2.failureCode, 'QUEUE_TIMEOUT');
+    } finally {
+      if (capacity === undefined)
+        delete process.env.MEETING_RECORDING_MAX_CONCURRENT;
+      else process.env.MEETING_RECORDING_MAX_CONCURRENT = capacity;
+      if (queueTtl === undefined)
+        delete process.env.MEETING_RECORDING_QUEUE_MAX_WAIT_MS;
+      else process.env.MEETING_RECORDING_QUEUE_MAX_WAIT_MS = queueTtl;
+    }
   });
 }

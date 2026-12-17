@@ -36,7 +36,7 @@ export function recordingButtonState(
     if (pending.stopping) return "Stopping…";
     if (pending.starting) return "Starting…";
 
-    return recordingControlLabel(state?.recording);
+    return recordingControlLabel(state?.recording, state?.queuePosition);
   }
 
   return { canControl, disabled, loading, label: label() };
@@ -44,13 +44,17 @@ export function recordingButtonState(
 
 export function recordingControlLabel(
   recording: RecordingRoomStatus["recording"] | undefined,
+  queuePosition?: number | null,
 ) {
   if (!recording) return "Record";
   if (recording.stopRequestedAt)
     return recording.stoppedAt || recording.failureCode
       ? "Processing…"
       : "Stopping…";
-  if (recording.failureCode === "WAITING_FOR_CAPACITY") return "Queued";
+  if (recording.failureCode === "WAITING_FOR_CAPACITY")
+    return queuePosition && queuePosition > 0
+      ? `Queued (#${queuePosition})`
+      : "Queued";
   const labels = {
     STARTING: "Starting…",
     RECORDING: "Recording",

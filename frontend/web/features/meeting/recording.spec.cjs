@@ -864,3 +864,110 @@ test("recording access uses current profile photos with snapshot fallback", () =
   )[0];
   assert.equal(avatar.props.src, "private/current-avatar");
 });
+
+test("queue position, countdown timer, timeout message and turn notification render accurately", () => {
+  const { recordingControlLabel } = load(
+    "features/meeting/utils/recording-control-label.ts",
+  );
+  const { recordingFailureMessage } = load(
+    "features/meeting/utils/recording-errors.ts",
+  );
+  assert.equal(
+    recordingControlLabel(
+      { status: "STARTING", failureCode: "WAITING_FOR_CAPACITY" },
+      2,
+    ),
+    "Queued (#2)",
+  );
+  assert.match(
+    recordingFailureMessage("QUEUE_TIMEOUT", "FAILED"),
+    /15-minute recording queue wait limit expired/,
+  );
+
+  let data = {
+    queuePosition: 2,
+    queueExpiresAt: new Date(Date.now() + 870_000).toISOString(),
+    recording: {
+      id: "rec-queue-1",
+      status: "STARTING",
+      failureCode: "WAITING_FOR_CAPACITY",
+      stopRequestedAt: null,
+      stoppedAt: null,
+    },
+  };
+  const { MeetingRecordingBanner } = load(
+    "features/meeting/components/room/meeting-recording-banner.tsx",
+    {
+      "../../hooks/useMeetingRecording": {
+        useMeetingRecordingStatus: () => ({ query: { data } }),
+      },
+      "../../utils/meeting-room.utils": {
+        formatElapsedTime: (secs) => `${Math.floor(secs / 60)}m`,
+      },
+    },
+  );
+  const html = renderToStaticMarkup(
+    React.createElement(MeetingRecordingBanner, {
+      joinToken: "meeting",
+      meetingId: "meeting",
+    }),
+  );
+  assert.match(html, /Queued \(#2 · 14m left\)\. Keep this tab open\./);
+});
+
+test("host recording permission dialog displays total requests (>50) and Previous/Next navigation", () => {
+  const { MeetingRecordingRequests } = load(
+    "features/meeting/components/room/meeting-recording-requests.tsx",
+    {
+      "@/components/ui/dialog": {
+        Dialog: ({ open, children }) =>
+          open ? React.createElement("div", { "data-dialog": true }, children) : null,
+        DialogContent: ({ children }) => React.createElement("div", null, children),
+        DialogTitle: ({ children }) => React.createElement("h2", null, children),
+        DialogDescription: ({ children }) => React.createElement("p", null, children),
+      },
+      "../ui/meeting-form-controls": {
+        MeetingButton: ({ children, disabled }) =>
+          React.createElement("button", { disabled }, children),
+      },
+      "../common/meeting-room-control-button": {
+        MeetingRoomControlButton: ({ label }) =>
+          React.createElement("button", null, label),
+      },
+    },
+  );
+  const html = renderToStaticMarkup(
+    React.createElement(MeetingRecordingRequests, {
+      state: {
+        capabilities: { canGrantRecord: true },
+        recordingRequestsTotal: 64,
+        recordingRequestsPage: 1,
+        recordingRequestsLimit: 20,
+        recordingRequestsTotalPages: 4,
+        recordingRequests: [
+          {
+            id: "req-1",
+            status: "PENDING",
+            requestedAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            displayName: "Alice",
+          },
+          {
+            id: "req-2",
+            status: "PENDING",
+            requestedAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            displayName: "Bob",
+          },
+        ],
+      },
+      saving: false,
+      onAnswer() {},
+    }),
+  );
+  assert.match(html, /Requests \(64\)/);
+  assert.match(html, /1 \/ 64/);
+  assert.match(html, /63 other request\(s\) waiting\./);
+  assert.match(html, /Previous/);
+  assert.match(html, /Next/);
+});
