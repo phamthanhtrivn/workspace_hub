@@ -86,6 +86,7 @@ export class MeetingRecordingSegmentsService {
           create: { recordingId: recording.id, kind: 'MERGE' },
           update: {},
         });
+
       return true;
     });
   }
@@ -98,6 +99,7 @@ export class MeetingRecordingSegmentsService {
   ) {
     if (recording.status === 'COMPLETED') {
       await this.queueCleanup(recording.id);
+
       return false;
     }
     if (
@@ -169,16 +171,20 @@ export class MeetingRecordingSegmentsService {
           version: { increment: 1 },
         },
       });
-      if (result.count) {
-        for (const kind of ['NOTIFY', 'CLEANUP'])
-          await tx.meetingRecordingJob.upsert({
-            where: { recordingId_kind: { recordingId: recording.id, kind } },
-            create: { recordingId: recording.id, kind },
-            update: {},
-          });
-      }
+      if (!result.count)
+        throw new RecordingJobPending(
+          'Reload recording before committing merge',
+        );
+      for (const kind of ['NOTIFY', 'CLEANUP'])
+        await tx.meetingRecordingJob.upsert({
+          where: { recordingId_kind: { recordingId: recording.id, kind } },
+          create: { recordingId: recording.id, kind },
+          update: {},
+        });
+
       return result;
     });
+
     return Boolean(changed.count);
   }
 

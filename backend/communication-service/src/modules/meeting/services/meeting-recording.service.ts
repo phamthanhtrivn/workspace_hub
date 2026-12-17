@@ -15,7 +15,7 @@ import {
 } from '../dto/meeting-recording.dto';
 import {
   ACTIVE_RECORDING_STATUSES,
-  RECORDING_CAPACITY_STATUSES,
+  enqueueRecordingStop,
   recordingSegmentKey,
   recordingCapabilities,
   recordingError,
@@ -23,14 +23,20 @@ import {
 import { MeetingRecordingMediaService } from './meeting-recording-media.service';
 import { MeetingRecordingRequestsService } from './meeting-recording-requests.service';
 import { recordingWorkerEvents } from '../utils/recording-worker-events';
+import {
+  shouldQueue,
+  firstWaiting,
+  availableSlots,
+} from '../utils/recording-capacity';
 
-const recordingInclude = {
-  meeting: { select: { title: true, joinToken: true } },
-  permissions: { select: { userId: true, canDownload: true } },
-} satisfies Prisma.MeetingRecordingInclude;
-type RecordingWithAccess = Prisma.MeetingRecordingGetPayload<{
-  include: typeof recordingInclude;
-}>;
+import {
+  recordingInclude,
+  RecordingWithAccess,
+  recordingListFilter,
+  canDownloadRecording,
+  presentRecording,
+} from '../utils/recording-library';
+
 type RecordingAccessGrant = {
   recordingId: string;
   grantedBy: string;
@@ -61,11 +67,14 @@ export class MeetingRecordingService {
         status: { in: ACTIVE_RECORDING_STATUSES },
       },
     });
-    const readiness = await this.liveKit.recordingReadiness();
-    const available = readiness.ready;
-    const captureSubscribers =
-      recording?.startedBy === userId && recording.layout.startsWith('app:')
-        ? await this.liveKit
+    const [readiness, requests, captureSubscribers] = await Promise.all([
+      this.liveKit.recordingReadiness(),
+      this.requests?.snapshot(meeting, participant),
+      recording?.startedBy === userId &&
+      recording.layout.startsWith('app:') &&
+      ['STARTING', 'RECORDING'].includes(recording.status) &&
+      recording.failureCode !== 'WAITING_FOR_CAPACITY'
+        ? this.liveKit
             .createRoomServiceClient()
             .listParticipants(meeting.roomName)
             .then((participants) =>
@@ -80,12 +89,14 @@ export class MeetingRecordingService {
                   recorder: p.kind === ParticipantInfo_Kind.EGRESS,
                 })),
             )
-            .catch(() => [])
-        : [];
+            .catch(() => null)
+        : [],
+    ]);
+    const available = readiness.ready;
     const capabilities = recordingCapabilities(participant, recording, userId);
 
     return {
-      ...(await this.requests?.snapshot(meeting, participant)),
+      ...requests,
       meetingId: meeting.id,
       ownerId: meeting.createdBy,
       captureSubscribers,
@@ -264,7 +275,7 @@ export class MeetingRecordingService {
             'RECORDING_ALREADY_ACTIVE',
             'A recording is already active or processing',
           );
-        const queued = await this.shouldQueue(tx);
+        const queued = await shouldQueue(tx);
         const title = `${meeting.title} — recording`;
         await tx.meetingRecording.create({
           data: {
@@ -371,37 +382,14 @@ export class MeetingRecordingService {
         recording.stopRequestedAt
       )
         return { id: recording.id, status: recording.status };
-      await tx.meetingRecording.update({
-        where: { id: recordingId },
-        data: {
-          stopRequestedAt: new Date(),
-          stoppedBy: userId,
-          status: 'PROCESSING',
-          version: { increment: 1 },
-        },
-      });
-      await tx.meetingRecordingJob.upsert({
-        where: { recordingId_kind: { recordingId, kind: 'STOP' } },
-        create: { recordingId, kind: 'STOP', requestKey },
-        update: {
-          state: 'PENDING',
-          attempts: 0,
-          leaseToken: null,
-          leaseUntil: null,
-          nextAttemptAt: new Date(),
-        },
-      });
-      if (recording.segmentKey && recording.status === 'PAUSED') {
-        await tx.meetingRecording.update({
-          where: { id: recordingId },
-          data: { failureCode: 'MERGE_PENDING' },
-        });
-        await tx.meetingRecordingJob.upsert({
-          where: { recordingId_kind: { recordingId, kind: 'MERGE' } },
-          create: { recordingId, kind: 'MERGE' },
-          update: {},
-        });
-      }
+      if (recording.failureCode === 'MERGE_PENDING')
+        return { id: recordingId, status: recording.status };
+      if (!(await enqueueRecordingStop(tx, recording, userId, requestKey)))
+        recordingError(
+          409,
+          'RECORDING_STATE_CONFLICT',
+          'Recording changed. Refresh and try again.',
+        );
 
       return { id: recordingId, status: MeetingRecordingStatus.PROCESSING };
     });
@@ -552,7 +540,7 @@ export class MeetingRecordingService {
             'Recording duration limit reached',
           );
       }
-      const queued = operation === 'RESUME' && (await this.shouldQueue(tx));
+      const queued = operation === 'RESUME' && (await shouldQueue(tx));
       const status =
         operation === 'PAUSE'
           ? MeetingRecordingStatus.PAUSING
@@ -700,18 +688,6 @@ export class MeetingRecordingService {
   }
 
   async list(userId: string, query: ListRecordingsDto, joinToken?: string) {
-    const fromDate = query.fromDate ? new Date(query.fromDate) : undefined;
-    const toDate = query.toDate ? new Date(query.toDate) : undefined;
-    if (
-      (fromDate && !Number.isFinite(fromDate.getTime())) ||
-      (toDate && !Number.isFinite(toDate.getTime())) ||
-      (fromDate && toDate && fromDate >= toDate)
-    )
-      recordingError(
-        400,
-        'RECORDING_DATE_RANGE_INVALID',
-        'Choose a valid recording date range.',
-      );
     let meetingId = query.meetingId;
     if (joinToken) {
       const meeting = await this.prisma.meeting.findUnique({
@@ -722,25 +698,7 @@ export class MeetingRecordingService {
         recordingError(404, 'MEETING_NOT_FOUND', 'Meeting not found');
       meetingId = meeting.id;
     }
-    const access: Prisma.MeetingRecordingWhereInput =
-      query.scope === 'owned'
-        ? { ownerId: userId }
-        : query.scope === 'shared'
-          ? { ownerId: { not: userId }, permissions: { some: { userId } } }
-          : {
-              OR: [{ ownerId: userId }, { permissions: { some: { userId } } }],
-            };
-    const where: Prisma.MeetingRecordingWhereInput = {
-      AND: [access, { status: { not: 'DELETED' } }],
-      ...(fromDate || toDate
-        ? { requestedAt: { gte: fromDate, lt: toDate } }
-        : {}),
-      meetingId,
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.search?.trim()
-        ? { title: { contains: query.search.trim(), mode: 'insensitive' } }
-        : {}),
-    };
+    const where = recordingListFilter(userId, query, meetingId);
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     const [total, recordings] = await this.prisma.$transaction([
@@ -758,7 +716,7 @@ export class MeetingRecordingService {
     ]);
 
     return {
-      items: recordings.map((recording) => this.present(recording, userId)),
+      items: recordings.map((recording) => presentRecording(recording, userId)),
       page,
       limit,
       total,
@@ -767,12 +725,12 @@ export class MeetingRecordingService {
   }
 
   async detail(id: string, userId: string) {
-    return this.present(await this.assertAccess(id, userId), userId);
+    return presentRecording(await this.assertAccess(id, userId), userId);
   }
 
   async url(id: string, userId: string, download: boolean) {
     const recording = await this.assertAccess(id, userId);
-    if (download && !this.present(recording, userId).capabilities.canDownload)
+    if (download && !canDownloadRecording(recording, userId))
       recordingError(403, 'RECORDING_FORBIDDEN', 'Downloading is not allowed');
     if (recording.status !== 'COMPLETED' || !recording.s3Key)
       recordingError(409, 'RECORDING_NOT_READY', 'Recording is not ready');
@@ -781,7 +739,7 @@ export class MeetingRecordingService {
       download,
     );
     const current = await this.assertAccess(id, userId);
-    if (download && !this.present(current, userId).capabilities.canDownload)
+    if (download && !canDownloadRecording(current, userId))
       recordingError(403, 'RECORDING_FORBIDDEN', 'Downloading is not allowed');
 
     return signed;
@@ -1118,68 +1076,12 @@ export class MeetingRecordingService {
     }
   }
 
-  private present(recording: RecordingWithAccess, userId: string) {
-    const owner = recording.ownerId === userId;
-
-    return {
-      id: recording.id,
-      meetingId: recording.meetingId,
-      joinToken: recording.meeting.joinToken,
-      meetingTitle: recording.meeting.title,
-      title: recording.title,
-      ownerId: recording.ownerId,
-      startedBy: recording.startedBy,
-      stoppedBy: recording.stoppedBy,
-      status: recording.status,
-      layout: recording.layout,
-      requestedAt: recording.requestedAt,
-      startedAt: recording.startedAt,
-      stoppedAt: recording.stoppedAt,
-      completedAt: recording.completedAt,
-      durationSeconds: recording.durationSeconds,
-      sizeBytes: recording.sizeBytes?.toString() ?? null,
-      failureCode: recording.failureCode,
-      version: recording.version,
-      capabilities: {
-        canView: true,
-        canDownload:
-          owner ||
-          Boolean(
-            recording.permissions.find((p) => p.userId === userId)?.canDownload,
-          ),
-        canManage: owner,
-      },
-    };
-  }
-
-  private async shouldQueue(tx: Prisma.TransactionClient) {
-    const slots = await this.availableSlots(tx);
-
-    return slots <= 0 || Boolean(await this.firstWaiting(tx));
-  }
-
-  private firstWaiting(tx: Prisma.TransactionClient) {
-    return tx.meetingRecordingJob.findFirst({
-      where: {
-        kind: 'START',
-        state: 'WAITING',
-        recording: {
-          status: 'STARTING',
-          stopRequestedAt: null,
-          meeting: { status: 'LIVE' },
-        },
-      },
-      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
-      select: { id: true, recordingId: true },
-    });
-  }
-
   async admitWaitingRecordings() {
-    if (!(await this.firstWaiting(this.prisma))) return;
+    if (!(await firstWaiting(this.prisma))) return;
     await this.prisma.$transaction(async (tx) => {
-      const slots = await this.availableSlots(tx);
+      const slots = await availableSlots(tx);
       for (let i = 0; i < Math.min(slots, 8); i++) {
-        const job = await this.firstWaiting(tx);
+        const job = await firstWaiting(tx);
         if (!job) break;
         const claimed = await tx.meetingRecording.updateMany({
           where: {
@@ -1197,38 +1099,6 @@ export class MeetingRecordingService {
         });
       }
     });
-  }
-
-  private async availableSlots(tx: Prisma.TransactionClient) {
-    const configured = Number(
-      process.env.MEETING_RECORDING_MAX_CONCURRENT?.trim() || 1,
-    );
-    const limit =
-      Number.isSafeInteger(configured) && configured >= 0 ? configured : 1;
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(61009001)`;
-    const activeCount = await tx.meetingRecording.count({
-      where: {
-        status: { in: RECORDING_CAPACITY_STATUSES },
-        // The Egress has ended by the time its output needs verification or assembly.
-        OR: [
-          { failureCode: null },
-          {
-            failureCode: {
-              notIn: [
-                'WAITING_FOR_CAPACITY',
-                'VERIFYING_UPLOAD',
-                'UPLOAD_RECOVERY_PENDING',
-                'MERGE_PENDING',
-              ],
-            },
-          },
-        ],
-      },
-    });
-    if (!limit)
-      recordingError(503, 'RECORDING_UNAVAILABLE', 'Recording is disabled');
-
-    return limit - activeCount;
   }
 
   private requestKey(

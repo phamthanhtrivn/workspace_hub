@@ -56,6 +56,8 @@ export function useMeetingTabCapture(
   }, [room]);
 
   useEffect(() => {
+    // A failed lookup is not a revocation. A successful empty list is.
+    if (subscribers === null) return;
     hidden.current = subscribers;
     restrictCapture();
   }, [subscribers, restrictCapture]);
@@ -102,6 +104,7 @@ export function useMeetingTabCapture(
     const track = trackRef.current;
     trackRef.current = null;
     if (!track) return;
+    hidden.current = [];
     track.stop();
     const local = room.localParticipant;
     await publishing.current?.catch(() => undefined);
@@ -166,16 +169,12 @@ export function useMeetingTabCapture(
     const track = new LocalVideoTrack(mediaTrack);
     track.source = Track.Source.Unknown;
     trackRef.current = track;
-    mediaTrack.addEventListener(
-      "ended",
-      () => {
-        if (trackRef.current === track) {
-          endedRef.current();
-          void release();
-        }
-      },
-      { once: true },
-    );
+    const endCapture = () => {
+      if (trackRef.current !== track) return;
+      endedRef.current();
+      void release();
+    };
+    mediaTrack.addEventListener("ended", endCapture, { once: true });
     mediaTrack.addEventListener("capturehandlechange", () => {
       const current = mediaTrack.getCaptureHandle?.();
       if (
@@ -183,8 +182,7 @@ export function useMeetingTabCapture(
         (current?.handle !== handleRef.current ||
           current.origin !== window.location.origin)
       ) {
-        endedRef.current();
-        void release();
+        endCapture();
       }
     });
     try {

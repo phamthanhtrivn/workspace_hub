@@ -23,7 +23,7 @@ import {
   recordingErrorIsPermanent,
 } from "../utils/recording-errors";
 
-export function useMeetingRecording(
+export function useMeetingRecordingStatus(
   joinToken: string,
   meetingId: string,
   observeOnly = false,
@@ -37,10 +37,6 @@ export function useMeetingRecording(
     });
     void client.invalidateQueries({ queryKey: ["meeting-recordings", userId] });
   }, [client, joinToken, userId]);
-  const handleMutationError = (error: unknown) => {
-    showMeetingActionError(error, recordingErrorMessage(error));
-    refresh();
-  };
   const connected = useRecordingEvents(refresh, meetingId, !observeOnly);
   const query = useQuery({
     queryKey: ["meeting-recording-status", userId, joinToken],
@@ -77,6 +73,17 @@ export function useMeetingRecording(
 
     return () => window.clearTimeout(timer);
   }, [query.data, observeOnly, client, userId, joinToken]);
+
+  return { query, refresh };
+}
+
+function useMeetingRecordingActions(joinToken: string, refresh: () => void) {
+  const userId = useAppSelector((state) => state.auth.userId);
+  const client = useQueryClient();
+  const handleMutationError = (error: unknown) => {
+    showMeetingActionError(error, recordingErrorMessage(error));
+    refresh();
+  };
   const start = useMutation({
     mutationFn: ({
       layout,
@@ -146,7 +153,6 @@ export function useMeetingRecording(
   });
 
   return {
-    query,
     start,
     stop,
     pause,
@@ -155,4 +161,11 @@ export function useMeetingRecording(
     requestPermission,
     answerPermissionRequest,
   };
+}
+
+export function useMeetingRecording(joinToken: string, meetingId: string) {
+  const { query, refresh } = useMeetingRecordingStatus(joinToken, meetingId);
+  const actions = useMeetingRecordingActions(joinToken, refresh);
+
+  return { query, ...actions };
 }

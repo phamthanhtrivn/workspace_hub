@@ -65,8 +65,14 @@ test("tab capture restricts subscriptions before publishing and preserves normal
     remoteParticipants: new Map([["member", { identity: "member" }]]),
     on(_, fn) { sync = fn; },
   };
+  const refs = [];
+  let cursor = 0;
   const { useMeetingTabCapture } = load("features/meeting/hooks/useMeetingTabCapture.ts", {
-    react: { useCallback: fn => fn, useEffect: fn => fn(), useRef: current => ({ current }) },
+    react: {
+      useCallback: fn => fn,
+      useEffect: fn => fn(),
+      useRef: current => (refs[cursor++] ??= { current }),
+    },
     "@livekit/components-react": { useRoomContext: () => room },
     "livekit-client": { RoomEvent: {}, Track: { Source: {} }, LocalVideoTrack: class { stop() {} } },
     sonner: { toast: {} },
@@ -91,6 +97,14 @@ test("tab capture restricts subscriptions before publishing and preserves normal
       { participantIdentity: "member", allowAll: false, allowedTrackSids: ["mic"] },
       { participantIdentity: "egress", allowAll: true, allowedTrackSids: [] },
     ]);
+    const allowed = rules.at(-1);
+    cursor = 0;
+    useMeetingTabCapture("room", () => {}, undefined, null);
+    sync();
+    assert.deepEqual(rules.at(-1), allowed, "temporary lookup failure preserves the last grant");
+    cursor = 0;
+    useMeetingTabCapture("room", () => {}, undefined, []);
+    assert.deepEqual(rules.at(-1).entries.map(p => p.participantIdentity), ["member"]);
     await hook.release();
     assert.equal(rules.at(-1).all, true);
   } finally {
@@ -163,7 +177,7 @@ test("the in-room banner distinguishes stopping from verifying or combining the 
     "features/meeting/components/room/meeting-recording-banner.tsx",
     {
       "../../hooks/useMeetingRecording": {
-        useMeetingRecording: () => ({ query: { data: { recording } } }),
+        useMeetingRecordingStatus: () => ({ query: { data: { recording } } }),
       },
       "../../utils/meeting-room.utils": { formatElapsedTime: () => "00:00" },
     },
@@ -270,6 +284,7 @@ function recordingControls({
     {
       react: {
         ...React,
+        useRef: (current) => ({ current }),
         useEffect() {},
         useState: (initial) => [initial === null ? "start" : initial, () => {}],
       },
@@ -328,9 +343,6 @@ function recordingControls({
           isCapturing: () => !captureEnded,
         }),
       },
-      "../../utils/recording-control-label": {
-        recordingControlLabel: () => "Record",
-      },
       "../common/meeting-room-control-button": {
         MeetingRoomControlButton: "button",
       },
@@ -386,6 +398,12 @@ test("recording controls explain availability checks and status request failures
 test("capture ending during Start stops the accepted recording even before the query refreshes", async () => {
   const f = recordingControls({ captureEnded: true });
   await f.submit();
+  assert.equal(f.counts().stops, 1);
+});
+
+test("repeated capture-ended callbacks send one Stop per accepted recording", async () => {
+  const f = recordingControls({ captureEnded: true });
+  await Promise.all([f.submit(), f.submit()]);
   assert.equal(f.counts().stops, 1);
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { showMeetingActionError } from "../../utils/meeting-action-errors";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Circle, Square, Pause, Play, Hand } from "lucide-react";
 import {
   Dialog,
@@ -15,7 +15,7 @@ import { useMeetingTabCapture } from "../../hooks/useMeetingTabCapture";
 import { MeetingRoomControlButton } from "../common/meeting-room-control-button";
 import { MeetingButton } from "../ui/meeting-form-controls";
 import { MeetingRecordingRequests } from "./meeting-recording-requests";
-import { recordingControlLabel } from "../../utils/recording-control-label";
+import { recordingButtonState } from "../../utils/recording-control-label";
 import { recordingErrorMessage } from "../../utils/recording-errors";
 
 export function MeetingRecordingControls({
@@ -44,11 +44,23 @@ export function MeetingRecordingControls({
     state?.recording?.status === "PROCESSING" &&
     Boolean(state.recording.stoppedAt);
   const [capturing, setCapturing] = useState(false);
+  const stoppingId = useRef<string | null>(null);
+  const stopOnce = async (id: string) => {
+    if (stoppingId.current === id) return;
+    stoppingId.current = id;
+    try {
+      await stop.mutateAsync({ id, key: crypto.randomUUID() });
+      setDialog(null);
+    } catch {
+      // The mutation hook reports the failure. Allow a manual retry.
+      if (stoppingId.current === id) stoppingId.current = null;
+    }
+  };
   const { capture, release, isCapturing } = useMeetingTabCapture(
     joinToken,
     () => {
       if (state?.recording && !state.recording.stopRequestedAt)
-        stop.mutate({ id: state.recording.id, key: crypto.randomUUID() });
+        void stopOnce(state.recording.id);
     },
     state?.recording?.status === "RECORDING" ? state.recording.id : undefined,
     state?.captureSubscribers,
@@ -56,9 +68,14 @@ export function MeetingRecordingControls({
   useEffect(() => {
     if (!active || captureFinished) void release();
   }, [active, captureFinished, release]);
-  const canControl = active
-    ? state?.capabilities.canStop
-    : state?.capabilities.canStart;
+  const { canControl, disabled, loading, label } = recordingButtonState(state, {
+    checking: query.isPending,
+    failed: query.isError,
+    starting: capturing || start.isPending,
+    stopping: stop.isPending,
+    transitioning: pause.isPending || resume.isPending,
+    requesting: requestPermission.isPending,
+  });
   const processing = Boolean(
     state?.recording?.stopRequestedAt ||
     state?.recording?.status === "PROCESSING",
@@ -82,31 +99,6 @@ export function MeetingRecordingControls({
       ? "The recording is being processed."
       : (!active && state?.unavailableReason) || permissionMessage);
   const needsPermission = state?.needsRecordingPermission;
-  const requesting = state?.recordingRequest?.status === "PENDING";
-  const disabled =
-    checkingStatus ||
-    capturing ||
-    query.isError ||
-    start.isPending ||
-    stop.isPending ||
-    pause.isPending ||
-    resume.isPending ||
-    (needsPermission
-      ? requestPermission.isPending ||
-        !state?.canRequestRecording ||
-        !state?.recordingAvailable
-      : !canControl);
-  const label = checkingStatus
-    ? "Checking…"
-    : needsPermission
-      ? requesting
-        ? "Request pending"
-        : "Ask to record"
-      : stop.isPending
-        ? "Stopping…"
-        : capturing || start.isPending
-          ? "Starting…"
-          : recordingControlLabel(state?.recording);
 
   const submit = async () => {
     if (dialog === "start") {
@@ -121,8 +113,7 @@ export function MeetingRecordingControls({
           key: crypto.randomUUID(),
         });
         // The picker stream can end before the status query learns the accepted recording ID.
-        if (!isCapturing())
-          await stop.mutateAsync({ id: result.id, key: crypto.randomUUID() });
+        if (!isCapturing()) await stopOnce(result.id);
         setDialog(null);
       } catch (error) {
         await release();
@@ -138,8 +129,7 @@ export function MeetingRecordingControls({
         setCapturing(false);
       }
     } else if (state?.recording) {
-      stop.mutate({ id: state.recording.id, key: crypto.randomUUID() });
-      setDialog(null);
+      await stopOnce(state.recording.id);
     }
   };
 
@@ -159,13 +149,7 @@ export function MeetingRecordingControls({
           icon={needsPermission ? Hand : active ? Square : Circle}
           active={active && !needsPermission}
           disabled={disabled}
-          loading={
-            checkingStatus ||
-            capturing ||
-            start.isPending ||
-            stop.isPending ||
-            requestPermission.isPending
-          }
+          loading={loading}
           onClick={() => {
             if (needsPermission) {
               requestPermission.mutate();

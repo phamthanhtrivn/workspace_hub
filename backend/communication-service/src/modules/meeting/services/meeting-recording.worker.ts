@@ -32,6 +32,7 @@ import { MeetingEvent } from '../../socket/meeting/meeting-socket.events';
 import { recordingWorkerEvents } from '../utils/recording-worker-events';
 import {
   ACTIVE_RECORDING_STATUSES,
+  enqueueRecordingStop,
   egressDate,
   recordingCapabilities,
 } from '../utils/meeting-recording.utils';
@@ -521,7 +522,11 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     }
     for (const recording of recordings) {
       try {
-        if (recording.meeting.status !== 'LIVE' && !recording.stopRequestedAt) {
+        if (
+          recording.meeting.status !== 'LIVE' &&
+          !recording.stopRequestedAt &&
+          recording.failureCode !== 'MERGE_PENDING'
+        ) {
           await this.queueStop(recording);
           continue; // Reload the committed stop before applying a late completion.
         }
@@ -548,6 +553,22 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
               create: { recordingId: recording.id, kind: 'MERGE' },
               update: {},
             });
+            if (job.state === 'DONE')
+              await this.prisma.meetingRecordingJob.updateMany({
+                where: {
+                  id: job.id,
+                  state: 'DONE',
+                  recording: {
+                    status: 'PROCESSING',
+                    failureCode: 'MERGE_PENDING',
+                  },
+                },
+                data: {
+                  state: 'PENDING',
+                  attempts: 0,
+                  nextAttemptAt: new Date(),
+                },
+              });
             if (job.state === 'FAILED')
               await this.fail(recording.id, 'RECORDING_MERGE_FAILED');
           }
@@ -612,16 +633,8 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
               recordingId_kind: { recordingId: recording.id, kind: 'START' },
             },
           });
-          const requestedAt = start?.dispatchedAt ?? recording.updatedAt;
-          if (
-            Date.now() - requestedAt.getTime() >
-            START_CONFIRMATION_TIMEOUT_MS
-          )
-            // A START RPC can finish before the template sends its actual start signal.
-            // Do not fail a recording that a concurrent webhook just promoted to RECORDING.
-            await this.fail(recording.id, 'START_UNCONFIRMED', {
-              status: 'STARTING',
-            });
+          if (this.startExpired(recording, start?.dispatchedAt))
+            await this.expireStart(recording, start?.dispatchedAt);
         }
         if (
           (recording.status === 'PROCESSING' ||
@@ -649,57 +662,11 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
   }
 
   private async queueStop(recording: MeetingRecording) {
-    await this.prisma.$transaction(async (tx) => {
-      const requested = await tx.meetingRecording.updateMany({
-        where: {
-          id: recording.id,
-          status: { in: ACTIVE_RECORDING_STATUSES },
-          stopRequestedAt: null,
-          version: recording.version,
-        },
-        data: {
-          stopRequestedAt: new Date(),
-          status: 'PROCESSING',
-          version: { increment: 1 },
-        },
-      });
-      if (!requested.count) return;
-      if (
-        recording.segmentKey &&
-        (recording.status === 'PAUSED' ||
-          recording.failureCode === 'MERGE_PENDING')
-      ) {
-        await tx.meetingRecording.updateMany({
-          where: {
-            id: recording.id,
-            status: { in: ACTIVE_RECORDING_STATUSES },
-          },
-          data: { status: 'PROCESSING', failureCode: 'MERGE_PENDING' },
-        });
-        await tx.meetingRecordingJob.upsert({
-          where: {
-            recordingId_kind: { recordingId: recording.id, kind: 'MERGE' },
-          },
-          create: { recordingId: recording.id, kind: 'MERGE' },
-          update: {},
-        });
-
-        return;
-      }
-      await tx.meetingRecordingJob.upsert({
-        where: {
-          recordingId_kind: { recordingId: recording.id, kind: 'STOP' },
-        },
-        create: { recordingId: recording.id, kind: 'STOP' },
-        update: {
-          state: 'PENDING',
-          attempts: 0,
-          leaseToken: null,
-          leaseUntil: null,
-          nextAttemptAt: new Date(),
-        },
-      });
-    });
+    if (recording.failureCode === 'MERGE_PENDING') return;
+    const changed = await this.prisma.$transaction((tx) =>
+      enqueueRecordingStop(tx, recording),
+    );
+    if (changed) recordingWorkerEvents.emit('wake');
   }
 
   private async runJob(job: MeetingRecordingJob) {
@@ -825,6 +792,25 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
           ),
         },
       });
+      if (retried.count && !retry && job.kind === 'START') {
+        const current = await this.prisma.meetingRecording.findUniqueOrThrow({
+          where: { id: job.recordingId },
+        });
+        if (current.status !== 'STARTING' && current.status !== 'PROCESSING')
+          return;
+        if (current.failureCode === 'MERGE_PENDING') return;
+        if (current.segmentIndex > 0 && !current.livekitEgressId) {
+          const latest =
+            await this.prisma.meetingRecordingJob.findUniqueOrThrow({
+              where: { id: job.id },
+            });
+          if (!latest.dispatchedAt) {
+            await this.finishUndispatchedResume(current);
+
+            return;
+          }
+        }
+      }
       if (retried.count && !retry)
         await this.fail(
           job.recordingId,
@@ -840,6 +826,35 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private startExpired(
+    recording: MeetingRecording,
+    dispatchedAt?: Date | null,
+  ) {
+    const since = dispatchedAt ?? recording.updatedAt ?? recording.requestedAt;
+
+    return Date.now() - since.getTime() > START_CONFIRMATION_TIMEOUT_MS;
+  }
+
+  private async expireStart(
+    recording: MeetingRecording,
+    dispatchedAt?: Date | null,
+  ) {
+    if (
+      !dispatchedAt &&
+      recording.segmentIndex > 0 &&
+      !recording.livekitEgressId
+    )
+      return this.finishUndispatchedResume(recording);
+    await this.fail(
+      recording.id,
+      dispatchedAt ? 'START_UNCONFIRMED' : 'RECORDING_UNAVAILABLE',
+      {
+        status: recording.status,
+        version: recording.version,
+      },
+    );
+  }
+
   private async startJob(
     recording: MeetingRecording & {
       meeting: { status: string; roomName: string };
@@ -847,8 +862,26 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     job: MeetingRecordingJob,
     leaseToken: string,
   ) {
-    if (!ACTIVE_RECORDING_STATUSES.includes(recording.status)) return;
-    const infos = await this.liveKit.listRecordings(recording.meeting.roomName);
+    if (
+      !['STARTING', 'PROCESSING'].includes(recording.status) ||
+      recording.failureCode === 'MERGE_PENDING'
+    )
+      return;
+    if (
+      !job.dispatchedAt &&
+      !recording.livekitEgressId &&
+      recording.segmentIndex > 0 &&
+      recording.stopRequestedAt
+    ) {
+      await this.finishUndispatchedResume(recording);
+
+      return;
+    }
+    // A new job cannot have started an Egress until its dispatch checkpoint is durable.
+    const infos =
+      job.dispatchedAt || recording.livekitEgressId
+        ? await this.liveKit.listRecordings(recording.meeting.roomName)
+        : [];
     const existing = infos.find(
       (info) =>
         info.egressId === recording.livekitEgressId ||
@@ -859,21 +892,12 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
 
       return;
     }
-    // Resume reuses the recording and START job; its deadline belongs to this segment.
-    const confirmationStartedAt =
-      job.dispatchedAt ?? recording.updatedAt ?? recording.requestedAt;
-    if (
-      Date.now() - confirmationStartedAt.getTime() >
-      START_CONFIRMATION_TIMEOUT_MS
-    ) {
-      await this.fail(
-        recording.id,
-        job.dispatchedAt ? 'START_UNCONFIRMED' : 'RECORDING_UNAVAILABLE',
-      );
+    if (this.startExpired(recording, job.dispatchedAt)) {
+      await this.expireStart(recording, job.dispatchedAt);
 
       return;
     }
-    if (job.dispatchedAt)
+    if (job.dispatchedAt || recording.livekitEgressId)
       throw new Error('Start may have been accepted; reconcile before retry');
     const participant = await this.prisma.meetingParticipant.findUnique({
       where: {
@@ -945,6 +969,21 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
 
   private async finishUndispatchedResume(recording: MeetingRecording) {
     const changed = await this.prisma.$transaction(async (tx) => {
+      // Serialize cancellation with the START dispatch checkpoint.
+      const claimed = await tx.meetingRecordingJob.updateMany({
+        where: {
+          recordingId: recording.id,
+          kind: 'START',
+          dispatchedAt: null,
+          recording: {
+            segmentIndex: recording.segmentIndex,
+            livekitEgressId: null,
+            status: { in: ['STARTING', 'PROCESSING'] },
+          },
+        },
+        data: { state: 'DONE', leaseToken: null, leaseUntil: null },
+      });
+      if (!claimed.count) return false;
       const saved = await tx.meetingRecording.updateMany({
         where: {
           id: recording.id,
@@ -956,14 +995,15 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         data: {
           status: 'PROCESSING',
           failureCode: 'MERGE_PENDING',
-          segmentIndex: { decrement: 1 },
+          segmentIndex: recording.segmentIndex - 1,
           segmentKey: null,
           stoppedAt: new Date(),
           stopRequestedAt: recording.stopRequestedAt ?? new Date(),
           version: { increment: 1 },
         },
       });
-      if (!saved.count) return false;
+      if (!saved.count)
+        throw new RecordingJobPending('Resume changed during cancellation');
       await tx.meetingRecordingJob.upsert({
         where: {
           recordingId_kind: { recordingId: recording.id, kind: 'MERGE' },
@@ -993,7 +1033,8 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
 
     if (active && recording.failureCode === 'MERGE_PENDING') return;
     if (active && recording.failureCode === 'WAITING_FOR_CAPACITY') {
-      const merge = recording.segmentIndex > 0;
+      if (recording.segmentIndex > 0)
+        return this.finishUndispatchedResume(recording);
       await this.prisma.$transaction(async (tx) => {
         const cancelled = await tx.meetingRecordingJob.updateMany({
           where: { recordingId: recording.id, kind: 'START', state: 'WAITING' },
@@ -1003,24 +1044,12 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         await tx.meetingRecording.update({
           where: { id: recording.id },
           data: {
-            // Resume reserved an index, but this segment was never dispatched.
-            ...(merge
-              ? { segmentIndex: { decrement: 1 }, segmentKey: null }
-              : {}),
-            status: merge ? 'PROCESSING' : 'FAILED',
-            failureCode: merge ? 'MERGE_PENDING' : 'START_CANCELLED',
+            status: 'FAILED',
+            failureCode: 'START_CANCELLED',
             stoppedAt: new Date(),
             version: { increment: 1 },
           },
         });
-        if (merge)
-          await tx.meetingRecordingJob.upsert({
-            where: {
-              recordingId_kind: { recordingId: recording.id, kind: 'MERGE' },
-            },
-            create: { recordingId: recording.id, kind: 'MERGE' },
-            update: {},
-          });
       });
       await this.publish(recording.id);
 

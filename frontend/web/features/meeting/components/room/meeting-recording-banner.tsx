@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useMeetingRecording } from "../../hooks/useMeetingRecording";
+import { useMeetingRecordingStatus } from "../../hooks/useMeetingRecording";
 import { formatElapsedTime } from "../../utils/meeting-room.utils";
 import { recordingElapsedSeconds } from "../../utils/recording-duration";
 import { recordingFailureMessage } from "../../utils/recording-errors";
@@ -14,7 +14,7 @@ export function MeetingRecordingBanner({
   joinToken: string;
   meetingId: string;
 }) {
-  const { query } = useMeetingRecording(joinToken, meetingId, true);
+  const { query } = useMeetingRecordingStatus(joinToken, meetingId, true);
   const recording = query.data?.recording;
   const stopped = Boolean(recording?.stopRequestedAt && recording.stoppedAt);
   const announced = useRef<string | null>(null);

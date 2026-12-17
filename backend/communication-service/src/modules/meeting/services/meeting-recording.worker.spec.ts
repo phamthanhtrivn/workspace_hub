@@ -434,3 +434,17 @@ void test('a late ACTIVE event wins over the startup timeout checked from an old
   assert.equal(f.recording.status, 'RECORDING');
   assert.equal(f.recording.failureCode, null);
 });
+
+void test('a resume expiring before dispatch preserves the previous segment', async () => {
+  const f = fixture();
+  Object.assign(f.recording, {
+    segmentIndex: 1,
+    segmentKey: 'part-1.mp4',
+    updatedAt: new Date(Date.now() - 11 * 60_000),
+  });
+  await f.control.startJob(f.recording, f.job, 'lease');
+  assert.equal(f.recording.status, 'PROCESSING');
+  assert.equal(f.recording.failureCode, 'MERGE_PENDING');
+  assert.equal(f.recording.segmentIndex, 0);
+  assert.equal(f.counts().starts, 0);
+});

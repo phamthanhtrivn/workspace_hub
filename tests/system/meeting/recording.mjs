@@ -700,6 +700,48 @@ export function registerRecordingTests(h) {
     }
   });
 
+  test('RECORDING-18: resume timeout preserves playable media and repairs a stale DONE merge', async () => {
+    const room = await h.instant();
+    const key = 'segments/' + randomUUID() + '.mp4';
+    const bytes = Buffer.from('previous segment');
+    const paused = await h.readyRecording(room, {
+      status: 'PAUSED', segmentKey: key, completedAt: null,
+    });
+    h.providers.objects.delete(paused.s3Key);
+    h.providers.objects.set(key, bytes);
+    await h.db.meetingRecordingSegment.create({
+      data: {
+        recordingId: paused.id, index: 0, s3Key: key,
+        livekitEgressId: 'EG_' + randomUUID(), sizeBytes: BigInt(bytes.length),
+        durationSeconds: 10, stoppedAt: new Date(),
+      },
+    });
+    await h.recordings.resume(room.joinToken, h.actors.host.id, paused.id, randomUUID());
+    const where = { id: paused.id };
+    await h.db.meetingRecording.update({
+      where, data: { updatedAt: new Date(Date.now() - 660000) },
+    });
+    await h.worker.reconcile();
+    const merge = { recordingId_kind: { recordingId: paused.id, kind: 'MERGE' } };
+    await h.db.meetingRecordingJob.update({ where: merge, data: { state: 'DONE' } });
+    await h.worker.reconcile();
+    const job = await h.db.meetingRecordingJob.findUniqueOrThrow({ where: merge });
+    assert.equal(job.state, 'PENDING');
+    const original = h.storage.copyRecording;
+    try {
+      h.storage.copyRecording = async (from, to) => {
+        h.providers.objects.set(to, h.providers.objects.get(from));
+      };
+      await h.worker.runJob(job);
+      const saved = await h.db.meetingRecording.findUniqueOrThrow({ where });
+      assert.equal(saved.status, 'COMPLETED');
+      assert.equal(saved.segmentIndex, 0);
+      assert.deepEqual(h.providers.objects.get(saved.s3Key), bytes);
+    } finally {
+      h.storage.copyRecording = original;
+    }
+  });
+
   test('RECORDING-17: a host resumes the original publisher tab', async () => {
     const room = await h.instant();
     await h.join(room);

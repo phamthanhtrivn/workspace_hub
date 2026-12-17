@@ -74,6 +74,7 @@ function fixture(count: number) {
     );
 
   return {
+    prisma,
     recording,
     parts,
     s3,
@@ -114,4 +115,15 @@ void test('missing segments and invalid output never complete or enqueue cleanup
   await assert.rejects(invalid.merge(), /verification failed/);
   assert.equal(invalid.recording.status, 'PROCESSING');
   assert.deepEqual(invalid.jobs, []);
+});
+
+void test('a concurrent version change retries the merge before marking it done', async () => {
+  const f = fixture(1);
+  const update = f.prisma.meetingRecording.updateMany;
+  f.prisma.meetingRecording.updateMany = async () => ({ count: 0 });
+  await assert.rejects(f.merge(), RecordingJobPending);
+  assert.deepEqual(f.jobs, []);
+  f.prisma.meetingRecording.updateMany = update;
+  assert.equal(await f.merge(), true);
+  assert.equal(f.recording.status, 'COMPLETED');
 });
