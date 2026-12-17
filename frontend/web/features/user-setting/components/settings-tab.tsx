@@ -31,11 +31,16 @@ const SettingsTab = React.memo(function SettingsTab() {
   const [settingsForm, setSettingsForm] = useState<UserSettings | null>(null);
 
   const [savedValue, setSavedValue] = useState("null");
-  const dirty = settingsForm !== null && JSON.stringify(settingsForm) !== savedValue;
+  const dirty =
+    settingsForm !== null && JSON.stringify(settingsForm) !== savedValue;
   useEffect(() => {
     if (settingsResponse?.data && !dirty) {
-      const settings = { ...settingsResponse.data, timezone: resolveTimezone(settingsResponse.data.timezone) };
-      setSettingsForm(settings); setSavedValue(JSON.stringify(settings));
+      const settings = {
+        ...settingsResponse.data,
+        timezone: resolveTimezone(settingsResponse.data.timezone),
+      };
+      setSettingsForm(settings);
+      setSavedValue(JSON.stringify(settings));
     }
   }, [settingsResponse, dirty]);
 
@@ -57,28 +62,67 @@ const SettingsTab = React.memo(function SettingsTab() {
     if (!settingsForm || settingsMutation.isPending) return false;
     try {
       const response = await settingsMutation.mutateAsync({
-        theme: settingsForm.theme, language: settingsForm.language, timezone: settingsForm.timezone,
-        allowNewDirectMessages: settingsForm.allowNewDirectMessages, muteNotification: settingsForm.muteNotification,
+        theme: settingsForm.theme,
+        language: settingsForm.language,
+        timezone: settingsForm.timezone,
+        allowNewDirectMessages: settingsForm.allowNewDirectMessages,
+        muteNotification: settingsForm.muteNotification,
       });
-      setSettingsForm(response.data); setSavedValue(JSON.stringify(response.data));
+      setSettingsForm(response.data);
+      setSavedValue(JSON.stringify(response.data));
       toast.success("Settings saved successfully");
+
       return true;
-    } catch (error) { toast.error(getUserSettingErrorMessage(error, USER_SETTING_SAVE_ERROR)); return false; }
+    } catch (error) {
+      toast.error(getUserSettingErrorMessage(error, USER_SETTING_SAVE_ERROR));
+
+      return false;
+    }
   };
   useSettingsDraft(UserSettingTab.GENERAL, {
-    dirty, pending: settingsMutation.isPending, save: handleSaveSettings,
+    dirty,
+    pending: settingsMutation.isPending,
+    save: handleSaveSettings,
     discard: () => {
-      const settings = settingsResponse?.data ? { ...settingsResponse.data, timezone: resolveTimezone(settingsResponse.data.timezone) } : null;
-      setSettingsForm(settings); setSavedValue(JSON.stringify(settings));
+      const settings = settingsResponse?.data
+        ? {
+            ...settingsResponse.data,
+            timezone: resolveTimezone(settingsResponse.data.timezone),
+          }
+        : null;
+      setSettingsForm(settings);
+      setSavedValue(JSON.stringify(settings));
     },
   });
 
-  if (!settingsForm) return <QueryFeedback label="preferences" pending={isLoading} error={settingsQuery.isError} retrying={settingsQuery.isFetching} onRetry={() => settingsQuery.refetch()} />;
+  if (!settingsForm)
+    return (
+      <QueryFeedback
+        label="preferences"
+        pending={isLoading}
+        error={settingsQuery.isError}
+        retrying={settingsQuery.isFetching}
+        onRetry={() => settingsQuery.refetch()}
+      />
+    );
 
   return (
-    <form onSubmit={event => { event.preventDefault(); void handleSaveSettings(); }} className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
-      <QueryFeedback label="preferences" error={settingsQuery.isError} retrying={settingsQuery.isFetching} onRetry={() => settingsQuery.refetch()} />
-      <h3 className="text-section-title font-semibold text-foreground">Preferences</h3>
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void handleSaveSettings();
+      }}
+      className="space-y-6 animate-in fade-in slide-in-from-bottom-2"
+    >
+      <QueryFeedback
+        label="preferences"
+        error={settingsQuery.isError}
+        retrying={settingsQuery.isFetching}
+        onRetry={() => settingsQuery.refetch()}
+      />
+      <h3 className="text-section-title font-semibold text-foreground">
+        Preferences
+      </h3>
 
       <div className="space-y-4">
         <SettingSelect
@@ -93,13 +137,17 @@ const SettingsTab = React.memo(function SettingsTab() {
           Choose Light or Dark, then save your settings to apply it.
         </p>
 
-        <TimezoneSetting value={settingsForm.timezone} onChange={timezone => updateLocalSetting("timezone", timezone)} disabled={settingsMutation.isPending} />
+        <TimezoneSetting
+          value={settingsForm.timezone}
+          onChange={(timezone) => updateLocalSetting("timezone", timezone)}
+          disabled={settingsMutation.isPending}
+        />
 
         <h4 className="text-lg font-semibold text-foreground">Notifications</h4>
 
         <SettingSwitchCard
           title="Mute Notifications"
-          description="Turn off all notification alerts across Workspace Hub"
+          description="Turn off chat, space, calendar reminder, and meeting chat alert sounds/banners across Workspace Hub (does not mute Pomodoro timer chimes)"
           checked={settingsForm.muteNotification ?? false}
           onCheckedChange={(checked) =>
             updateLocalSetting("muteNotification", checked)
@@ -120,7 +168,8 @@ const SettingsTab = React.memo(function SettingsTab() {
           disabled={settingsMutation.isPending}
         />
 
-        <Button aria-busy={settingsMutation.isPending || undefined}
+        <Button
+          aria-busy={settingsMutation.isPending || undefined}
           type="submit"
           disabled={settingsMutation.isPending}
           className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-control bg-primary text-sm font-semibold text-primary-foreground transition hover:bg-primary cursor-pointer"

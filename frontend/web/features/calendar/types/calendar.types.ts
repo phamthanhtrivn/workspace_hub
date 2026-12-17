@@ -69,7 +69,7 @@ export interface CalendarPomodoroConfig {
   soundEnabled: boolean;
   soundType: "chime" | "bell" | "digital";
   soundVolume: number;
-  notificationEnabled: boolean;
+  notificationEnabled?: boolean;
   dailyGoalPomodoros: number;
 }
 
@@ -148,8 +148,11 @@ export interface CalendarEventReminder {
 }
 
 export interface CalendarConference {
-  enabled: boolean; status: "NONE" | "PENDING" | "READY" | "FAILED";
-  meetingId: string | null; joinToken: string | null; message: string | null;
+  enabled: boolean;
+  status: "NONE" | "PENDING" | "READY" | "FAILED";
+  meetingId: string | null;
+  joinToken: string | null;
+  message: string | null;
 }
 
 export interface CalendarEvent {
@@ -226,7 +229,10 @@ export interface CalendarEventAttendeePayload {
   responseStatus?: AttendeeResponseStatus;
   optional?: boolean;
   /** Client-side only: used for display in the attendee picker chip */
-  profile?: Pick<UserProfileSnapshot, "fullName" | "email" | "avatarUrl"> | null;
+  profile?: Pick<
+    UserProfileSnapshot,
+    "fullName" | "email" | "avatarUrl"
+  > | null;
 }
 
 export interface CalendarEventReminderPayload {
@@ -235,21 +241,12 @@ export interface CalendarEventReminderPayload {
 }
 
 export type CalendarRecurrenceFrequency =
-  | "DAILY"
-  | "WEEKLY"
-  | "MONTHLY"
-  | "YEARLY";
+  "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
 
 export type CalendarRecurrenceEndType = "never" | "on" | "after";
 
 export type CalendarRecurrenceWeekday =
-  | "MO"
-  | "TU"
-  | "WE"
-  | "TH"
-  | "FR"
-  | "SA"
-  | "SU";
+  "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";
 
 export interface CalendarCustomRecurrence {
   interval: number;
