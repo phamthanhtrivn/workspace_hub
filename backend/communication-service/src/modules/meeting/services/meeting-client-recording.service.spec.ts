@@ -86,7 +86,7 @@ function makeClientRecordingFixture() {
             throw err;
           }
         }
-        const row = {
+        const row: Record<string, unknown> = {
           version: 0,
           requestedAt: new Date(),
           updatedAt: new Date(),

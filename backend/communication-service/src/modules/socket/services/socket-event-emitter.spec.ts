@@ -57,7 +57,7 @@ test(
               userId: 'u1',
               status: MeetingParticipantStatus.JOINED,
               joinedAt: new Date(),
-              meeting: { status: MeetingStatus.ACTIVE },
+              meeting: { status: MeetingStatus.LIVE },
             },
             {
               userId: 'u2',
@@ -69,7 +69,7 @@ test(
               userId: 'u3',
               status: MeetingParticipantStatus.REMOVED,
               joinedAt: new Date(),
-              meeting: { status: MeetingStatus.ACTIVE },
+              meeting: { status: MeetingStatus.LIVE },
             },
           ];
         },
