@@ -4,9 +4,7 @@ export type PomodoroStatus = "IDLE" | "RUNNING" | "PAUSED";
 
 export type PomodoroCompletionStatus = "idle" | "saving" | "error";
 export type PomodoroSessionAction =
-  | { type: "reset" }
-  | { type: "skip" }
-  | { type: "mode"; mode: PomodoroMode };
+  { type: "reset" } | { type: "skip" } | { type: "mode"; mode: PomodoroMode };
 
 export type PomodoroSessionStatus = "COMPLETED" | "STOPPED" | "SKIPPED";
 
@@ -25,7 +23,7 @@ export interface PomodoroConfig {
   soundEnabled: boolean;
   soundType: "chime" | "bell" | "digital";
   soundVolume: number; // 0.0 to 1.0
-  notificationEnabled: boolean;
+  notificationEnabled?: boolean;
   dailyGoalPomodoros: number;
 }
 

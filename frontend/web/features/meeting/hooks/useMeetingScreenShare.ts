@@ -194,7 +194,6 @@ export function useMeetingScreenShare({
   );
 
   useMeetingSocket({
-    meetingId,
     onStatusUpdated: handleStatusUpdated,
     onScreenShareStarted: handleScreenShareStarted,
     onScreenShareStopped: handleScreenShareStopped,

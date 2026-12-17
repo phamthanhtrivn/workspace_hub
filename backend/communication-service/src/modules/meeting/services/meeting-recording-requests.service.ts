@@ -9,6 +9,8 @@ import { recordingError } from '../utils/meeting-recording.utils';
 
 const REQUEST_TTL = 120_000;
 const REQUEST_COOLDOWN = 60_000;
+const DEFAULT_REQUESTS_PAGE_SIZE = 20;
+const MAX_REQUESTS_PAGE_SIZE = 50;
 
 @Injectable()
 export class MeetingRecordingRequestsService {
@@ -18,35 +20,33 @@ export class MeetingRecordingRequestsService {
     private readonly realtime: MeetingRealtimeService,
   ) {}
 
-  async snapshot(meeting: Meeting, participant: MeetingParticipant) {
+  async snapshot(
+    meeting: Meeting,
+    participant: MeetingParticipant,
+    options?: { page?: number; limit?: number },
+  ) {
     const now = Date.now();
     const own = this.present(participant, now);
     const host =
       meeting.hostId === participant.userId && participant.role === 'HOST';
-    const pending = host
-      ? await this.prisma.meetingParticipant.findMany({
-          where: {
-            meetingId: meeting.id,
-            role: 'PARTICIPANT',
-            status: 'JOINED',
-            canRecord: false,
-            recordingRequestState: 'PENDING',
-            recordingRequestedAt: { gt: new Date(now - REQUEST_TTL) },
-          },
-          orderBy: [{ recordingRequestedAt: 'asc' }, { id: 'asc' }],
-          take: 50,
-        })
-      : [];
-    const valid = pending.filter((item) => this.isPending(item, now));
-    const profiles = valid.length
+    const limit = Math.min(
+      MAX_REQUESTS_PAGE_SIZE,
+      Math.max(1, Math.trunc(options?.limit ?? DEFAULT_REQUESTS_PAGE_SIZE)),
+    );
+    const requestedPage = Math.max(1, Math.trunc(options?.page ?? 1));
+    const { total, page, totalPages, slice } = host
+      ? await this.queryPendingRequests(meeting.id, now, requestedPage, limit)
+      : { total: 0, page: 1, totalPages: 1, slice: [] as RequestRow[] };
+    const profiles = slice.length
       ? await this.prisma.userProfileSnapshot.findMany({
-          where: { userId: { in: valid.map((item) => item.userId) } },
+          where: { userId: { in: slice.map((item) => item.userId) } },
           select: { userId: true, fullName: true, email: true },
         })
       : [];
     const names = new Map(
       profiles.map((item) => [item.userId, item.fullName || item.email]),
     );
+
     return {
       needsRecordingPermission:
         participant.role === 'PARTICIPANT' && !participant.canRecord,
@@ -57,7 +57,11 @@ export class MeetingRecordingRequestsService {
         own?.status !== 'PENDING' &&
         (!participant.recordingRequestedAt ||
           now - participant.recordingRequestedAt.getTime() >= REQUEST_COOLDOWN),
-      recordingRequests: valid.map((item) => ({
+      recordingRequestsTotal: total,
+      recordingRequestsPage: page,
+      recordingRequestsLimit: limit,
+      recordingRequestsTotalPages: totalPages,
+      recordingRequests: slice.map((item) => ({
         ...this.present(item, now)!,
         userId: item.userId,
         displayName: names.get(item.userId) || 'Meeting participant',
@@ -101,8 +105,10 @@ export class MeetingRecordingRequestsService {
           'RECORDING_REQUEST_COOLDOWN',
           'Please wait before requesting recording permission again',
         );
+
       return {
         created: true,
+        hostId: current.hostId,
         participant: await tx.meetingParticipant.update({
           where: { id: participant.id },
           data: {
@@ -113,7 +119,9 @@ export class MeetingRecordingRequestsService {
         }),
       };
     });
-    if (result.created) this.changed(meeting.id);
+    if (result.created && result.hostId)
+      this.changed(meeting.id, [result.hostId]);
+
     return this.present(result.participant, Date.now());
   }
 
@@ -174,6 +182,7 @@ export class MeetingRecordingRequestsService {
           'RECORDING_REQUEST_STALE',
           'This recording request has expired or was already answered',
         );
+
       return {
         changed: true,
         participant: await tx.meetingParticipant.update({
@@ -187,7 +196,7 @@ export class MeetingRecordingRequestsService {
       };
     });
     if (result.changed) {
-      this.changed(meeting.id);
+      this.changed(meeting.id, [userId, result.participant.userId]);
       this.realtime.emitMeetingEvent(
         meeting.id,
         MeetingEvent.RECORDING_PERMISSION_UPDATED,
@@ -198,11 +207,13 @@ export class MeetingRecordingRequestsService {
         },
       );
     }
+
     return this.present(result.participant, Date.now());
   }
 
   private async lockMeeting(tx: Prisma.TransactionClient, id: string) {
     await tx.$queryRaw`SELECT id FROM meetings WHERE id = ${id}::uuid FOR UPDATE`;
+
     return tx.meeting.findUniqueOrThrow({ where: { id } });
   }
 
@@ -212,12 +223,13 @@ export class MeetingRecordingRequestsService {
     userId: string,
   ) {
     await tx.$queryRaw`SELECT id FROM meeting_participants WHERE meeting_id = ${meetingId}::uuid AND user_id = ${userId}::uuid FOR UPDATE`;
+
     return tx.meetingParticipant.findUniqueOrThrow({
       where: { meetingId_userId: { meetingId, userId } },
     });
   }
 
-  private isPending(participant: MeetingParticipant, now: number) {
+  private isPending(participant: RequestFields, now: number) {
     return Boolean(
       participant.recordingRequestId &&
       participant.recordingRequestState === 'PENDING' &&
@@ -228,13 +240,14 @@ export class MeetingRecordingRequestsService {
     );
   }
 
-  private present(participant: MeetingParticipant, now: number) {
+  private present(participant: RequestFields, now: number) {
     if (
       !participant.recordingRequestId ||
       !participant.recordingRequestedAt ||
       !participant.recordingRequestState
     )
       return null;
+
     return {
       id: participant.recordingRequestId,
       status:
@@ -249,12 +262,86 @@ export class MeetingRecordingRequestsService {
     };
   }
 
-  private changed(meetingId: string) {
-    // Broadcast only invalidation; names and request IDs are returned only to the host.
-    this.realtime.emitMeetingEvent(
-      meetingId,
-      MeetingEvent.RECORDING_REQUEST_UPDATED,
-      { meetingId },
-    );
+  private async queryPendingRequests(
+    meetingId: string,
+    now: number,
+    requestedPage: number,
+    limit: number,
+  ) {
+    const cutoff = new Date(now - REQUEST_TTL);
+    const fetchPage = (page: number) =>
+      this.prisma.$queryRaw<(RequestRow & { totalCount: number })[]>`
+        SELECT
+          user_id AS "userId",
+          joined_at AS "joinedAt",
+          recording_request_id AS "recordingRequestId",
+          recording_request_state AS "recordingRequestState",
+          recording_requested_at AS "recordingRequestedAt",
+          COUNT(*) OVER()::int AS "totalCount"
+        FROM meeting_participants
+        WHERE meeting_id = ${meetingId}::uuid
+          AND role = 'PARTICIPANT'
+          AND status = 'JOINED'
+          AND can_record = false
+          AND recording_request_state = 'PENDING'
+          AND recording_request_id IS NOT NULL
+          AND recording_requested_at > ${cutoff}
+          AND (joined_at IS NULL OR recording_requested_at >= joined_at)
+        ORDER BY recording_requested_at ASC, id ASC
+        LIMIT ${limit} OFFSET ${(page - 1) * limit}`;
+
+    let rows = await fetchPage(requestedPage);
+    if (!rows.length && requestedPage > 1) {
+      const [{ count }] = await this.prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(*)::int AS "count"
+        FROM meeting_participants
+        WHERE meeting_id = ${meetingId}::uuid
+          AND role = 'PARTICIPANT'
+          AND status = 'JOINED'
+          AND can_record = false
+          AND recording_request_state = 'PENDING'
+          AND recording_request_id IS NOT NULL
+          AND recording_requested_at > ${cutoff}
+          AND (joined_at IS NULL OR recording_requested_at >= joined_at)`;
+      if (count > 0) {
+        const clampedPage = Math.max(1, Math.ceil(count / limit));
+        rows = await fetchPage(clampedPage);
+
+        return {
+          total: count,
+          page: clampedPage,
+          totalPages: clampedPage,
+          slice: rows,
+        };
+      }
+
+      return { total: 0, page: 1, totalPages: 1, slice: [] as RequestRow[] };
+    }
+    const total = rows[0]?.totalCount ?? 0;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = total > 0 ? Math.min(requestedPage, totalPages) : 1;
+
+    return { total, page, totalPages, slice: rows };
+  }
+
+  private changed(meetingId: string, recipientUserIds: string[]) {
+    // Notify only the host (and affected requester) so large rooms do not storm /recordings/status.
+    for (const recipientId of new Set(recipientUserIds)) {
+      this.realtime.emitUserEvent(
+        recipientId,
+        MeetingEvent.RECORDING_REQUEST_UPDATED,
+        { meetingId },
+      );
+    }
   }
 }
+
+type RequestFields = Pick<
+  MeetingParticipant,
+  | 'joinedAt'
+  | 'recordingRequestId'
+  | 'recordingRequestState'
+  | 'recordingRequestedAt'
+>;
+
+type RequestRow = RequestFields & { userId: string };

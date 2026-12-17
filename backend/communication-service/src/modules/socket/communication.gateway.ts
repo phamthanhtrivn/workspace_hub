@@ -55,6 +55,7 @@ export class CommunicationGateway
       client.handshake.query?.token;
     if (typeof token !== 'string' || !token) {
       client.disconnect();
+
       return;
     }
 
@@ -63,6 +64,7 @@ export class CommunicationGateway
 
       if (typeof userId !== 'string' || !userId) {
         client.disconnect();
+
         return;
       }
 
@@ -93,6 +95,21 @@ export class CommunicationGateway
     });
     if (participant?.status === 'JOINED')
       await client.join(this.socketRoomService.meeting(data.meetingId));
+  }
+
+  @SubscribeMessage(MeetingEvent.LEAVE)
+  async handleLeaveMeetingRoom(
+    @MessageBody() data: { meetingId?: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    if (
+      !data?.meetingId ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        data.meetingId,
+      )
+    )
+      return;
+    await client.leave(this.socketRoomService.meeting(data.meetingId));
   }
 
   handleDisconnect() {}

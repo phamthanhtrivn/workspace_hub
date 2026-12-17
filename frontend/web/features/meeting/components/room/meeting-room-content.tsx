@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 import { useConnectionState } from "@livekit/components-react";
 import { ChevronLeft, ChevronRight, Video } from "lucide-react";
 import { MeetingAlertDialog } from "@/features/meeting/components/common/meeting-alert-dialog";
@@ -30,10 +31,27 @@ import { MeetingRoomFooter } from "./meeting-room-footer";
 import { MeetingRecordingBanner } from "./meeting-recording-banner";
 import { MeetingRoomReactionOverlay } from "./meeting-room-reaction-overlay";
 import { MeetingRoomStage } from "./meeting-room-stage";
-import { MeetingRoomDesktopSidePanel } from "./side-panel/meeting-room-desktop-side-panel";
-import { MeetingRoomMobilePanelHeader } from "./side-panel/meeting-room-mobile-panel";
+import { MeetingRoomSidePanel } from "./side-panel/meeting-room-side-panel";
 import { Button } from "@/components/ui/button";
 
+function MeetingClock() {
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((performance.now() - start) / 1000));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <span className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-muted-foreground ring-1 ring-border/10">
+      {formatElapsedTime(elapsedSeconds)}
+    </span>
+  );
+}
 
 interface MeetingRoomContentProps {
   meetingId: string;
@@ -65,9 +83,8 @@ export function MeetingRoomContent({
   const connectionState = useConnectionState();
   const currentUserId = useAppSelector((state) => state.auth.userId);
   const stageContainerRef = useRef<HTMLElement | null>(null);
-  const reactionTimeoutIdsRef = useRef<number[]>([]);
+  const reactionTimeoutIdsRef = useRef(new Map<string, number>());
   const [activePanel, setActivePanel] = useState(MeetingRoomPanel.NONE);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [roomReactions, setRoomReactions] = useState<
     MeetingRoomReactionResponse[]
   >([]);
@@ -148,18 +165,16 @@ export function MeetingRoomContent({
     (reaction: MeetingRoomReactionResponse) => {
       if (reaction.meetingId !== meetingId) return;
 
-      setRoomReactions((current) => {
-        if (current.some((item) => item.id === reaction.id)) return current;
-
-        return [...current, reaction];
-      });
+      if (reactionTimeoutIdsRef.current.has(reaction.id)) return;
+      setRoomReactions((current) => [...current, reaction]);
 
       const timeoutId = window.setTimeout(() => {
+        reactionTimeoutIdsRef.current.delete(reaction.id);
         setRoomReactions((current) =>
           current.filter((item) => item.id !== reaction.id),
         );
       }, MEETING_ROOM_REACTION_ANIMATION_MS);
-      reactionTimeoutIdsRef.current.push(timeoutId);
+      reactionTimeoutIdsRef.current.set(reaction.id, timeoutId);
     },
     [meetingId],
   );
@@ -179,30 +194,22 @@ export function MeetingRoomContent({
     });
 
   useMeetingSocket({
-    meetingId,
     onParticipantUpdated: handleParticipantUpdated,
     onRoomReaction: addRoomReaction,
   });
-
-  useEffect(() => {
-    const timerId = window.setInterval(() => {
-      setElapsedSeconds((current) => current + 1);
-    }, 1000);
-
-    return () => window.clearInterval(timerId);
-  }, []);
 
   useEffect(
     () => () => {
       reactionTimeoutIdsRef.current.forEach((timeoutId) => {
         window.clearTimeout(timeoutId);
       });
-      reactionTimeoutIdsRef.current = [];
+      reactionTimeoutIdsRef.current.clear();
     },
     [],
   );
 
   const closePanel = () => setActivePanel(MeetingRoomPanel.NONE);
+  const isScreenSharing = Boolean(activeScreenShareTrack);
 
   return (
     <div className="@container/meeting-room fixed inset-0 z-[90] flex h-dvh min-h-0 min-w-0 flex-col overflow-hidden bg-card text-foreground">
@@ -223,22 +230,32 @@ export function MeetingRoomContent({
             {getRoomStatusLabel(connectionState)}
           </span>
           <MeetingRecordingBanner joinToken={joinToken} meetingId={meetingId} />
-          <span className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-muted-foreground ring-1 ring-border/10">
-            {formatElapsedTime(elapsedSeconds)}
-          </span>
+          <MeetingClock />
         </div>
       </header>
 
       <main className="relative flex min-h-0 min-w-0 flex-1">
         <section
           ref={stageContainerRef}
-          className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6"
+          className={cn(
+            "@container/meeting-stage relative min-h-0 min-w-0 flex-1",
+            isScreenSharing
+              ? "overflow-hidden px-3 py-2 sm:px-4 sm:py-3"
+              : "overflow-y-auto px-4 py-4 sm:px-6",
+          )}
         >
           <MeetingRoomReactionOverlay
             containerRef={stageContainerRef}
             reactions={roomReactions}
           />
-          <div className="flex min-h-full flex-col justify-start lg:justify-center">
+          <div
+            className={cn(
+              "flex flex-col",
+              isScreenSharing
+                ? "h-full min-h-0"
+                : "min-h-full justify-start lg:justify-center",
+            )}
+          >
             <MeetingRoomStage
               activeScreenShareTrack={activeScreenShareTrack}
               visibleCameraTracks={visibleCameraTracks}
@@ -254,9 +271,12 @@ export function MeetingRoomContent({
               onToggleParticipantPin={toggleParticipantPin}
             />
             {showParticipantPagination ? (
-              <div className="mt-6 shrink-0">
+              <div
+                className={cn("shrink-0", isScreenSharing ? "mt-2" : "mt-6")}
+              >
                 <div className="mx-auto flex w-fit items-center justify-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs font-semibold text-muted-foreground ring-1 ring-border/8">
-                  <Button variant="ghost"
+                  <Button
+                    variant="ghost"
                     type="button"
                     disabled={!canGoPrevious}
                     onClick={goToPreviousParticipantPage}
@@ -264,16 +284,15 @@ export function MeetingRoomContent({
                     aria-label="Previous"
                   >
                     <ChevronLeft className="h-4 w-4" />
-                    <span className="hidden sm:inline">
-                      Previous
-                    </span>
+                    <span className="hidden sm:inline">Previous</span>
                   </Button>
 
                   <span className="min-w-14 rounded-md bg-accent px-2.5 py-1.5 text-center text-muted-foreground ring-1 ring-border/6">
                     {currentParticipantPage} / {totalParticipantPages}
                   </span>
 
-                  <Button variant="ghost"
+                  <Button
+                    variant="ghost"
                     type="button"
                     disabled={!canGoNext}
                     onClick={goToNextParticipantPage}
@@ -289,7 +308,7 @@ export function MeetingRoomContent({
           </div>
         </section>
 
-        <MeetingRoomDesktopSidePanel
+        <MeetingRoomSidePanel
           activePanel={activePanel}
           joinToken={joinToken}
           meetingId={meetingId}
@@ -316,31 +335,6 @@ export function MeetingRoomContent({
           onToggleParticipantPin={toggleParticipantPin}
           onClose={closePanel}
         />
-      <MeetingRoomMobilePanelHeader
-        activePanel={activePanel}
-        joinToken={joinToken}
-        meetingId={meetingId}
-        participantRole={currentParticipantRole}
-        participantCount={participantCount}
-        autoAdmit={autoAdmit}
-        onAutoAdmitChange={setAutoAdmit}
-        chatEnabled={chatEnabled}
-        onChatEnabledChange={setChatEnabled}
-        screenShareEnabled={screenShareEnabled}
-        onScreenShareEnabledChange={setScreenShareEnabled}
-        activeScreenShareUserId={activeScreenShareUserId}
-        chatMuted={chatMuted}
-        isChatNotificationPreferencePending={
-          isChatNotificationPreferencePending
-        }
-        onChatMutedChange={setChatMuted}
-        mutedParticipantIds={mutedParticipantIds}
-        pinnedParticipantId={pinnedParticipantId}
-        isParticipantViewPreferencePending={isParticipantViewPreferencePending}
-        onToggleParticipantAudioMute={toggleParticipantAudioMute}
-        onToggleParticipantPin={toggleParticipantPin}
-        onClose={closePanel}
-      />
       </main>
 
       <MeetingRoomFooter
@@ -365,8 +359,6 @@ export function MeetingRoomContent({
         isLeavePending={isLeavePending}
         isEndPending={isEndPending}
       />
-
-
 
       <MeetingRoomAudioRenderer mutedParticipantIds={mutedParticipantIds} />
       <MeetingAlertDialog {...alertDialogProps} />

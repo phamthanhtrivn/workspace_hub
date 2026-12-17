@@ -53,7 +53,6 @@ export function MeetingRoomAdmissionPanel({
   }, [joinToken, queryClient]);
 
   useMeetingSocket({
-    meetingId,
     onJoinRequestChanged: useCallback(
       (payload: MeetingJoinRequestUpdatedPayload) => {
         if (payload.meetingId === meetingId) {

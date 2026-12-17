@@ -1,5 +1,8 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsDateString,
@@ -13,6 +16,7 @@ import {
   Min,
   MinLength,
   Matches,
+  ValidateNested,
 } from 'class-validator';
 import { MeetingRecordingStatus } from '@prisma/client';
 
@@ -42,6 +46,21 @@ export class RecordingPermissionDto {
 export class RecordingRequestDecisionDto {
   @IsBoolean()
   approve: boolean;
+}
+
+export class RecordingStatusQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  requestsPage?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  requestsLimit?: number;
 }
 
 export class ShareRecordingDto {
@@ -104,4 +123,69 @@ export class ListRecordingsDto {
   @IsOptional()
   @IsEnum(MeetingRecordingStatus)
   status?: MeetingRecordingStatus;
+}
+
+const CLIENT_RECORDING_MIME_PATTERN =
+  /^video\/(mp4|webm)(;\s*codecs=[A-Za-z0-9.,_-]+)?$/i;
+
+export class InitClientRecordingDto {
+  @IsString()
+  @Matches(CLIENT_RECORDING_MIME_PATTERN)
+  @MaxLength(120)
+  mimeType: string;
+}
+
+export class ClientRecordingPartUrlDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  partNumber: number;
+}
+
+export class ClientRecordingPartDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  partNumber: number;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  etag: string;
+}
+
+export class CompleteClientRecordingDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10000)
+  @ValidateNested({ each: true })
+  @Type(() => ClientRecordingPartDto)
+  parts: ClientRecordingPartDto[];
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  durationSeconds: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  sizeBytes?: number;
+
+  @IsOptional()
+  @IsString()
+  @Matches(CLIENT_RECORDING_MIME_PATTERN)
+  @MaxLength(120)
+  mimeType?: string;
+}
+
+export class AbortClientRecordingDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  reason?: string;
 }

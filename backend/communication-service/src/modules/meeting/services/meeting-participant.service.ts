@@ -29,6 +29,7 @@ import { MeetingPolicyService } from './meeting-policy.service';
 import { MeetingPresenterService } from './meeting-presenter.service';
 import { MeetingRealtimeService } from './meeting-realtime.service';
 import { MeetingScreenShareService } from './meeting-screen-share.service';
+import { cancelParticipantQueuedRecordings } from '../utils/recording-capacity';
 
 @Injectable()
 export class MeetingParticipantService {
@@ -151,6 +152,19 @@ export class MeetingParticipantService {
       payload,
     );
     this.meetingRealtimeService.removeUserFromMeetingSocket(meeting.id, userId);
+    if (participant.recordingRequestState === 'PENDING') {
+      this.meetingRealtimeService.emitUserEvent(
+        meeting.hostId,
+        MeetingEvent.RECORDING_REQUEST_UPDATED,
+        { meetingId: meeting.id },
+      );
+    }
+    await cancelParticipantQueuedRecordings(
+      this.prisma,
+      this.meetingRealtimeService,
+      meeting.id,
+      userId,
+    );
     if (meeting.activeScreenShareUserId === userId) {
       await this.meetingScreenShareService.clearActiveScreenShare({
         meetingId: meeting.id,
@@ -256,6 +270,19 @@ export class MeetingParticipantService {
       payload,
     );
     this.meetingRealtimeService.removeUserFromMeetingSocket(
+      meeting.id,
+      targetUserId,
+    );
+    if (targetParticipant.recordingRequestState === 'PENDING') {
+      this.meetingRealtimeService.emitUserEvent(
+        meeting.hostId,
+        MeetingEvent.RECORDING_REQUEST_UPDATED,
+        { meetingId: meeting.id },
+      );
+    }
+    await cancelParticipantQueuedRecordings(
+      this.prisma,
+      this.meetingRealtimeService,
       meeting.id,
       targetUserId,
     );

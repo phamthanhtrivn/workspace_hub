@@ -53,6 +53,7 @@ export class MeetingProviders {
     };
     if (failure)
       return send(failure, { code: 'unavailable', msg: 'Injected outage' });
+    if (url.pathname === '/egress/ready') return send(200, {});
     if (url.pathname === '/api/users/internal/sessions/authorize') {
       if (
         request.headers['x-internal-service-key'] !==

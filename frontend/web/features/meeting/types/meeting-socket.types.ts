@@ -15,6 +15,7 @@ import type {
 export enum MeetingSocketEvent {
   HISTORY_VISIBILITY_UPDATED = "meeting:history_visibility_updated",
   JOIN = "meeting:join",
+  LEAVE = "meeting:leave",
   PARTICIPANT_JOINED = "meeting:participant_joined",
   PARTICIPANT_LEFT = "meeting:participant_left",
   PARTICIPANT_UPDATED = "meeting:participant_updated",
@@ -87,7 +88,10 @@ export interface MeetingMessageReadPayload {
 }
 
 export interface ServerToClientMeetingEvents {
-  [MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED]: (payload: MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse) => void;
+  [MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED]: (
+    payload:
+      MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse,
+  ) => void;
   [MeetingSocketEvent.PARTICIPANT_JOINED]: (
     payload: MeetingParticipantJoinedPayload,
   ) => void;
@@ -137,4 +141,5 @@ export interface ServerToClientMeetingEvents {
 
 export interface ClientToServerMeetingEvents {
   [MeetingSocketEvent.JOIN]: (payload: JoinMeetingSocketPayload) => void;
+  [MeetingSocketEvent.LEAVE]: (payload: JoinMeetingSocketPayload) => void;
 }

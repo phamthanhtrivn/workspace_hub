@@ -22,10 +22,18 @@ import {
   type MeetingRoomReactionPayload,
   type ServerToClientMeetingEvents,
 } from "../types/meeting-socket.types";
-import type { MeetingHistoryBulkVisibilityResponse, MeetingHistoryVisibilityResponse, MeetingMessageResponse } from "../types/meeting.types";
+import type {
+  MeetingHistoryBulkVisibilityResponse,
+  MeetingHistoryVisibilityResponse,
+  MeetingMessageResponse,
+} from "../types/meeting.types";
 
 interface MeetingSocketOptions {
-  onHistoryVisibilityUpdated?: (payload: MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse) => void;
+  onHistoryVisibilityUpdated?: (
+    payload:
+      MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse,
+  ) => void;
+  // Only the join flow and room lifecycle own room membership. Child panels share it.
   meetingId?: string | null;
   onStatusUpdated?: (payload: MeetingStatusUpdatedPayload) => void;
   onMeetingStarted?: (payload: MeetingStatusUpdatedPayload) => void;
@@ -77,14 +85,30 @@ export function useMeetingSocket({
   const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   useEffect(() => {
+    if (!accessToken || !meetingId) return;
+    const socket = socketService.connect(
+      accessToken,
+    ) as unknown as MeetingSocket;
+    const join = () => {
+      socket.emit(MeetingSocketEvent.JOIN, { meetingId });
+    };
+    socket.on("connect", join);
+    if (socket.connected) join();
+
+    return () => {
+      socket.off("connect", join);
+      if (socket.connected) {
+        socket.emit(MeetingSocketEvent.LEAVE, { meetingId });
+      }
+    };
+  }, [accessToken, meetingId]);
+
+  useEffect(() => {
     if (!accessToken) return;
 
     const socket = socketService.connect(
       accessToken,
     ) as unknown as MeetingSocket;
-    if (meetingId) {
-      socket.emit(MeetingSocketEvent.JOIN, { meetingId });
-    }
 
     const handleStatusUpdated = (payload: MeetingStatusUpdatedPayload) => {
       onStatusUpdated?.(payload);
@@ -94,9 +118,6 @@ export function useMeetingSocket({
       onStatusUpdated?.(payload);
     };
     const handleReconnect = () => {
-      if (meetingId) {
-        socket.emit(MeetingSocketEvent.JOIN, { meetingId });
-      }
       onReconnect?.();
     };
     const handleMeetingEnded = (payload: MeetingEndedPayload) => {
@@ -157,10 +178,16 @@ export function useMeetingSocket({
       onRoomReaction?.(payload);
     };
 
-    const handleHistoryVisibilityUpdated = (payload: MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse) => {
+    const handleHistoryVisibilityUpdated = (
+      payload:
+        MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse,
+    ) => {
       onHistoryVisibilityUpdated?.(payload);
     };
-    socket.on(MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED, handleHistoryVisibilityUpdated);
+    socket.on(
+      MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED,
+      handleHistoryVisibilityUpdated,
+    );
     socket.on(MeetingSocketEvent.PARTICIPANT_JOINED, handleParticipantJoined);
     socket.on(MeetingSocketEvent.PARTICIPANT_LEFT, handleParticipantLeft);
     socket.on(MeetingSocketEvent.PARTICIPANT_UPDATED, handleParticipantUpdated);
@@ -192,7 +219,10 @@ export function useMeetingSocket({
     socket.on(MeetingSocketEvent.ROOM_REACTION, handleRoomReaction);
 
     return () => {
-      socket.off(MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED, handleHistoryVisibilityUpdated);
+      socket.off(
+        MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED,
+        handleHistoryVisibilityUpdated,
+      );
       socket.off(
         MeetingSocketEvent.PARTICIPANT_JOINED,
         handleParticipantJoined,
@@ -235,7 +265,6 @@ export function useMeetingSocket({
   }, [
     onHistoryVisibilityUpdated,
     accessToken,
-    meetingId,
     onHostTransferred,
     onJoinRequestChanged,
     onJoinRequested,

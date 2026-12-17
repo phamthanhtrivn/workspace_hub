@@ -15,6 +15,6 @@ export const DEFAULT_CONFIG: SavePomodoroConfigDto = {
   soundEnabled: true,
   soundType: 'chime',
   soundVolume: 0.7,
-  notificationEnabled: true,
+  notificationEnabled: false,
   dailyGoalPomodoros: 8,
 };

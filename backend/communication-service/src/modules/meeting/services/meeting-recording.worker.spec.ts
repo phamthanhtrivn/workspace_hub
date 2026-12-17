@@ -16,10 +16,12 @@ function fixture() {
     s3Key: 'recordings/test.mp4',
     fileName: 'test.mp4',
     segmentKey: null,
-    livekitEgressId: null,
+    segmentIndex: 0,
+    livekitEgressId: null as string | null,
     version: 0,
     egressUpdatedAt: 0n,
     requestedAt: new Date(),
+    startedAt: null as Date | null,
     stopRequestedAt: null as Date | null,
     failureCode: null,
     meeting: { roomName: 'test-room', status: 'LIVE' },
@@ -28,6 +30,8 @@ function fixture() {
   let updates = 0,
     starts = 0,
     stops = 0,
+    stopJobs = 0,
+    reopenedStops = 0,
     claimed = false;
   const job = {
     id: 'job',
@@ -38,6 +42,7 @@ function fixture() {
     dispatchedAt: null as Date | null,
   };
   const prisma = {
+    $transaction: async (run: (tx: unknown) => Promise<void>) => run(prisma),
     meetingRecording: {
       findMany: async () => [{ ...recording }],
       findUnique: async () => recording,
@@ -48,11 +53,14 @@ function fixture() {
         where,
       }: {
         data: Record<string, unknown>;
-        where?: { status?: unknown };
+        where?: { status?: unknown; version?: number; stopRequestedAt?: null };
       }) => {
         if (
-          typeof where?.status === 'string' &&
-          recording.status !== where.status
+          (typeof where?.status === 'string' &&
+            recording.status !== where.status) ||
+          (where?.version !== undefined &&
+            recording.version !== where.version) ||
+          (where?.stopRequestedAt === null && recording.stopRequestedAt)
         )
           return { count: 0 };
         updates++;
@@ -65,8 +73,19 @@ function fixture() {
     meetingRecordingJob: {
       findUnique: async () => job,
       findUniqueOrThrow: async () => ({ ...job }),
-      upsert: async () => job,
-      updateMany: async ({ data }: { data: Record<string, unknown> }) => {
+      upsert: async ({ create }: { create: { kind: string } }) => {
+        if (create.kind === 'STOP') stopJobs++;
+
+        return job;
+      },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where?: { kind?: string; state?: string };
+        data: Record<string, unknown>;
+      }) => {
+        if (where?.kind === 'STOP' && where.state === 'DONE') reopenedStops++;
         if (data.state === 'RUNNING') {
           if (claimed) return { count: 0 };
           claimed = true;
@@ -128,7 +147,7 @@ function fixture() {
     s3,
     worker,
     control,
-    counts: () => ({ updates, starts, stops }),
+    counts: () => ({ updates, starts, stops, stopJobs, reopenedStops }),
   };
 }
 
@@ -182,6 +201,159 @@ void test('stop during startup never fabricates a completed file', async () => {
   assert.equal(f.recording.status, 'FAILED');
   assert.equal(f.recording.failureCode, 'START_CANCELLED');
   assert.equal(f.counts().starts, 0);
+});
+
+void test('a stop with no first Egress expires on the startup deadline', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+  f.job.dispatchedAt = new Date(Date.now() - 11 * 60_000);
+
+  await f.control.stopJob(f.recording);
+
+  assert.equal(f.recording.status, 'FAILED');
+  assert.equal(f.recording.failureCode, 'START_UNCONFIRMED');
+  assert.equal(f.counts().stops, 0);
+});
+
+void test('meeting shutdown and reconciliation preserve an already queued stop', async () => {
+  const f = fixture();
+  f.recording.meeting.status = 'ENDED';
+
+  await f.worker.requestMeetingStop(f.recording.meetingId);
+  await f.worker.requestMeetingStop(f.recording.meetingId);
+  await f.control.reconcile();
+
+  assert.equal(f.recording.status, 'PROCESSING');
+  assert.equal(f.counts().stopJobs, 1);
+});
+
+void test('stop still waits for a recent start, a known Egress, or an upload', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+  f.recording.requestedAt = new Date(Date.now() - 11 * 60_000);
+  f.job.dispatchedAt = new Date();
+  await assert.rejects(f.control.stopJob(f.recording), /waiting for egress/);
+
+  f.job.dispatchedAt = f.recording.requestedAt;
+  f.recording.livekitEgressId = 'egress';
+  await assert.rejects(f.control.stopJob(f.recording), /waiting for egress/);
+
+  f.recording.livekitEgressId = null;
+  Object.assign(f.recording, { failureCode: 'VERIFYING_UPLOAD' });
+  await assert.rejects(f.control.stopJob(f.recording), /waiting for egress/);
+  assert.equal(f.recording.status, 'PROCESSING');
+});
+
+void test('an Egress found by output key still completes a stopped recording', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+  f.job.dispatchedAt = new Date(Date.now() - 11 * 60_000);
+  f.liveKit.listRecordings = async () => [completion()];
+
+  await f.control.stopJob(f.recording);
+
+  assert.equal(f.recording.status, 'COMPLETED');
+  assert.equal(f.recording.failureCode, null);
+});
+
+void test('Stop waits for final Egress output without sending Stop twice while Egress is ending', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+  f.recording.livekitEgressId = 'egress';
+  const active = new EgressInfo({
+    egressId: 'egress',
+    roomName: 'test-room',
+    status: EgressStatus.EGRESS_ACTIVE,
+  });
+  let info = active;
+  let stopCalls = 0;
+  f.liveKit.listRecordings = async () => [info];
+  f.liveKit.stopRecording = async () => {
+    stopCalls++;
+    info = new EgressInfo({ ...active, status: EgressStatus.EGRESS_ENDING });
+
+    return info;
+  };
+
+  await assert.rejects(f.control.stopJob(f.recording), /finish stopping/);
+  await assert.rejects(f.control.stopJob(f.recording), /finish stopping/);
+  assert.equal(stopCalls, 1);
+  info = completion();
+  await f.control.stopJob(f.recording);
+  assert.equal(f.recording.status, 'COMPLETED');
+});
+
+void test('reconciliation fetches a missing Egress by ID and verifies the completed file', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+  f.recording.livekitEgressId = 'egress';
+  const lookups: (string | undefined)[] = [];
+  f.liveKit.listRecordings = async (_roomName?: string, egressId?: string) => {
+    lookups.push(egressId);
+
+    return egressId === 'egress' ? [completion()] : [];
+  };
+
+  await f.control.reconcile();
+
+  assert.deepEqual(lookups, [undefined, 'egress']);
+  assert.equal(f.recording.status, 'COMPLETED');
+});
+
+void test('reconciliation recovers a Stop job completed before Egress finished', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+
+  await f.control.reconcile();
+
+  assert.equal(f.counts().reopenedStops, 1);
+});
+
+void test('an old Stop job cannot stop a recording that has resumed', async () => {
+  const f = fixture();
+  f.recording.status = 'RECORDING';
+  f.recording.livekitEgressId = 'resumed-egress';
+  f.liveKit.listRecordings = async () => {
+    throw new Error(
+      'the resumed Egress must not be queried by the old Stop job',
+    );
+  };
+
+  await f.control.stopJob(f.recording);
+
+  assert.equal(f.recording.status, 'RECORDING');
+});
+
+void test('a late Egress update beats a startup timeout for a stopped recording', async () => {
+  const f = fixture();
+  f.recording.status = 'PROCESSING';
+  f.recording.stopRequestedAt = new Date();
+  f.job.dispatchedAt = new Date(Date.now() - 11 * 60_000);
+  f.liveKit.listRecordings = async () => {
+    await f.worker.applyEgress(
+      new EgressInfo({
+        egressId: 'egress',
+        roomName: 'test-room',
+        status: EgressStatus.EGRESS_ACTIVE,
+      }),
+    );
+
+    return [];
+  };
+
+  await assert.rejects(
+    f.control.stopJob({ ...f.recording }),
+    /waiting for egress/,
+  );
+
+  assert.equal(f.recording.status, 'PROCESSING');
+  assert.equal(f.recording.livekitEgressId, 'egress');
 });
 
 void test('an uncertain START is reconciled and never dispatched a second time', async () => {
@@ -261,4 +433,18 @@ void test('a late ACTIVE event wins over the startup timeout checked from an old
   await f.control.reconcile();
   assert.equal(f.recording.status, 'RECORDING');
   assert.equal(f.recording.failureCode, null);
+});
+
+void test('a resume expiring before dispatch preserves the previous segment', async () => {
+  const f = fixture();
+  Object.assign(f.recording, {
+    segmentIndex: 1,
+    segmentKey: 'part-1.mp4',
+    updatedAt: new Date(Date.now() - 11 * 60_000),
+  });
+  await f.control.startJob(f.recording, f.job, 'lease');
+  assert.equal(f.recording.status, 'PROCESSING');
+  assert.equal(f.recording.failureCode, 'MERGE_PENDING');
+  assert.equal(f.recording.segmentIndex, 0);
+  assert.equal(f.counts().starts, 0);
 });

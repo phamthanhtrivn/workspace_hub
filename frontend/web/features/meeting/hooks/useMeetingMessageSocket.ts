@@ -32,7 +32,6 @@ export function useMeetingMessageSocket({
     if (!accessToken || !meetingId) return;
 
     const socket = socketService.connect(accessToken) as unknown as MeetingSocket;
-    socket.emit(MeetingSocketEvent.JOIN, { meetingId });
 
     const handleMessage = (message: MeetingMessageResponse) => {
       if (message.meetingId !== meetingId) return;
