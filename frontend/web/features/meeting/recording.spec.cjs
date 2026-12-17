@@ -1,11 +1,14 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const React = require('react');
-const { renderToStaticMarkup } = require('react-dom/server');
-const { createSourceLoader, repositoryRoot } = require('../../../../tests/support/typescript.cjs');
-const projectRoot = path.join(repositoryRoot, 'frontend/web');
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const {
+  createSourceLoader,
+  repositoryRoot,
+} = require("../../../../tests/support/typescript.cjs");
+const projectRoot = path.join(repositoryRoot, "frontend/web");
 const load = createSourceLoader(projectRoot);
 function render(summary, extra = {}) {
   let creates = 0;
@@ -35,6 +38,7 @@ function render(summary, extra = {}) {
       },
     },
   );
+
   return {
     html: renderToStaticMarkup(
       React.createElement(MeetingRecordingSummary, {
@@ -50,61 +54,104 @@ test("tab capture restricts subscriptions before publishing and preserves normal
   const rules = [];
   const local = {
     trackPublications: new Map([["mic", { trackSid: "mic" }]]),
-    setTrackSubscriptionPermissions(all, entries) { rules.push({ all, entries }); },
+    setTrackSubscriptionPermissions(all, entries) {
+      rules.push({ all, entries });
+    },
     async publishTrack(track, options) {
       assert.equal(rules.at(-1).all, false);
       const pub = { track, trackName: options.name, trackSid: "TR_tab" };
       local.trackPublications.set("tab", pub);
       sync();
+
       return pub;
     },
-    async unpublishTrack() { local.trackPublications.delete("tab"); },
+    async unpublishTrack() {
+      local.trackPublications.delete("tab");
+    },
   };
   const room = {
     localParticipant: local,
     remoteParticipants: new Map([["member", { identity: "member" }]]),
-    on(_, fn) { sync = fn; },
+    on(_, fn) {
+      sync = fn;
+    },
   };
   const refs = [];
   let cursor = 0;
-  const { useMeetingTabCapture } = load("features/meeting/hooks/useMeetingTabCapture.ts", {
-    react: {
-      useCallback: fn => fn,
-      useEffect: fn => fn(),
-      useRef: current => (refs[cursor++] ??= { current }),
+  const { useMeetingTabCapture } = load(
+    "features/meeting/hooks/useMeetingTabCapture.ts",
+    {
+      react: {
+        useCallback: (fn) => fn,
+        useEffect: (fn) => fn(),
+        useRef: (current) => (refs[cursor++] ??= { current }),
+      },
+      "@livekit/components-react": { useRoomContext: () => room },
+      "livekit-client": {
+        RoomEvent: {},
+        Track: { Source: {} },
+        LocalVideoTrack: class {
+          stop() {}
+        },
+      },
+      sonner: { toast: {} },
+      "../api/meeting-recording.api": {
+        recordingApi: { capturePermission: async () => {} },
+      },
     },
-    "@livekit/components-react": { useRoomContext: () => room },
-    "livekit-client": { RoomEvent: {}, Track: { Source: {} }, LocalVideoTrack: class { stop() {} } },
-    sonner: { toast: {} },
-    "../api/meeting-recording.api": { recordingApi: { capturePermission: async () => {} } },
-  });
+  );
   let handle;
   const media = {
-    setCaptureHandleConfig(config) { handle = config.handle; },
-    getDisplayMedia: async () => ({ getVideoTracks: () => [{
-      getCaptureHandle: () => ({ handle, origin: "https://meeting.test" }),
-      getSettings: () => ({ displaySurface: "browser" }),
-      addEventListener() {},
-    }] }),
+    setCaptureHandleConfig(config) {
+      handle = config.handle;
+    },
+    getDisplayMedia: async () => ({
+      getVideoTracks: () => [
+        {
+          getCaptureHandle: () => ({ handle, origin: "https://meeting.test" }),
+          getSettings: () => ({ displaySurface: "browser" }),
+          addEventListener() {},
+        },
+      ],
+    }),
   };
   const original = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { origin: "https://meeting.test" } } });
-  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: media });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { location: { origin: "https://meeting.test" } },
+  });
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: media,
+  });
   try {
-    const hook = useMeetingTabCapture("room", () => {}, undefined, [{ identity: "egress", recorder: true }]);
+    const hook = useMeetingTabCapture("room", () => {}, undefined, [
+      { identity: "egress", recorder: true },
+    ]);
     await hook.capture();
     assert.deepEqual(rules.at(-1).entries, [
-      { participantIdentity: "member", allowAll: false, allowedTrackSids: ["mic"] },
+      {
+        participantIdentity: "member",
+        allowAll: false,
+        allowedTrackSids: ["mic"],
+      },
       { participantIdentity: "egress", allowAll: true, allowedTrackSids: [] },
     ]);
     const allowed = rules.at(-1);
     cursor = 0;
     useMeetingTabCapture("room", () => {}, undefined, null);
     sync();
-    assert.deepEqual(rules.at(-1), allowed, "temporary lookup failure preserves the last grant");
+    assert.deepEqual(
+      rules.at(-1),
+      allowed,
+      "temporary lookup failure preserves the last grant",
+    );
     cursor = 0;
     useMeetingTabCapture("room", () => {}, undefined, []);
-    assert.deepEqual(rules.at(-1).entries.map(p => p.participantIdentity), ["member"]);
+    assert.deepEqual(
+      rules.at(-1).entries.map((p) => p.participantIdentity),
+      ["member"],
+    );
     await hook.release();
     assert.equal(rules.at(-1).all, true);
   } finally {
@@ -120,7 +167,10 @@ test("recording controls distinguish pending startup, active capture and finaliz
   );
   assert.equal(recordingControlLabel(null), "Record");
   assert.equal(
-    recordingControlLabel({ status: "STARTING", failureCode: "WAITING_FOR_CAPACITY" }),
+    recordingControlLabel({
+      status: "STARTING",
+      failureCode: "WAITING_FOR_CAPACITY",
+    }),
     "Queued",
   );
   for (const [status, label] of [
@@ -138,7 +188,11 @@ test("recording controls distinguish pending startup, active capture and finaliz
     "Stopping…",
   );
   assert.equal(
-    recordingControlLabel({ status: "PROCESSING", stopRequestedAt: "now", stoppedAt: "now" }),
+    recordingControlLabel({
+      status: "PROCESSING",
+      stopRequestedAt: "now",
+      stoppedAt: "now",
+    }),
     "Processing…",
   );
 });
@@ -315,6 +369,7 @@ function recordingControls({
             ...mutation,
             async mutateAsync() {
               if (startError) throw startError;
+
               return { id: "accepted-recording", status: "STARTING" };
             },
           },
@@ -335,6 +390,7 @@ function recordingControls({
         useMeetingTabCapture: () => ({
           async capture() {
             if (captureError) throw captureError;
+
             return "TR_synthetic";
           },
           async release() {
@@ -355,6 +411,7 @@ function recordingControls({
     if (Array.isArray(node)) return node.map(findButton).find(Boolean);
     if (node.props?.children === "Start recording" && node.props?.onClick)
       return node;
+
     return findButton(node.props?.children);
   }
   const controls = MeetingRecordingControls({
@@ -363,6 +420,7 @@ function recordingControls({
   });
   const button = findButton(controls);
   assert.ok(button);
+
   return {
     submit: button.props.onClick,
     recordButton: findElements(
@@ -426,6 +484,7 @@ function findElements(node, predicate) {
   if (!node || typeof node !== "object") return [];
   if (Array.isArray(node))
     return node.flatMap((child) => findElements(child, predicate));
+
   return [
     ...(predicate(node) ? [node] : []),
     ...findElements(node.props?.children, predicate),
@@ -505,7 +564,9 @@ test("recording menu preserves actions, pending states and owner permission hint
   const { MeetingRecordingCard } = load(
     "features/meeting/components/recordings/meeting-recording-card.tsx",
     {
-      "@/features/user-setting/hooks/use-account-timezone": { useAccountTimezone: () => "Asia/Ho_Chi_Minh" },
+      "@/features/user-setting/hooks/use-account-timezone": {
+        useAccountTimezone: () => "Asia/Ho_Chi_Minh",
+      },
       "@/components/ui/dropdown-menu": {
         DropdownMenu: "menu",
         DropdownMenuTrigger: "trigger",
@@ -622,18 +683,24 @@ test("inclusive local recording dates include the entire last day across dayligh
     const { recordingDateBounds } = load(
       "features/meeting/utils/recording-date-filter.ts",
     );
-    const spring = recordingDateBounds({
-      from: "2026-03-08",
-      to: "2026-03-08",
-    }, "America/New_York");
+    const spring = recordingDateBounds(
+      {
+        from: "2026-03-08",
+        to: "2026-03-08",
+      },
+      "America/New_York",
+    );
     assert.equal(
       new Date(spring.toDate) - new Date(spring.fromDate),
       23 * 60 * 60 * 1000,
     );
-    const autumn = recordingDateBounds({
-      from: "2026-11-01",
-      to: "2026-11-01",
-    }, "America/New_York");
+    const autumn = recordingDateBounds(
+      {
+        from: "2026-11-01",
+        to: "2026-11-01",
+      },
+      "America/New_York",
+    );
     assert.equal(
       new Date(autumn.toDate) - new Date(autumn.fromDate),
       25 * 60 * 60 * 1000,
@@ -738,6 +805,7 @@ test("recording sharing selects an account before granting and retains it on fai
         useState(initial) {
           const index = cursor++;
           if (!(index in cells)) cells[index] = initial;
+
           return [
             cells[index],
             (value) => {
@@ -779,6 +847,7 @@ test("recording sharing selects an account before granting and retains it on fai
   };
   const tree = () => {
     cursor = 0;
+
     return RecordingShareForm(props);
   };
   let form = tree();
@@ -921,10 +990,15 @@ test("host recording permission dialog displays total requests (>50) and Previou
     {
       "@/components/ui/dialog": {
         Dialog: ({ open, children }) =>
-          open ? React.createElement("div", { "data-dialog": true }, children) : null,
-        DialogContent: ({ children }) => React.createElement("div", null, children),
-        DialogTitle: ({ children }) => React.createElement("h2", null, children),
-        DialogDescription: ({ children }) => React.createElement("p", null, children),
+          open
+            ? React.createElement("div", { "data-dialog": true }, children)
+            : null,
+        DialogContent: ({ children }) =>
+          React.createElement("div", null, children),
+        DialogTitle: ({ children }) =>
+          React.createElement("h2", null, children),
+        DialogDescription: ({ children }) =>
+          React.createElement("p", null, children),
       },
       "../ui/meeting-form-controls": {
         MeetingButton: ({ children, disabled }) =>
@@ -970,4 +1044,100 @@ test("host recording permission dialog displays total requests (>50) and Previou
   assert.match(html, /63 other request\(s\) waiting\./);
   assert.match(html, /Previous/);
   assert.match(html, /Next/);
+});
+
+test("deferring permission dialog keeps current batch dismissed on expiry but reopens for a new requester", () => {
+  let slots = [];
+  let slotIdx = 0;
+  let effects = [];
+  const { MeetingRecordingRequests } = load(
+    "features/meeting/components/room/meeting-recording-requests.tsx",
+    {
+      react: {
+        ...React,
+        useRef: (init) => (slots[slotIdx++] ??= { current: init }),
+        useState: (init) => {
+          const i = slotIdx++;
+          if (!(i in slots))
+            slots[i] = typeof init === "function" ? init() : init;
+          const set = (next) => {
+            slots[i] = typeof next === "function" ? next(slots[i]) : next;
+          };
+
+          return [slots[i], set];
+        },
+        useEffect: (fn) => {
+          effects.push(fn);
+        },
+      },
+      "@/components/ui/dialog": {
+        Dialog: ({ open, children }) =>
+          React.createElement("div", { "data-open": open }, children),
+        DialogContent: ({ children }) =>
+          React.createElement("div", null, children),
+        DialogTitle: ({ children }) =>
+          React.createElement("h2", null, children),
+        DialogDescription: ({ children }) =>
+          React.createElement("p", null, children),
+      },
+      "../ui/meeting-form-controls": {
+        MeetingButton: ({ children, onClick }) =>
+          React.createElement("button", { onClick }, children),
+      },
+      "../common/meeting-room-control-button": {
+        MeetingRoomControlButton: ({ label }) =>
+          React.createElement("button", null, label),
+      },
+    },
+  );
+  const renderWith = (reqs, total = reqs.length) => {
+    slotIdx = 0;
+    effects = [];
+    const tree = MeetingRecordingRequests({
+      state: {
+        capabilities: { canGrantRecord: true },
+        recordingRequestsTotal: total,
+        recordingRequestsPage: 1,
+        recordingRequestsLimit: 20,
+        recordingRequests: reqs.map((id) => ({
+          id,
+          status: "PENDING",
+          requestedAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          displayName: id,
+        })),
+      },
+      saving: false,
+      onAnswer() {},
+    });
+    effects.forEach((fn) => fn());
+
+    return tree;
+  };
+  const isDialogOpen = (tree) =>
+    findElements(tree, (el) => typeof el.props?.open === "boolean")[0]?.props
+      .open;
+  const clickLater = (tree) =>
+    findElements(
+      tree,
+      (el) => el.props?.children === "Later",
+    )[0].props.onClick();
+
+  const initial = renderWith(["req-A", "req-B"]);
+  assert.equal(isDialogOpen(initial), true);
+  clickLater(initial);
+  assert.equal(isDialogOpen(renderWith(["req-A", "req-B"])), false);
+
+  // req-A expires -> req-B was already deferred so dialog remains closed
+  renderWith(["req-B"]);
+  assert.equal(isDialogOpen(renderWith(["req-B"])), false);
+
+  // New req-C arrives -> dialog immediately reopens
+  assert.equal(isDialogOpen(renderWith(["req-B", "req-C"])), true);
+
+  // Dismiss single req-X, then req-X is replaced by req-Y at total = 1 -> reopens
+  const single = renderWith(["req-X"]);
+  clickLater(single);
+  assert.equal(isDialogOpen(renderWith(["req-X"])), false);
+  assert.equal(isDialogOpen(renderWith(["req-Y"])), true);
 });

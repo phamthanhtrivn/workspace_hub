@@ -28,7 +28,10 @@ export function MeetingRecordingRequests({
   onPageChange?: (page: number) => void;
   onAnswer: (id: string, approve: boolean) => void;
 }) {
-  const [dismissedAtTotal, setDismissedAtTotal] = useState<number | null>(null);
+  const [dismissed, setDismissed] = useState<{
+    count: number;
+    knownIds: string[];
+  } | null>(null);
   const [cursorIndex, setCursorIndex] = useState(0);
   const previous = useRef<{ id: string; status: string } | null>(null);
   const own = state.recordingRequest;
@@ -53,6 +56,16 @@ export function MeetingRecordingRequests({
   const total = canGrant
     ? (state.recordingRequestsTotal ?? requests.length)
     : 0;
+  if (dismissed) {
+    if (total === 0) {
+      setDismissed(null);
+    } else if (total < dismissed.count) {
+      const merged = Array.from(
+        new Set([...dismissed.knownIds, ...requests.map((r) => r.id)]),
+      );
+      setDismissed({ count: total, knownIds: merged });
+    }
+  }
   const pageSize = Math.max(1, state.recordingRequestsLimit ?? 20);
   const activeIndex = total > 0 ? Math.min(cursorIndex, total - 1) : 0;
   const targetPage = Math.floor(activeIndex / pageSize) + 1;
@@ -71,7 +84,13 @@ export function MeetingRecordingRequests({
   const localIndex = serverPage === targetPage ? activeIndex % pageSize : 0;
   const request = requests[localIndex] ?? requests[0];
   if (!request) return null;
-  const isDismissed = dismissedAtTotal !== null && total <= dismissedAtTotal;
+  const dismissCurrentBatch = () =>
+    setDismissed({ count: total, knownIds: requests.map((item) => item.id) });
+  const isDismissed = Boolean(
+    dismissed &&
+    total <= dismissed.count &&
+    requests.every((item) => dismissed.knownIds.includes(item.id)),
+  );
 
   return (
     <>
@@ -79,12 +98,12 @@ export function MeetingRecordingRequests({
         label={`Requests (${total})`}
         ariaLabel={`Recording permission requests (${total})`}
         icon={Hand}
-        onClick={() => setDismissedAtTotal(null)}
+        onClick={() => setDismissed(null)}
       />
       <Dialog
         open={!isDismissed}
         onOpenChange={(open) => {
-          if (!open) setDismissedAtTotal(total);
+          if (!open) dismissCurrentBatch();
         }}
       >
         <DialogContent
@@ -131,7 +150,7 @@ export function MeetingRecordingRequests({
             <MeetingButton
               tone="secondary"
               disabled={saving}
-              onClick={() => setDismissedAtTotal(total)}
+              onClick={dismissCurrentBatch}
             >
               Later
             </MeetingButton>

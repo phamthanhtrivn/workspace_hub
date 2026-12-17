@@ -35,12 +35,19 @@ export class MeetingRecordingNotifier {
       },
     });
     if (changed.count) {
-      await this.prisma.meetingRecordingJob.upsert({
-        where: { recordingId_kind: { recordingId: id, kind: 'STOP' } },
-        create: { recordingId: id, kind: 'STOP' },
-        update: { state: 'PENDING', nextAttemptAt: new Date() },
-      });
-      await this.publish(id);
+      const recording = await this.publish(id);
+      const start = recording.livekitEgressId
+        ? null
+        : await this.prisma.meetingRecordingJob.findUnique({
+            where: { recordingId_kind: { recordingId: id, kind: 'START' } },
+          });
+      if (recording.livekitEgressId || start?.dispatchedAt) {
+        await this.prisma.meetingRecordingJob.upsert({
+          where: { recordingId_kind: { recordingId: id, kind: 'STOP' } },
+          create: { recordingId: id, kind: 'STOP' },
+          update: { state: 'PENDING', nextAttemptAt: new Date() },
+        });
+      }
     }
 
     return Boolean(changed.count);
@@ -94,6 +101,8 @@ export class MeetingRecordingNotifier {
         update: {},
       });
     }
+
+    return recording;
   }
 
   async notify(recording: MeetingRecording) {

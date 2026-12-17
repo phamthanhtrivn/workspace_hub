@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   keepPreviousData,
   useMutation,
@@ -28,14 +28,48 @@ import {
   recordingErrorIsPermanent,
 } from "../utils/recording-errors";
 
+const roomRequestPages = new Map<string, number>();
+const pageListeners = new Set<() => void>();
+
+function setRoomRequestsPage(joinToken: string, page: number) {
+  const normalized = Math.max(1, Math.trunc(page));
+  const current = roomRequestPages.get(joinToken) ?? 1;
+  if (current === normalized) return;
+  if (normalized === 1) roomRequestPages.delete(joinToken);
+  else roomRequestPages.set(joinToken, normalized);
+  pageListeners.forEach((listener) => listener());
+}
+
+function subscribeRoomRequestsPage(listener: () => void) {
+  pageListeners.add(listener);
+
+  return () => {
+    pageListeners.delete(listener);
+  };
+}
+
+function useSharedRequestsPage(joinToken: string) {
+  const requestsPage = useSyncExternalStore(
+    subscribeRoomRequestsPage,
+    () => roomRequestPages.get(joinToken) ?? 1,
+    () => 1,
+  );
+  const setRequestsPage = useCallback(
+    (page: number) => setRoomRequestsPage(joinToken, page),
+    [joinToken],
+  );
+
+  return { requestsPage, setRequestsPage };
+}
+
 export function useMeetingRecordingStatus(
   joinToken: string,
   meetingId: string,
   observeOnly = false,
-  requestsPage = 1,
 ) {
   const userId = useAppSelector((state) => state.auth.userId);
   const client = useQueryClient();
+  const { requestsPage } = useSharedRequestsPage(joinToken);
   const refresh = useCallback(() => {
     if (isMeetingRoomClosing(joinToken)) return;
     void client.invalidateQueries({
@@ -43,7 +77,23 @@ export function useMeetingRecordingStatus(
     });
     void client.invalidateQueries({ queryKey: ["meeting-recordings", userId] });
   }, [client, joinToken, userId]);
-  const connected = useRecordingEvents(refresh, meetingId, !observeOnly);
+  const shouldRefreshOnMemberExit = useCallback(() => {
+    const cached = client.getQueryData<RecordingRoomStatus>([
+      "meeting-recording-status",
+      userId,
+      joinToken,
+      requestsPage,
+    ]);
+    if (!cached) return true;
+
+    return Boolean(cached.capabilities.canGrantRecord || cached.recording);
+  }, [client, userId, joinToken, requestsPage]);
+  const connected = useRecordingEvents(
+    refresh,
+    meetingId,
+    !observeOnly,
+    shouldRefreshOnMemberExit,
+  );
   const query = useQuery({
     queryKey: ["meeting-recording-status", userId, joinToken, requestsPage],
     queryFn: () => recordingApi.status(joinToken, requestsPage),
@@ -171,13 +221,13 @@ function useMeetingRecordingActions(joinToken: string, refresh: () => void) {
 }
 
 export function useMeetingRecording(joinToken: string, meetingId: string) {
-  const [requestsPage, setRequestsPage] = useState(1);
-  const { query, refresh } = useMeetingRecordingStatus(
-    joinToken,
-    meetingId,
-    false,
-    requestsPage,
-  );
+  const { requestsPage, setRequestsPage } = useSharedRequestsPage(joinToken);
+  useEffect(() => {
+    return () => {
+      setRoomRequestsPage(joinToken, 1);
+    };
+  }, [joinToken]);
+  const { query, refresh } = useMeetingRecordingStatus(joinToken, meetingId);
   const actions = useMeetingRecordingActions(joinToken, refresh);
 
   return { query, requestsPage, setRequestsPage, ...actions };

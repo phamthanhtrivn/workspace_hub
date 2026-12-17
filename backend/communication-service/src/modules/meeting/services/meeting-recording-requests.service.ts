@@ -34,31 +34,9 @@ export class MeetingRecordingRequestsService {
       Math.max(1, Math.trunc(options?.limit ?? DEFAULT_REQUESTS_PAGE_SIZE)),
     );
     const requestedPage = Math.max(1, Math.trunc(options?.page ?? 1));
-    const pending = host
-      ? await this.prisma.meetingParticipant.findMany({
-          where: {
-            meetingId: meeting.id,
-            role: 'PARTICIPANT',
-            status: 'JOINED',
-            canRecord: false,
-            recordingRequestState: 'PENDING',
-            recordingRequestedAt: { gt: new Date(now - REQUEST_TTL) },
-          },
-          orderBy: [{ recordingRequestedAt: 'asc' }, { id: 'asc' }],
-          select: {
-            userId: true,
-            joinedAt: true,
-            recordingRequestId: true,
-            recordingRequestState: true,
-            recordingRequestedAt: true,
-          },
-        })
-      : [];
-    const valid = pending.filter((item) => this.isPending(item, now));
-    const total = valid.length;
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-    const page = Math.min(requestedPage, totalPages);
-    const slice = valid.slice((page - 1) * limit, page * limit);
+    const { total, page, totalPages, slice } = host
+      ? await this.queryPendingRequests(meeting.id, now, requestedPage, limit)
+      : { total: 0, page: 1, totalPages: 1, slice: [] as RequestRow[] };
     const profiles = slice.length
       ? await this.prisma.userProfileSnapshot.findMany({
           where: { userId: { in: slice.map((item) => item.userId) } },
@@ -130,6 +108,7 @@ export class MeetingRecordingRequestsService {
 
       return {
         created: true,
+        hostId: current.hostId,
         participant: await tx.meetingParticipant.update({
           where: { id: participant.id },
           data: {
@@ -140,7 +119,8 @@ export class MeetingRecordingRequestsService {
         }),
       };
     });
-    if (result.created) this.changed(meeting.id);
+    if (result.created && result.hostId)
+      this.changed(meeting.id, [result.hostId]);
 
     return this.present(result.participant, Date.now());
   }
@@ -216,7 +196,7 @@ export class MeetingRecordingRequestsService {
       };
     });
     if (result.changed) {
-      this.changed(meeting.id);
+      this.changed(meeting.id, [userId, result.participant.userId]);
       this.realtime.emitMeetingEvent(
         meeting.id,
         MeetingEvent.RECORDING_PERMISSION_UPDATED,
@@ -282,13 +262,77 @@ export class MeetingRecordingRequestsService {
     };
   }
 
-  private changed(meetingId: string) {
-    // Broadcast only invalidation; names and request IDs are returned only to the host.
-    this.realtime.emitMeetingEvent(
-      meetingId,
-      MeetingEvent.RECORDING_REQUEST_UPDATED,
-      { meetingId },
-    );
+  private async queryPendingRequests(
+    meetingId: string,
+    now: number,
+    requestedPage: number,
+    limit: number,
+  ) {
+    const cutoff = new Date(now - REQUEST_TTL);
+    const fetchPage = (page: number) =>
+      this.prisma.$queryRaw<(RequestRow & { totalCount: number })[]>`
+        SELECT
+          user_id AS "userId",
+          joined_at AS "joinedAt",
+          recording_request_id AS "recordingRequestId",
+          recording_request_state AS "recordingRequestState",
+          recording_requested_at AS "recordingRequestedAt",
+          COUNT(*) OVER()::int AS "totalCount"
+        FROM meeting_participants
+        WHERE meeting_id = ${meetingId}::uuid
+          AND role = 'PARTICIPANT'
+          AND status = 'JOINED'
+          AND can_record = false
+          AND recording_request_state = 'PENDING'
+          AND recording_request_id IS NOT NULL
+          AND recording_requested_at > ${cutoff}
+          AND (joined_at IS NULL OR recording_requested_at >= joined_at)
+        ORDER BY recording_requested_at ASC, id ASC
+        LIMIT ${limit} OFFSET ${(page - 1) * limit}`;
+
+    let rows = await fetchPage(requestedPage);
+    if (!rows.length && requestedPage > 1) {
+      const [{ count }] = await this.prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(*)::int AS "count"
+        FROM meeting_participants
+        WHERE meeting_id = ${meetingId}::uuid
+          AND role = 'PARTICIPANT'
+          AND status = 'JOINED'
+          AND can_record = false
+          AND recording_request_state = 'PENDING'
+          AND recording_request_id IS NOT NULL
+          AND recording_requested_at > ${cutoff}
+          AND (joined_at IS NULL OR recording_requested_at >= joined_at)`;
+      if (count > 0) {
+        const clampedPage = Math.max(1, Math.ceil(count / limit));
+        rows = await fetchPage(clampedPage);
+
+        return {
+          total: count,
+          page: clampedPage,
+          totalPages: clampedPage,
+          slice: rows,
+        };
+      }
+
+      return { total: 0, page: 1, totalPages: 1, slice: [] as RequestRow[] };
+    }
+    const total = rows[0]?.totalCount ?? 0;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const page = total > 0 ? Math.min(requestedPage, totalPages) : 1;
+
+    return { total, page, totalPages, slice: rows };
+  }
+
+  private changed(meetingId: string, recipientUserIds: string[]) {
+    // Notify only the host (and affected requester) so large rooms do not storm /recordings/status.
+    for (const recipientId of new Set(recipientUserIds)) {
+      this.realtime.emitUserEvent(
+        recipientId,
+        MeetingEvent.RECORDING_REQUEST_UPDATED,
+        { meetingId },
+      );
+    }
   }
 }
 
@@ -299,3 +343,5 @@ type RequestFields = Pick<
   | 'recordingRequestState'
   | 'recordingRequestedAt'
 >;
+
+type RequestRow = RequestFields & { userId: string };

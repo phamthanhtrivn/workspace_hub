@@ -152,6 +152,13 @@ export class MeetingParticipantService {
       payload,
     );
     this.meetingRealtimeService.removeUserFromMeetingSocket(meeting.id, userId);
+    if (participant.recordingRequestState === 'PENDING') {
+      this.meetingRealtimeService.emitUserEvent(
+        meeting.hostId,
+        MeetingEvent.RECORDING_REQUEST_UPDATED,
+        { meetingId: meeting.id },
+      );
+    }
     await cancelParticipantQueuedRecordings(
       this.prisma,
       this.meetingRealtimeService,
@@ -266,6 +273,13 @@ export class MeetingParticipantService {
       meeting.id,
       targetUserId,
     );
+    if (targetParticipant.recordingRequestState === 'PENDING') {
+      this.meetingRealtimeService.emitUserEvent(
+        meeting.hostId,
+        MeetingEvent.RECORDING_REQUEST_UPDATED,
+        { meetingId: meeting.id },
+      );
+    }
     await cancelParticipantQueuedRecordings(
       this.prisma,
       this.meetingRealtimeService,

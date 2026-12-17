@@ -12,12 +12,14 @@ import {
 import { queueCancelReason } from '../../utils/recording-capacity';
 import { recordingWorkerEvents } from '../../utils/recording-worker-events';
 import {
+  extractJobProgressAtMs,
   MeetingRecordingSegmentsService,
   RecordingJobPending,
 } from '../meeting-recording-segments.service';
 import { MeetingRecordingNotifier } from './recording-worker.notifier';
 
 export const START_CONFIRMATION_TIMEOUT_MS = 10 * 60_000;
+const RECOVERY_PROGRESS_TIMEOUT_MS = 30 * 60_000;
 
 export class MeetingRecordingEgressHandler {
   constructor(
@@ -68,8 +70,24 @@ export class MeetingRecordingEgressHandler {
 
       return;
     }
-    if (job.state === 'FAILED')
+    if (job.state === 'FAILED') {
       await this.notifier.fail(recordingId, 'UPLOAD_RECOVERY_FAILED');
+
+      return;
+    }
+    const cutoffMs = Date.now() - RECOVERY_PROGRESS_TIMEOUT_MS;
+    if (
+      job.state === 'RUNNING' &&
+      extractJobProgressAtMs(job.uploadState, job.updatedAt) < cutoffMs
+    ) {
+      await this.prisma.meetingRecordingJob.updateMany({
+        where: { id: job.id, state: 'RUNNING', leaseToken: job.leaseToken },
+        data: { state: 'FAILED', leaseToken: null, leaseUntil: null },
+      });
+      await this.notifier.fail(recordingId, 'UPLOAD_RECOVERY_FAILED', {
+        version: current.version,
+      });
+    }
   }
 
   async applyEgress(info: EgressInfo) {

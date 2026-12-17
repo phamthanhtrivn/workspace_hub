@@ -297,20 +297,9 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     if (job.state === 'FAILED')
       await this.notifier.fail(recording.id, 'RECORDING_MERGE_FAILED');
 
-    const now = Date.now();
-    const cutoffMs = now - MERGE_PROGRESS_TIMEOUT_MS;
+    const cutoffMs = Date.now() - MERGE_PROGRESS_TIMEOUT_MS;
     const progressAtMs = extractJobProgressAtMs(job.uploadState, job.updatedAt);
-    const heartbeatAlive = Boolean(
-      job.leaseUntil && job.leaseUntil.getTime() >= now,
-    );
-    const heartbeatExpiredLongAgo = Boolean(
-      !job.leaseUntil || job.leaseUntil.getTime() < cutoffMs,
-    );
-    if (
-      job.state === 'RUNNING' &&
-      progressAtMs < cutoffMs &&
-      (heartbeatExpiredLongAgo || heartbeatAlive)
-    ) {
+    if (job.state === 'RUNNING' && progressAtMs < cutoffMs) {
       await this.prisma.meetingRecordingJob.updateMany({
         where: {
           id: job.id,
@@ -379,27 +368,21 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         }
         if (recording.failureCode === 'WAITING_FOR_CAPACITY') {
           const waiting = recording.jobs?.[0];
-          const reason =
-            waiting && !recording.stopRequestedAt
-              ? await queueCancelReason(this.prisma, {
-                  recording,
-                  updatedAt: waiting.updatedAt,
-                })
-              : null;
-          if (reason) {
-            if (reason === 'QUEUE_TIMEOUT' && recording.segmentIndex === 0) {
-              await this.prisma.meetingRecordingJob.updateMany({
-                where: { id: waiting.id, state: 'WAITING' },
-                data: { state: 'DONE' },
+          if (
+            waiting &&
+            !recording.stopRequestedAt &&
+            (await queueCancelReason(this.prisma, {
+              recording,
+              updatedAt: waiting.updatedAt,
+            }))
+          ) {
+            await this.queueStop(recording);
+            if (recording.segmentIndex === 0) {
+              await this.egressHandler.stopJob({
+                ...recording,
+                status: 'PROCESSING',
+                stopRequestedAt: new Date(),
               });
-              await this.notifier.fail(recording.id, 'QUEUE_TIMEOUT', {
-                status: 'STARTING',
-                failureCode: 'WAITING_FOR_CAPACITY',
-                stopRequestedAt: null,
-              });
-              recordingWorkerEvents.emit('wake');
-            } else {
-              await this.queueStop(recording);
             }
           }
           continue;
@@ -474,7 +457,6 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
         if (
           (recording.status === 'PROCESSING' ||
             recording.status === 'PAUSING') &&
-          recording.failureCode !== 'UPLOAD_RECOVERY_PENDING' &&
           Date.now() -
             (
               recording.stopRequestedAt ??

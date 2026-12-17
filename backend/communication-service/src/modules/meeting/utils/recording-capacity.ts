@@ -63,13 +63,6 @@ export async function queueStatus(
   };
 }
 
-export async function queuePosition(
-  tx: Prisma.TransactionClient,
-  recordingId: string,
-) {
-  return (await queueStatus(tx, recordingId))?.position ?? null;
-}
-
 export function firstWaiting(tx: Prisma.TransactionClient) {
   return tx.meetingRecordingJob.findFirst({
     where: waiting,
@@ -103,33 +96,24 @@ export async function queueCancelReason(
   return null;
 }
 
-export async function queueCancelled(
-  tx: Prisma.TransactionClient,
-  job: Pick<
-    NonNullable<Awaited<ReturnType<typeof firstWaiting>>>,
-    'updatedAt' | 'recording'
-  >,
-) {
-  return Boolean(await queueCancelReason(tx, job));
-}
-
 export async function cancelParticipantQueuedRecordings(
   prisma: PrismaClient,
   realtime: MeetingRealtimeService,
   meetingId: string,
   userId: string,
 ) {
-  const candidates = await prisma.meetingRecording.findMany({
+  const matching = await prisma.meetingRecording.findMany({
     where: {
       meetingId,
       status: 'STARTING',
       failureCode: 'WAITING_FOR_CAPACITY',
       stopRequestedAt: null,
+      OR: [
+        { controlRequestedBy: userId },
+        { controlRequestedBy: null, startedBy: userId },
+      ],
     },
   });
-  const matching = candidates.filter(
-    (item) => (item.controlRequestedBy ?? item.startedBy) === userId,
-  );
   if (!matching.length) return;
   let changedAny = false;
   for (const recording of matching) {

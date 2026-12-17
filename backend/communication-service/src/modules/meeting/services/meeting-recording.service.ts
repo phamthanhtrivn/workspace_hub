@@ -416,9 +416,13 @@ export class MeetingRecordingService {
         !ACTIVE_RECORDING_STATUSES.includes(recording.status) ||
         recording.stopRequestedAt
       )
-        return { id: recording.id, status: recording.status };
+        return {
+          id: recording.id,
+          status: recording.status,
+          changed: false,
+        };
       if (recording.failureCode === 'MERGE_PENDING')
-        return { id: recordingId, status: recording.status };
+        return { id: recordingId, status: recording.status, changed: false };
       if (!(await enqueueRecordingStop(tx, recording, userId, requestKey)))
         recordingError(
           409,
@@ -426,11 +430,26 @@ export class MeetingRecordingService {
           'Recording changed. Refresh and try again.',
         );
 
-      return { id: recordingId, status: MeetingRecordingStatus.PROCESSING };
+      return {
+        id: recordingId,
+        status: MeetingRecordingStatus.PROCESSING,
+        changed: true,
+      };
     });
-    if (result.status === 'PROCESSING') recordingWorkerEvents.emit('wake');
+    if (result.changed) {
+      this.realtime.emitMeetingEvent(
+        meeting.id,
+        MeetingEvent.RECORDING_UPDATED,
+        {
+          meetingId: meeting.id,
+          recordingId,
+          status: result.status,
+        },
+      );
+      recordingWorkerEvents.emit('wake');
+    }
 
-    return result;
+    return { id: result.id, status: result.status };
   }
 
   async configure(
@@ -726,30 +745,37 @@ export class MeetingRecordingService {
           'PARTICIPANT_CHANGED',
           'Participant has left or changed role',
         );
-      await tx.meetingParticipant.updateMany({
+      const clearedRequest = await tx.meetingParticipant.updateMany({
         where: { id: target.id, recordingRequestState: 'PENDING' },
         data: { recordingRequestState: canRecord ? 'APPROVED' : 'REJECTED' },
       });
 
-      return tx.meetingParticipant.findUniqueOrThrow({
-        where: { id: target.id },
-      });
+      return {
+        participant: await tx.meetingParticipant.findUniqueOrThrow({
+          where: { id: target.id },
+        }),
+        clearedRequest: clearedRequest.count > 0,
+      };
     });
     const payload = {
       meetingId: meeting.id,
       userId: targetUserId,
-      canRecord: updated.canRecord,
+      canRecord: updated.participant.canRecord,
     };
     this.realtime.emitMeetingEvent(
       meeting.id,
       MeetingEvent.RECORDING_PERMISSION_UPDATED,
       payload,
     );
-    this.realtime.emitMeetingEvent(
-      meeting.id,
-      MeetingEvent.RECORDING_REQUEST_UPDATED,
-      { meetingId: meeting.id },
-    );
+    if (updated.clearedRequest) {
+      for (const recipientId of new Set([userId, targetUserId])) {
+        this.realtime.emitUserEvent(
+          recipientId,
+          MeetingEvent.RECORDING_REQUEST_UPDATED,
+          { meetingId: meeting.id },
+        );
+      }
+    }
 
     return payload;
   }
@@ -1145,11 +1171,10 @@ export class MeetingRecordingService {
 
   async admitWaitingRecordings() {
     if (!(await firstWaiting(this.prisma))) return;
-    const updatedRooms: {
+    const admittedRooms: {
       meetingId: string;
       recordingId: string;
       version: number;
-      queueAdmitted: boolean;
     }[] = [];
     let cancelledAny = false;
     await this.prisma.$transaction(async (tx) => {
@@ -1157,51 +1182,8 @@ export class MeetingRecordingService {
       for (let i = 0; i < Math.min(slots, 8); i++) {
         const job = await firstWaiting(tx);
         if (!job) break;
-        const cancelReason = await queueCancelReason(tx, job);
-        if (cancelReason) {
-          if (
-            cancelReason === 'QUEUE_TIMEOUT' &&
-            job.recording.segmentIndex === 0
-          ) {
-            await tx.meetingRecordingJob.updateMany({
-              where: { id: job.id, state: 'WAITING' },
-              data: { state: 'DONE' },
-            });
-            const timedOut = await tx.meetingRecording.updateMany({
-              where: {
-                id: job.recordingId,
-                status: 'STARTING',
-                failureCode: 'WAITING_FOR_CAPACITY',
-                stopRequestedAt: null,
-              },
-              data: {
-                status: 'FAILED',
-                failureCode: 'QUEUE_TIMEOUT',
-                stoppedAt: new Date(),
-                version: { increment: 1 },
-              },
-            });
-            if (timedOut.count) {
-              await tx.meetingRecordingJob.upsert({
-                where: {
-                  recordingId_kind: {
-                    recordingId: job.recordingId,
-                    kind: 'CLEANUP',
-                  },
-                },
-                create: { recordingId: job.recordingId, kind: 'CLEANUP' },
-                update: {},
-              });
-              updatedRooms.push({
-                meetingId: job.recording.meetingId,
-                recordingId: job.recordingId,
-                version: job.recording.version + 1,
-                queueAdmitted: false,
-              });
-            }
-          } else {
-            await enqueueRecordingStop(tx, job.recording);
-          }
+        if (await queueCancelReason(tx, job)) {
+          await enqueueRecordingStop(tx, job.recording);
           cancelledAny = true;
           continue;
         }
@@ -1219,15 +1201,14 @@ export class MeetingRecordingService {
           where: { id: job.id },
           data: { state: 'PENDING', nextAttemptAt: new Date() },
         });
-        updatedRooms.push({
+        admittedRooms.push({
           meetingId: job.recording.meetingId,
           recordingId: job.recordingId,
           version: job.recording.version + 1,
-          queueAdmitted: true,
         });
       }
     });
-    for (const item of updatedRooms) {
+    for (const item of admittedRooms) {
       this.realtime.emitMeetingEvent(
         item.meetingId,
         MeetingEvent.RECORDING_UPDATED,
@@ -1235,7 +1216,7 @@ export class MeetingRecordingService {
           meetingId: item.meetingId,
           recordingId: item.recordingId,
           version: item.version,
-          queueAdmitted: item.queueAdmitted,
+          queueAdmitted: true,
         },
       );
     }

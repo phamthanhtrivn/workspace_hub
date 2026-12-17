@@ -44,6 +44,9 @@ export class MeetingRecordingStorageHandler {
 
       return;
     }
+    if (recording.status === 'DELETED') {
+      await this.abortPendingUploads(recording);
+    }
     if (recording.status === 'COMPLETED' || recording.status === 'DELETED') {
       await this.cleanupSegments(recording);
     }
@@ -181,16 +184,6 @@ export class MeetingRecordingStorageHandler {
   }
 
   async cleanupSegments(recording: MeetingRecording) {
-    const merge = await this.prisma.meetingRecordingJob.findUnique({
-      where: { recordingId_kind: { recordingId: recording.id, kind: 'MERGE' } },
-    });
-    const upload = parseRecordingUploadState(merge?.uploadState);
-    if (
-      upload &&
-      upload.key === recording.s3Key &&
-      recording.status === 'DELETED'
-    )
-      await this.s3.abortRecordingUpload(upload.key, upload.uploadId);
     const parts = await this.prisma.meetingRecordingSegment.findMany({
       where: { recordingId: recording.id },
     });
