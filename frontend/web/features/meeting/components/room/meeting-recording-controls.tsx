@@ -15,6 +15,7 @@ import { useMeetingTabCapture } from "../../hooks/useMeetingTabCapture";
 import { MeetingRoomControlButton } from "../common/meeting-room-control-button";
 import { MeetingButton } from "../ui/meeting-form-controls";
 import { MeetingRecordingRequests } from "./meeting-recording-requests";
+import { ClientMeetingRecordingControls } from "./client-meeting-recording-controls";
 import { recordingButtonState } from "../../utils/recording-control-label";
 import { recordingErrorMessage } from "../../utils/recording-errors";
 
@@ -27,6 +28,7 @@ export function MeetingRecordingControls({
 }) {
   const {
     query,
+    refresh,
     requestsPage,
     setRequestsPage,
     start,
@@ -101,6 +103,23 @@ export function MeetingRecordingControls({
       ? "The recording is being processed."
       : (!active && state?.unavailableReason) || permissionMessage);
   const needsPermission = state?.needsRecordingPermission;
+
+  if (state?.recordingMode === "client") {
+    return (
+      <ClientMeetingRecordingControls
+        joinToken={joinToken}
+        state={state}
+        isQueryPending={query.isPending}
+        isQueryError={query.isError}
+        queryError={query.error}
+        requestsPage={requestsPage}
+        setRequestsPage={setRequestsPage}
+        requestPermission={requestPermission}
+        answerPermissionRequest={answerPermissionRequest}
+        onRefresh={refresh ?? (() => {})}
+      />
+    );
+  }
 
   const submit = async () => {
     if (dialog === "start") {

@@ -28,6 +28,8 @@ const RECORDING_FAILURE_MESSAGES = {
     "The video upload could not be recovered. Contact the meeting administrator.",
   UPLOAD_BACKUP_REQUIRES_RECOVERY:
     "Upload failed. Contact the meeting administrator to recover the saved video.",
+  UPLOAD_ABORTED:
+    "Recording upload was cancelled or interrupted before completion.",
   UPLOAD_RECOVERY_PENDING: "Recovering the video upload…",
   MERGE_PENDING: "Combining recorded segments…",
   VERIFYING_UPLOAD: "Verifying the video upload…",

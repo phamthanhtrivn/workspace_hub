@@ -25,16 +25,23 @@ export const DEFAULT_POMODORO_CONFIG: PomodoroConfig = {
   soundEnabled: true,
   soundType: "chime",
   soundVolume: 0.7,
-  notificationEnabled: true,
+  notificationEnabled: false,
   dailyGoalPomodoros: 8,
 };
 
-export async function getPomodoroConfig(signal?: AbortSignal): Promise<PomodoroConfig> {
+export async function getPomodoroConfig(
+  signal?: AbortSignal,
+): Promise<PomodoroConfig> {
   return toPomodoroConfig(await getCalendarPomodoroConfig(signal));
 }
 
-export async function savePomodoroConfig(config: PomodoroConfig, signal?: AbortSignal): Promise<PomodoroConfig> {
-  return toPomodoroConfig(await saveCalendarPomodoroConfig(toPomodoroConfig(config), signal));
+export async function savePomodoroConfig(
+  config: PomodoroConfig,
+  signal?: AbortSignal,
+): Promise<PomodoroConfig> {
+  return toPomodoroConfig(
+    await saveCalendarPomodoroConfig(toPomodoroConfig(config), signal),
+  );
 }
 
 export async function recordPomodoroSession(
@@ -43,20 +50,26 @@ export async function recordPomodoroSession(
   const result = await createCalendarPomodoroSession({
     clientSessionId: `pomodoro:${session.sessionType}:${session.status}:${session.startedAt}`,
     eventId: session.eventId,
-    taskId: session.taskId && UUID.test(session.taskId) ? session.taskId : undefined,
+    taskId:
+      session.taskId && UUID.test(session.taskId) ? session.taskId : undefined,
     taskTitle: session.taskTitle,
-    projectId: session.projectId && UUID.test(session.projectId) ? session.projectId : undefined,
+    projectId:
+      session.projectId && UUID.test(session.projectId)
+        ? session.projectId
+        : undefined,
     projectName: session.projectName,
     sessionType: session.sessionType,
     status: session.status,
     startedAt: session.startedAt,
     endedAt: session.endedAt,
-    plannedSeconds: session.status === "COMPLETED"
-      ? session.actualSeconds
-      : Math.max(1, session.durationMinutes * 60),
+    plannedSeconds:
+      session.status === "COMPLETED"
+        ? session.actualSeconds
+        : Math.max(1, session.durationMinutes * 60),
     actualSeconds: session.actualSeconds,
     notes: session.notes ? limitPomodoroNotes(session.notes) : undefined,
   });
+
   return {
     ...result,
     startedAt: String(result.startedAt),
@@ -70,8 +83,11 @@ export async function recordPomodoroSession(
   };
 }
 
-export async function getRecentSessions(timeZone: string): Promise<PomodoroSessionRecord[]> {
+export async function getRecentSessions(
+  timeZone: string,
+): Promise<PomodoroSessionRecord[]> {
   const sessions = await getTodayCalendarPomodoroSessions(timeZone);
+
   return sessions.map((session) => ({
     ...session,
     startedAt: String(session.startedAt),
@@ -85,6 +101,8 @@ export async function getRecentSessions(timeZone: string): Promise<PomodoroSessi
   }));
 }
 
-export async function getDailyStats(timeZone: string): Promise<PomodoroDailyStats> {
+export async function getDailyStats(
+  timeZone: string,
+): Promise<PomodoroDailyStats> {
   return getCalendarPomodoroDailyStats(undefined, timeZone);
 }

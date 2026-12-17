@@ -16,6 +16,7 @@ interface MeetingParticipantTileProps {
   trackRef: TrackReferenceOrPlaceholder;
   isMainTile: boolean;
   isScreenShare?: boolean;
+  compact?: boolean;
   isAudioMutedForMe?: boolean;
   isPinnedForMe?: boolean;
   handRaisedAt?: string | null;
@@ -28,6 +29,7 @@ export function MeetingParticipantTile({
   trackRef,
   isMainTile,
   isScreenShare = false,
+  compact = false,
   isAudioMutedForMe = false,
   isPinnedForMe = false,
   handRaisedAt = null,
@@ -64,32 +66,54 @@ export function MeetingParticipantTile({
         shouldShowSpeakingHighlight
           ? "border-success-outline/70 ring-2 ring-success-outline/45"
           : "",
-        isMainTile ? "lg:col-span-2 lg:row-span-2" : "",
+        isMainTile && !isScreenShare ? "lg:col-span-2 lg:row-span-2" : "",
         isScreenShare ? "bg-overlay" : "",
       )}
     >
-      {isPinnedForMe ? (
-        <span
-          className="absolute left-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-md bg-primary/90 text-primary-foreground ring-1 ring-ring/35 shadow-panel"
-          aria-label={pinnedLabel}
-          title={pinnedLabel}
+      {isPinnedForMe || handRaisedAt ? (
+        <div
+          className={cn(
+            "absolute z-10 flex flex-col gap-1",
+            compact ? "left-1.5 top-1.5" : "left-3 top-3",
+          )}
         >
-          <Pin className="h-4 w-4" />
-        </span>
-      ) : null}
+          {isPinnedForMe ? (
+            <span
+              className={cn(
+                "grid place-items-center rounded-md bg-primary/90 text-primary-foreground ring-1 ring-ring/35 shadow-panel",
+                compact ? "h-6 w-6" : "h-8 w-8",
+              )}
+              aria-label={pinnedLabel}
+              title={pinnedLabel}
+            >
+              <Pin className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+            </span>
+          ) : null}
 
-      {handRaisedAt ? (
-        <span
-          className="absolute left-3 top-12 z-10 grid h-8 w-8 place-items-center rounded-md bg-warning/95 text-warning-foreground ring-1 ring-warning-outline/70 shadow-panel"
-          aria-label="Hand raised"
-          title="Hand raised"
-        >
-          <Hand className="h-4 w-4" />
-        </span>
+          {handRaisedAt ? (
+            <span
+              className={cn(
+                "grid place-items-center rounded-md bg-warning/95 text-warning-foreground ring-1 ring-warning-outline/70 shadow-panel",
+                compact ? "h-6 w-6" : "h-8 w-8",
+              )}
+              aria-label="Hand raised"
+              title="Hand raised"
+            >
+              <Hand className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
+            </span>
+          ) : null}
+        </div>
       ) : null}
 
       {actionItems.length > 0 ? (
-        <div className="absolute right-3 top-3 z-10 rounded-md bg-media-surface text-media-foreground [&>div>button:focus-visible]:outline-media-foreground">
+        <div
+          className={cn(
+            "absolute z-10 rounded-md bg-media-surface text-media-foreground [&>div>button:focus-visible]:outline-media-foreground",
+            compact
+              ? "right-1.5 top-1.5 [&_button]:h-6 [&_button]:w-6"
+              : "right-3 top-3",
+          )}
+        >
           <MeetingIconDropdown label={actionMenuLabel} items={actionItems} />
         </div>
       ) : null}
@@ -108,16 +132,43 @@ export function MeetingParticipantTile({
             userId={trackRef.participant.identity}
             src={avatarUrl}
             alt={displayName}
-            className="h-24 w-24 rounded-full ring-2 ring-border/14"
+            className={cn(
+              "rounded-full ring-2 ring-border/14",
+              compact ? "h-10 w-10" : "h-24 w-24",
+            )}
           />
         </div>
       )}
 
-      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-        <div className="min-w-0 rounded-md bg-overlay/90 px-3 py-2 text-media-foreground backdrop-blur">
-          <p className="truncate text-sm font-semibold">{displayName}</p>
+      <div
+        className={cn(
+          "absolute flex items-center justify-between",
+          compact
+            ? "bottom-1.5 left-1.5 right-1.5 gap-1.5"
+            : "bottom-3 left-3 right-3 gap-2",
+        )}
+      >
+        <div
+          className={cn(
+            "min-w-0 bg-overlay/90 text-media-foreground backdrop-blur",
+            compact ? "rounded px-2 py-1" : "rounded-md px-3 py-2",
+          )}
+        >
+          <p
+            className={cn(
+              "truncate font-semibold",
+              compact ? "text-xs leading-tight" : "text-sm",
+            )}
+          >
+            {displayName}
+          </p>
           {roleLabel ? (
-            <p className="text-xs font-semibold text-media-foreground">
+            <p
+              className={cn(
+                "font-semibold text-media-foreground",
+                compact ? "text-[10px] leading-tight" : "text-xs",
+              )}
+            >
               {roleLabel}
             </p>
           ) : null}
@@ -129,7 +180,12 @@ export function MeetingParticipantTile({
           ) : null}
         </div>
         <span
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-overlay/90 text-media-foreground backdrop-blur"
+          className={cn(
+            "grid shrink-0 place-items-center bg-overlay/90 text-media-foreground backdrop-blur",
+            compact
+              ? "h-7 w-7 rounded [&>svg]:h-3.5 [&>svg]:w-3.5"
+              : "h-9 w-9 rounded-md",
+          )}
           aria-label={participantAudioLabel}
           title={participantAudioLabel}
         >

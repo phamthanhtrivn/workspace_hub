@@ -22,10 +22,17 @@ import {
   type MeetingRoomReactionPayload,
   type ServerToClientMeetingEvents,
 } from "../types/meeting-socket.types";
-import type { MeetingHistoryBulkVisibilityResponse, MeetingHistoryVisibilityResponse, MeetingMessageResponse } from "../types/meeting.types";
+import type {
+  MeetingHistoryBulkVisibilityResponse,
+  MeetingHistoryVisibilityResponse,
+  MeetingMessageResponse,
+} from "../types/meeting.types";
 
 interface MeetingSocketOptions {
-  onHistoryVisibilityUpdated?: (payload: MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse) => void;
+  onHistoryVisibilityUpdated?: (
+    payload:
+      MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse,
+  ) => void;
   // Only the join flow and room lifecycle own room membership. Child panels share it.
   meetingId?: string | null;
   onStatusUpdated?: (payload: MeetingStatusUpdatedPayload) => void;
@@ -79,7 +86,9 @@ export function useMeetingSocket({
 
   useEffect(() => {
     if (!accessToken || !meetingId) return;
-    const socket = socketService.connect(accessToken) as unknown as MeetingSocket;
+    const socket = socketService.connect(
+      accessToken,
+    ) as unknown as MeetingSocket;
     const join = () => {
       socket.emit(MeetingSocketEvent.JOIN, { meetingId });
     };
@@ -88,6 +97,9 @@ export function useMeetingSocket({
 
     return () => {
       socket.off("connect", join);
+      if (socket.connected) {
+        socket.emit(MeetingSocketEvent.LEAVE, { meetingId });
+      }
     };
   }, [accessToken, meetingId]);
 
@@ -97,7 +109,6 @@ export function useMeetingSocket({
     const socket = socketService.connect(
       accessToken,
     ) as unknown as MeetingSocket;
-
 
     const handleStatusUpdated = (payload: MeetingStatusUpdatedPayload) => {
       onStatusUpdated?.(payload);
@@ -167,10 +178,16 @@ export function useMeetingSocket({
       onRoomReaction?.(payload);
     };
 
-    const handleHistoryVisibilityUpdated = (payload: MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse) => {
+    const handleHistoryVisibilityUpdated = (
+      payload:
+        MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse,
+    ) => {
       onHistoryVisibilityUpdated?.(payload);
     };
-    socket.on(MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED, handleHistoryVisibilityUpdated);
+    socket.on(
+      MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED,
+      handleHistoryVisibilityUpdated,
+    );
     socket.on(MeetingSocketEvent.PARTICIPANT_JOINED, handleParticipantJoined);
     socket.on(MeetingSocketEvent.PARTICIPANT_LEFT, handleParticipantLeft);
     socket.on(MeetingSocketEvent.PARTICIPANT_UPDATED, handleParticipantUpdated);
@@ -202,7 +219,10 @@ export function useMeetingSocket({
     socket.on(MeetingSocketEvent.ROOM_REACTION, handleRoomReaction);
 
     return () => {
-      socket.off(MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED, handleHistoryVisibilityUpdated);
+      socket.off(
+        MeetingSocketEvent.HISTORY_VISIBILITY_UPDATED,
+        handleHistoryVisibilityUpdated,
+      );
       socket.off(
         MeetingSocketEvent.PARTICIPANT_JOINED,
         handleParticipantJoined,

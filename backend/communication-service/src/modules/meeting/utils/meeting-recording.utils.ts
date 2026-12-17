@@ -15,6 +15,14 @@ export const ACTIVE_RECORDING_STATUSES: MeetingRecordingStatus[] = [
   MeetingRecordingStatus.PROCESSING,
 ];
 
+export const CLIENT_RECORDING_LAYOUT = 'client';
+export const CLIENT_RECORDING_PART_SIZE_BYTES = 6 * 1024 * 1024;
+export const CLIENT_RECORDING_FAILURE_CODES = {
+  UPLOAD_ABORTED: 'UPLOAD_ABORTED',
+  OUTPUT_INVALID: 'RECORDING_OUTPUT_INVALID',
+  START_CANCELLED: 'START_CANCELLED',
+} as const;
+
 export const RECORDING_CAPACITY_STATUSES = ACTIVE_RECORDING_STATUSES.filter(
   (status) => status !== MeetingRecordingStatus.PAUSED,
 );

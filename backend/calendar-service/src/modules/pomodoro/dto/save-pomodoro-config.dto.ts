@@ -1,4 +1,12 @@
-import { IsBoolean, IsIn, IsInt, IsNumber, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class SavePomodoroConfigDto {
   @IsInt() @Min(1) @Max(240) focusDuration: number;
@@ -10,6 +18,6 @@ export class SavePomodoroConfigDto {
   @IsBoolean() soundEnabled: boolean;
   @IsIn(['chime', 'bell', 'digital']) soundType: string;
   @IsNumber() @Min(0) @Max(1) soundVolume: number;
-  @IsBoolean() notificationEnabled: boolean;
+  @IsOptional() @IsBoolean() notificationEnabled?: boolean;
   @IsInt() @Min(1) @Max(100) dailyGoalPomodoros: number;
 }

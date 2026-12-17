@@ -46,57 +46,92 @@ export class SocketEventEmitter {
   ): void {
     const context = payload as Record<string, unknown>;
     const removal = MEMBERSHIP_REMOVAL_EVENTS.has(event);
-    void emitWithActiveSessions(
-      this.server,
-      rooms,
-      event,
-      payload,
-      async (userId) => {
+    void emitWithActiveSessions(this.server, rooms, event, payload, {
+      authorizeBatch: async (userIds: string[]) => {
+        let allowedIds = new Set<string>(userIds);
         if (meetingId) {
-          const participant = await this.prisma.meetingParticipant.findUnique({
-            where: { meetingId_userId: { meetingId, userId } },
-            select: {
-              status: true,
-              joinedAt: true,
-              meeting: { select: { status: true } },
-            },
-          });
-          // End is emitted after the transaction marks joined participants as LEFT.
-          const ended = MEETING_END_EVENTS.has(event);
-          const departedAtEnd =
-            ended &&
-            participant?.status === MeetingParticipantStatus.LEFT &&
-            participant.joinedAt &&
-            participant.meeting.status === MeetingStatus.ENDED;
-          const departureStatus = MEETING_DEPARTURE_STATUSES.get(event);
-          const ownDeparture =
-            departureStatus &&
-            context.userId === userId &&
-            participant?.status === departureStatus;
-          if (
-            participant?.status !== MeetingParticipantStatus.JOINED &&
-            !departedAtEnd &&
-            !ownDeparture
-          )
-            throw new Error('Not a joined meeting participant');
+          allowedIds = await this.authorizeMeetingParticipants(
+            meetingId,
+            event,
+            context,
+            [...allowedIds],
+          );
+          if (allowedIds.size === 0) return allowedIds;
         }
-        if (removal) return;
-        if (typeof context.channelId === 'string')
-          await this.access.assertPrivateAccess(context.channelId, userId);
+        if (removal) return allowedIds;
+        if (typeof context.channelId === 'string') {
+          allowedIds = await this.access.filterAuthorizedUserIds(
+            context.channelId,
+            [...allowedIds],
+          );
+          if (allowedIds.size === 0) return allowedIds;
+        }
         if (typeof context.conversationId === 'string') {
-          const participant =
-            await this.prisma.directConversationParticipant.findUnique({
-              where: {
-                conversationId_userId: {
-                  conversationId: context.conversationId,
-                  userId,
-                },
-              },
-            });
-          if (!participant) throw new Error('Not a participant');
+          allowedIds = await this.authorizeConversationParticipants(
+            context.conversationId,
+            [...allowedIds],
+          );
         }
+
+        return allowedIds;
       },
-    ).catch(() => undefined);
+    }).catch(() => undefined);
+  }
+
+  private async authorizeMeetingParticipants(
+    meetingId: string,
+    event: string,
+    context: Record<string, unknown>,
+    userIds: string[],
+  ): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    const participants = await this.prisma.meetingParticipant.findMany({
+      where: { meetingId, userId: { in: userIds } },
+      select: {
+        userId: true,
+        status: true,
+        joinedAt: true,
+        meeting: { select: { status: true } },
+      },
+    });
+    // End is emitted after the transaction marks joined participants as LEFT.
+    const ended = MEETING_END_EVENTS.has(event);
+    const departureStatus = MEETING_DEPARTURE_STATUSES.get(event);
+    const allowed = new Set<string>();
+    for (const participant of participants) {
+      const departedAtEnd =
+        ended &&
+        participant.status === MeetingParticipantStatus.LEFT &&
+        Boolean(participant.joinedAt) &&
+        participant.meeting.status === MeetingStatus.ENDED;
+      const ownDeparture =
+        Boolean(departureStatus) &&
+        context.userId === participant.userId &&
+        participant.status === departureStatus;
+      if (
+        participant.status === MeetingParticipantStatus.JOINED ||
+        departedAtEnd ||
+        ownDeparture
+      ) {
+        allowed.add(participant.userId);
+      }
+    }
+
+    return allowed;
+  }
+
+  private async authorizeConversationParticipants(
+    conversationId: string,
+    userIds: string[],
+  ): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    const participants =
+      await this.prisma.directConversationParticipant.findMany({
+        where: { conversationId, userId: { in: userIds } },
+        select: { userId: true },
+      });
+
+    return new Set(participants.map((participant) => participant.userId));
   }
 
   emitToUser<TPayload>(userId: string, event: string, payload: TPayload): void {
