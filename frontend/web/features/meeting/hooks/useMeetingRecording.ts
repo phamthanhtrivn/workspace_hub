@@ -230,5 +230,5 @@ export function useMeetingRecording(joinToken: string, meetingId: string) {
   const { query, refresh } = useMeetingRecordingStatus(joinToken, meetingId);
   const actions = useMeetingRecordingActions(joinToken, refresh);
 
-  return { query, requestsPage, setRequestsPage, ...actions };
+  return { query, refresh, requestsPage, setRequestsPage, ...actions };
 }

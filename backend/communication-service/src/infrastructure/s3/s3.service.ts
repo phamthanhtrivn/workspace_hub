@@ -3,6 +3,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  type OnModuleInit,
 } from '@nestjs/common';
 import {
   S3Client,
@@ -13,6 +14,13 @@ import {
   type HeadObjectCommandOutput,
   S3ServiceException,
   CopyObjectCommand,
+  CreateMultipartUploadCommand,
+  UploadPartCommand,
+  CompleteMultipartUploadCommand,
+  AbortMultipartUploadCommand,
+  GetBucketCorsCommand,
+  PutBucketCorsCommand,
+  type CORSRule,
 } from '@aws-sdk/client-s3';
 import { createWriteStream } from 'fs';
 import { pipeline } from 'stream/promises';
@@ -33,7 +41,7 @@ import {
 } from './attachment-upload.policy';
 
 @Injectable()
-export class S3Service {
+export class S3Service implements OnModuleInit {
   private readonly logger = new Logger(S3Service.name);
   private readonly s3Client: S3Client;
   private readonly bucketName: string;
@@ -57,6 +65,78 @@ export class S3Service {
     });
   }
 
+  async onModuleInit(): Promise<void> {
+    if (
+      process.env.NODE_ENV === 'test' ||
+      !this.isRecordingBucketConfigured()
+    ) {
+      return;
+    }
+    await this.ensureRecordingCors();
+  }
+
+  async ensureRecordingCors(): Promise<void> {
+    const rawOrigins =
+      process.env.CORS_ALLOWED_ORIGINS || process.env.FRONTEND_URL || '';
+    const origins = rawOrigins
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+    if (!origins.length || !this.isRecordingBucketConfigured()) return;
+
+    try {
+      let existingRules: CORSRule[] = [];
+      try {
+        const current = await this.s3Client.send(
+          new GetBucketCorsCommand({ Bucket: this.bucketName }),
+        );
+        existingRules = current.CORSRules ?? [];
+      } catch (error) {
+        if ((error as { name?: string })?.name !== 'NoSuchCORSConfiguration') {
+          throw error;
+        }
+      }
+
+      const hasValidRule = existingRules.some((rule) => {
+        const methods = rule.AllowedMethods ?? [];
+        const allowedOrigins = rule.AllowedOrigins ?? [];
+        const exposeHeaders = (rule.ExposeHeaders ?? []).map((h) =>
+          h.toLowerCase(),
+        );
+
+        return (
+          methods.includes('PUT') &&
+          exposeHeaders.includes('etag') &&
+          origins.every(
+            (origin) =>
+              allowedOrigins.includes('*') || allowedOrigins.includes(origin),
+          )
+        );
+      });
+      if (hasValidRule) return;
+
+      const multipartRule: CORSRule = {
+        AllowedOrigins: origins,
+        AllowedMethods: ['GET', 'PUT', 'HEAD'],
+        AllowedHeaders: ['*'],
+        ExposeHeaders: ['ETag'],
+        MaxAgeSeconds: 3600,
+      };
+      await this.s3Client.send(
+        new PutBucketCorsCommand({
+          Bucket: this.bucketName,
+          CORSConfiguration: {
+            CORSRules: [...existingRules, multipartRule],
+          },
+        }),
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Could not verify/update S3 CORS for direct recording uploads (${(error as Error).message})`,
+      );
+    }
+  }
+
   generateAttachmentDownloadUrl(s3Key: string): Promise<string> {
     return getSignedUrl(
       this.s3Client,
@@ -65,27 +145,125 @@ export class S3Service {
     );
   }
 
+  isRecordingBucketConfigured(): boolean {
+    return Boolean(this.bucketName?.trim());
+  }
+
   async getFileSize(s3Key: string): Promise<bigint> {
     const result = await this.s3Client.send(
       new HeadObjectCommand({ Bucket: this.bucketName, Key: s3Key }),
     );
+
     return BigInt(result.ContentLength ?? 0);
   }
 
-  async generateRecordingUrl(s3Key: string, download = false) {
+  async generateRecordingUrl(
+    s3Key: string,
+    download = false,
+    options?: { mimeType?: string | null; fileName?: string | null },
+  ) {
     const expiresIn = 300;
+    const mimeType = options?.mimeType?.trim() || 'video/mp4';
+    const fallbackExt = mimeType.includes('webm') ? 'webm' : 'mp4';
+    const safeFileName = (
+      options?.fileName?.trim() || `meeting-recording.${fallbackExt}`
+    ).replace(/["\r\n]/g, '_');
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: s3Key,
       ResponseContentDisposition: download
-        ? 'attachment; filename="meeting-recording.mp4"'
+        ? `attachment; filename="${safeFileName}"`
         : 'inline',
-      ResponseContentType: 'video/mp4',
+      ResponseContentType: mimeType,
     });
+
     return {
       url: await getSignedUrl(this.s3Client, command, { expiresIn }),
       expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
     };
+  }
+
+  async createRecordingMultipartUpload(
+    s3Key: string,
+    mimeType: string,
+  ): Promise<{ uploadId: string }> {
+    const created = await this.s3Client.send(
+      new CreateMultipartUploadCommand({
+        Bucket: this.bucketName,
+        Key: s3Key,
+        ContentType: mimeType,
+      }),
+    );
+    if (!created.UploadId) {
+      throw new InternalServerErrorException(
+        'Failed to initiate multipart upload',
+      );
+    }
+
+    return { uploadId: created.UploadId };
+  }
+
+  async generateRecordingPartUploadUrl(
+    s3Key: string,
+    uploadId: string,
+    partNumber: number,
+  ): Promise<{ url: string; expiresAt: string }> {
+    if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) {
+      throw new BadRequestException('Invalid multipart upload part number');
+    }
+    const expiresIn = 900;
+    const command = new UploadPartCommand({
+      Bucket: this.bucketName,
+      Key: s3Key,
+      UploadId: uploadId,
+      PartNumber: partNumber,
+    });
+
+    return {
+      url: await getSignedUrl(this.s3Client, command, { expiresIn }),
+      expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    };
+  }
+
+  async completeRecordingMultipartUpload(
+    s3Key: string,
+    uploadId: string,
+    parts: { partNumber: number; etag: string }[],
+  ): Promise<{ sizeBytes: bigint }> {
+    const sorted = [...parts]
+      .sort((a, b) => a.partNumber - b.partNumber)
+      .map((part) => ({
+        PartNumber: part.partNumber,
+        ETag: part.etag,
+      }));
+    await this.s3Client.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: this.bucketName,
+        Key: s3Key,
+        UploadId: uploadId,
+        MultipartUpload: { Parts: sorted },
+      }),
+    );
+    const sizeBytes = await this.getFileSize(s3Key);
+
+    return { sizeBytes };
+  }
+
+  async abortRecordingMultipartUpload(
+    s3Key: string,
+    uploadId: string,
+  ): Promise<void> {
+    try {
+      await this.s3Client.send(
+        new AbortMultipartUploadCommand({
+          Bucket: this.bucketName,
+          Key: s3Key,
+          UploadId: uploadId,
+        }),
+      );
+    } catch (error) {
+      if ((error as { name?: string })?.name !== 'NoSuchUpload') throw error;
+    }
   }
 
   async copyRecording(source: string, target: string, signal?: AbortSignal) {

@@ -1,6 +1,10 @@
 import { meetingHttp as api } from "./meeting-http";
 import { normalizeApiResponse } from "@/features/chat/api/chat.api";
 import type {
+  ClientRecordingCompletePayload,
+  ClientRecordingCompleteResult,
+  ClientRecordingInitResult,
+  ClientRecordingPartUrlResult,
   MeetingRecording,
   RecordingLayout,
   RecordingPage,
@@ -109,4 +113,66 @@ export const recordingApi = {
     api.post(`${file(id)}/permissions/participants`, { canDownload }),
   revoke: async (id: string, userId: string) =>
     api.delete(`${file(id)}/permissions/${encodeURIComponent(userId)}`),
+  initClientUpload: async (token: string, mimeType: string) =>
+    normalizeApiResponse<ClientRecordingInitResult>(
+      (await api.post(`${room(token)}/recordings/client/init`, { mimeType }))
+        .data,
+    ).data,
+  getPartUploadUrl: async (
+    token: string,
+    recordingId: string,
+    partNumber: number,
+  ) =>
+    normalizeApiResponse<ClientRecordingPartUrlResult>(
+      (
+        await api.post(
+          `${room(token)}/recordings/${encodeURIComponent(recordingId)}/upload/part-url`,
+          { partNumber },
+        )
+      ).data,
+    ).data,
+  completeClientUpload: async (
+    token: string,
+    recordingId: string,
+    payload: ClientRecordingCompletePayload,
+  ) =>
+    normalizeApiResponse<ClientRecordingCompleteResult>(
+      (
+        await api.post(
+          `${room(token)}/recordings/${encodeURIComponent(recordingId)}/upload/complete`,
+          payload,
+        )
+      ).data,
+    ).data,
+  abortClientUpload: async (
+    token: string,
+    recordingId: string,
+    reason?: string,
+  ) =>
+    normalizeApiResponse<RecordingCommandResult>(
+      (
+        await api.post(
+          `${room(token)}/recordings/${encodeURIComponent(recordingId)}/upload/abort`,
+          reason ? { reason } : {},
+        )
+      ).data,
+    ).data,
 };
+
+export async function uploadPartToS3(url: string, blob: Blob): Promise<string> {
+  const response = await fetch(url, {
+    method: "PUT",
+    body: blob,
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to upload recording part (${response.status})`);
+  }
+  const etag = response.headers.get("ETag") || response.headers.get("etag");
+  if (!etag) {
+    throw new Error(
+      "S3 response did not expose ETag header. Verify bucket CORS ExposeHeaders includes ETag.",
+    );
+  }
+
+  return etag;
+}

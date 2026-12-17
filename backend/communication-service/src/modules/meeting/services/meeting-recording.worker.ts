@@ -14,6 +14,8 @@ import { S3Service } from '../../../infrastructure/s3/s3.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import {
   ACTIVE_RECORDING_STATUSES,
+  CLIENT_RECORDING_FAILURE_CODES,
+  CLIENT_RECORDING_LAYOUT,
   enqueueRecordingStop,
 } from '../utils/meeting-recording.utils';
 import { queueCancelReason } from '../utils/recording-capacity';
@@ -32,6 +34,8 @@ import { MeetingRecordingStorageHandler } from './recording-worker/recording-wor
 
 const RECORDING_JOB_MAX_ATTEMPTS = 12;
 const MERGE_PROGRESS_TIMEOUT_MS = 30 * 60_000;
+const CLIENT_UPLOAD_STALE_MS = 30 * 60_000;
+const CLIENT_UPLOAD_POST_MEETING_GRACE_MS = 5 * 60_000;
 const RECONCILE_PAGE_SIZE = 50;
 
 @Injectable()
@@ -150,7 +154,10 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     const recordings = await this.prisma.meetingRecording.findMany({
       where: { meetingId, status: { in: ACTIVE_RECORDING_STATUSES } },
     });
-    for (const recording of recordings) await this.queueStop(recording);
+    for (const recording of recordings) {
+      if (recording.layout === CLIENT_RECORDING_LAYOUT) continue;
+      await this.queueStop(recording);
+    }
   }
 
   async requestAutomaticRecording(roomName?: string) {
@@ -354,6 +361,42 @@ export class MeetingRecordingWorker implements OnModuleInit, OnModuleDestroy {
     }
     for (const recording of recordings) {
       try {
+        if (recording.layout === CLIENT_RECORDING_LAYOUT) {
+          const nowMs = Date.now();
+          const lastActivityMs = recording.updatedAt.getTime();
+          const staleLive = nowMs - lastActivityMs > CLIENT_UPLOAD_STALE_MS;
+          const postMeetingAnchorMs = Math.max(
+            (recording.meeting.endedAt ?? recording.updatedAt).getTime(),
+            lastActivityMs,
+          );
+          const expiredAfterMeeting =
+            recording.meeting.status !== 'LIVE' &&
+            nowMs - postMeetingAnchorMs > CLIENT_UPLOAD_POST_MEETING_GRACE_MS;
+          if (staleLive || expiredAfterMeeting) {
+            if (recording.uploadId && recording.s3Key) {
+              await this.s3
+                .abortRecordingMultipartUpload(
+                  recording.s3Key,
+                  recording.uploadId,
+                )
+                .catch(() => undefined);
+            }
+            const failed = await this.notifier.fail(
+              recording.id,
+              CLIENT_RECORDING_FAILURE_CODES.UPLOAD_ABORTED,
+              { status: recording.status, version: recording.version },
+            );
+            if (failed) {
+              await this.prisma.meetingRecording
+                .updateMany({
+                  where: { id: recording.id, uploadId: { not: null } },
+                  data: { uploadId: null },
+                })
+                .catch(() => undefined);
+            }
+          }
+          continue;
+        }
         if (
           recording.meeting.status !== 'LIVE' &&
           !recording.stopRequestedAt &&

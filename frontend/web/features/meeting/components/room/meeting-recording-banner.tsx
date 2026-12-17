@@ -16,6 +16,7 @@ export function MeetingRecordingBanner({
 }) {
   const { query } = useMeetingRecordingStatus(joinToken, meetingId, true);
   const recording = query.data?.recording;
+  const activeRecordersCount = query.data?.activeRecordersCount ?? 0;
   const queuePosition = query.data?.queuePosition;
   const queueExpiresAt = query.data?.queueExpiresAt;
   const isQueued =
@@ -93,7 +94,7 @@ export function MeetingRecordingBanner({
         className={`h-2 w-2 rounded-full ${recording.status === "PAUSED" || isQueued ? "bg-warning-content" : "bg-destructive-content"}`}
       />
       {recording.status === "RECORDING"
-        ? `REC ${formatElapsedTime(elapsed)}`
+        ? `REC${activeRecordersCount > 1 ? ` (${activeRecordersCount})` : ""} ${formatElapsedTime(elapsed)}`
         : recording.status === "STARTING"
           ? isQueued
             ? `Queued${queueLabel ? ` (${queueLabel})` : ""}. Keep this tab open.`

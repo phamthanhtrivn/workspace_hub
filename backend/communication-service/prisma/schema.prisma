@@ -821,6 +821,7 @@ model MeetingRecording {
   controlRequestedBy String?             @map("control_requested_by") @db.Uuid
   status          MeetingRecordingStatus
   livekitEgressId String?                @unique @map("livekit_egress_id")
+  uploadId        String?                @map("upload_id")
   s3Key           String?                @map("s3_key")
   fileName        String?                @map("file_name")
   mimeType        String?                @map("mime_type")

@@ -14,6 +14,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  AbortClientRecordingDto,
+  ClientRecordingPartUrlDto,
+  CompleteClientRecordingDto,
+  InitClientRecordingDto,
   ListRecordingsDto,
   RecordingPermissionDto,
   RenameRecordingDto,
@@ -206,6 +210,76 @@ export class MeetingRecordingController {
         joinToken,
         this.user(userId),
         false,
+      ),
+    );
+  }
+
+  @Post(':joinToken/recordings/client/init')
+  @HttpCode(201)
+  async initClientUpload(
+    @Headers('x-user-id') userId: string,
+    @Param('joinToken') joinToken: string,
+    @Body() dto: InitClientRecordingDto,
+  ) {
+    return this.result(
+      await this.recordings.initClientRecording(
+        joinToken,
+        this.user(userId),
+        dto,
+      ),
+    );
+  }
+
+  @Post(':joinToken/recordings/:recordingId/upload/part-url')
+  @HttpCode(200)
+  async clientPartUploadUrl(
+    @Headers('x-user-id') userId: string,
+    @Param('joinToken') joinToken: string,
+    @Param('recordingId', ParseUUIDPipe) id: string,
+    @Body() dto: ClientRecordingPartUrlDto,
+  ) {
+    return this.result(
+      await this.recordings.getClientPartUploadUrl(
+        joinToken,
+        this.user(userId),
+        id,
+        dto,
+      ),
+    );
+  }
+
+  @Post(':joinToken/recordings/:recordingId/upload/complete')
+  @HttpCode(200)
+  async completeClientUpload(
+    @Headers('x-user-id') userId: string,
+    @Param('joinToken') joinToken: string,
+    @Param('recordingId', ParseUUIDPipe) id: string,
+    @Body() dto: CompleteClientRecordingDto,
+  ) {
+    return this.result(
+      await this.recordings.completeClientRecording(
+        joinToken,
+        this.user(userId),
+        id,
+        dto,
+      ),
+    );
+  }
+
+  @Post(':joinToken/recordings/:recordingId/upload/abort')
+  @HttpCode(200)
+  async abortClientUpload(
+    @Headers('x-user-id') userId: string,
+    @Param('joinToken') joinToken: string,
+    @Param('recordingId', ParseUUIDPipe) id: string,
+    @Body() dto: AbortClientRecordingDto,
+  ) {
+    return this.result(
+      await this.recordings.abortClientRecording(
+        joinToken,
+        this.user(userId),
+        id,
+        dto,
       ),
     );
   }

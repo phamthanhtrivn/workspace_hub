@@ -197,6 +197,11 @@ export class MeetingRecordingStorageHandler {
   }
 
   private async abortPendingUploads(recording: MeetingRecording) {
+    if (recording.uploadId && recording.s3Key) {
+      await this.s3
+        .abortRecordingMultipartUpload(recording.s3Key, recording.uploadId)
+        .catch(() => undefined);
+    }
     const jobs = await this.prisma.meetingRecordingJob.findMany({
       where: {
         recordingId: recording.id,

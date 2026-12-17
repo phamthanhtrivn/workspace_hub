@@ -7,24 +7,39 @@ export function recordingButtonState(
     failed: boolean;
     starting: boolean;
     stopping: boolean;
+    finalizing?: boolean;
     transitioning: boolean;
     requesting: boolean;
   },
 ) {
-  const canControl = state?.recording
-    ? state.capabilities.canStop
-    : state?.capabilities.canStart;
+  const isClientMode = state?.recordingMode === "client";
+  const effectiveRecording = isClientMode
+    ? (state.myRecording ?? null)
+    : state?.recording;
+  const effectiveAvailable = isClientMode
+    ? Boolean(state.clientRecordingAvailable ?? true)
+    : Boolean(state?.recordingAvailable);
+  const canControl = isClientMode
+    ? effectiveRecording
+      ? Boolean(state.capabilities.canStopClient ?? state.capabilities.canStop)
+      : Boolean(
+          state.capabilities.canStartClient ?? state.capabilities.canStart,
+        )
+    : state?.recording
+      ? state.capabilities.canStop
+      : state?.capabilities.canStart;
   const loading =
     pending.checking ||
     pending.starting ||
     pending.stopping ||
+    Boolean(pending.finalizing) ||
     pending.requesting;
   const disabled =
     loading ||
     pending.failed ||
     pending.transitioning ||
     (state?.needsRecordingPermission
-      ? !state.canRequestRecording || !state.recordingAvailable
+      ? !state.canRequestRecording || !effectiveAvailable
       : !canControl);
 
   function label() {
@@ -33,10 +48,11 @@ export function recordingButtonState(
       return state.recordingRequest?.status === "PENDING"
         ? "Request pending"
         : "Ask to record";
+    if (pending.finalizing) return "Uploading recording…";
     if (pending.stopping) return "Stopping…";
     if (pending.starting) return "Starting…";
 
-    return recordingControlLabel(state?.recording, state?.queuePosition);
+    return recordingControlLabel(effectiveRecording, state?.queuePosition);
   }
 
   return { canControl, disabled, loading, label: label() };
