@@ -30,10 +30,28 @@ import { MeetingRoomFooter } from "./meeting-room-footer";
 import { MeetingRecordingBanner } from "./meeting-recording-banner";
 import { MeetingRoomReactionOverlay } from "./meeting-room-reaction-overlay";
 import { MeetingRoomStage } from "./meeting-room-stage";
-import { MeetingRoomDesktopSidePanel } from "./side-panel/meeting-room-desktop-side-panel";
-import { MeetingRoomMobilePanelHeader } from "./side-panel/meeting-room-mobile-panel";
+import { MeetingRoomSidePanel } from "./side-panel/meeting-room-side-panel";
 import { Button } from "@/components/ui/button";
 
+
+function MeetingClock() {
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      setElapsedSeconds(Math.floor((performance.now() - start) / 1000));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <span className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-muted-foreground ring-1 ring-border/10">
+      {formatElapsedTime(elapsedSeconds)}
+    </span>
+  );
+}
 
 interface MeetingRoomContentProps {
   meetingId: string;
@@ -65,9 +83,8 @@ export function MeetingRoomContent({
   const connectionState = useConnectionState();
   const currentUserId = useAppSelector((state) => state.auth.userId);
   const stageContainerRef = useRef<HTMLElement | null>(null);
-  const reactionTimeoutIdsRef = useRef<number[]>([]);
+  const reactionTimeoutIdsRef = useRef(new Map<string, number>());
   const [activePanel, setActivePanel] = useState(MeetingRoomPanel.NONE);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [roomReactions, setRoomReactions] = useState<
     MeetingRoomReactionResponse[]
   >([]);
@@ -148,18 +165,16 @@ export function MeetingRoomContent({
     (reaction: MeetingRoomReactionResponse) => {
       if (reaction.meetingId !== meetingId) return;
 
-      setRoomReactions((current) => {
-        if (current.some((item) => item.id === reaction.id)) return current;
-
-        return [...current, reaction];
-      });
+      if (reactionTimeoutIdsRef.current.has(reaction.id)) return;
+      setRoomReactions((current) => [...current, reaction]);
 
       const timeoutId = window.setTimeout(() => {
+        reactionTimeoutIdsRef.current.delete(reaction.id);
         setRoomReactions((current) =>
           current.filter((item) => item.id !== reaction.id),
         );
       }, MEETING_ROOM_REACTION_ANIMATION_MS);
-      reactionTimeoutIdsRef.current.push(timeoutId);
+      reactionTimeoutIdsRef.current.set(reaction.id, timeoutId);
     },
     [meetingId],
   );
@@ -179,25 +194,16 @@ export function MeetingRoomContent({
     });
 
   useMeetingSocket({
-    meetingId,
     onParticipantUpdated: handleParticipantUpdated,
     onRoomReaction: addRoomReaction,
   });
-
-  useEffect(() => {
-    const timerId = window.setInterval(() => {
-      setElapsedSeconds((current) => current + 1);
-    }, 1000);
-
-    return () => window.clearInterval(timerId);
-  }, []);
 
   useEffect(
     () => () => {
       reactionTimeoutIdsRef.current.forEach((timeoutId) => {
         window.clearTimeout(timeoutId);
       });
-      reactionTimeoutIdsRef.current = [];
+      reactionTimeoutIdsRef.current.clear();
     },
     [],
   );
@@ -223,9 +229,7 @@ export function MeetingRoomContent({
             {getRoomStatusLabel(connectionState)}
           </span>
           <MeetingRecordingBanner joinToken={joinToken} meetingId={meetingId} />
-          <span className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-muted-foreground ring-1 ring-border/10">
-            {formatElapsedTime(elapsedSeconds)}
-          </span>
+          <MeetingClock />
         </div>
       </header>
 
@@ -289,7 +293,7 @@ export function MeetingRoomContent({
           </div>
         </section>
 
-        <MeetingRoomDesktopSidePanel
+        <MeetingRoomSidePanel
           activePanel={activePanel}
           joinToken={joinToken}
           meetingId={meetingId}
@@ -316,31 +320,6 @@ export function MeetingRoomContent({
           onToggleParticipantPin={toggleParticipantPin}
           onClose={closePanel}
         />
-      <MeetingRoomMobilePanelHeader
-        activePanel={activePanel}
-        joinToken={joinToken}
-        meetingId={meetingId}
-        participantRole={currentParticipantRole}
-        participantCount={participantCount}
-        autoAdmit={autoAdmit}
-        onAutoAdmitChange={setAutoAdmit}
-        chatEnabled={chatEnabled}
-        onChatEnabledChange={setChatEnabled}
-        screenShareEnabled={screenShareEnabled}
-        onScreenShareEnabledChange={setScreenShareEnabled}
-        activeScreenShareUserId={activeScreenShareUserId}
-        chatMuted={chatMuted}
-        isChatNotificationPreferencePending={
-          isChatNotificationPreferencePending
-        }
-        onChatMutedChange={setChatMuted}
-        mutedParticipantIds={mutedParticipantIds}
-        pinnedParticipantId={pinnedParticipantId}
-        isParticipantViewPreferencePending={isParticipantViewPreferencePending}
-        onToggleParticipantAudioMute={toggleParticipantAudioMute}
-        onToggleParticipantPin={toggleParticipantPin}
-        onClose={closePanel}
-      />
       </main>
 
       <MeetingRoomFooter

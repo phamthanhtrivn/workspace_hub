@@ -26,6 +26,7 @@ import type { MeetingHistoryBulkVisibilityResponse, MeetingHistoryVisibilityResp
 
 interface MeetingSocketOptions {
   onHistoryVisibilityUpdated?: (payload: MeetingHistoryVisibilityResponse | MeetingHistoryBulkVisibilityResponse) => void;
+  // Only the join flow and room lifecycle own room membership. Child panels share it.
   meetingId?: string | null;
   onStatusUpdated?: (payload: MeetingStatusUpdatedPayload) => void;
   onMeetingStarted?: (payload: MeetingStatusUpdatedPayload) => void;
@@ -77,14 +78,26 @@ export function useMeetingSocket({
   const accessToken = useAppSelector((state) => state.auth.accessToken);
 
   useEffect(() => {
+    if (!accessToken || !meetingId) return;
+    const socket = socketService.connect(accessToken) as unknown as MeetingSocket;
+    const join = () => {
+      socket.emit(MeetingSocketEvent.JOIN, { meetingId });
+    };
+    socket.on("connect", join);
+    if (socket.connected) join();
+
+    return () => {
+      socket.off("connect", join);
+    };
+  }, [accessToken, meetingId]);
+
+  useEffect(() => {
     if (!accessToken) return;
 
     const socket = socketService.connect(
       accessToken,
     ) as unknown as MeetingSocket;
-    if (meetingId) {
-      socket.emit(MeetingSocketEvent.JOIN, { meetingId });
-    }
+
 
     const handleStatusUpdated = (payload: MeetingStatusUpdatedPayload) => {
       onStatusUpdated?.(payload);
@@ -94,9 +107,6 @@ export function useMeetingSocket({
       onStatusUpdated?.(payload);
     };
     const handleReconnect = () => {
-      if (meetingId) {
-        socket.emit(MeetingSocketEvent.JOIN, { meetingId });
-      }
       onReconnect?.();
     };
     const handleMeetingEnded = (payload: MeetingEndedPayload) => {
@@ -235,7 +245,6 @@ export function useMeetingSocket({
   }, [
     onHistoryVisibilityUpdated,
     accessToken,
-    meetingId,
     onHostTransferred,
     onJoinRequestChanged,
     onJoinRequested,

@@ -138,7 +138,8 @@ export function useMeetingRoomJoinFlow(joinToken: string) {
   }, [access?.status, handleMeetingUnavailable]);
 
   useMeetingSocket({
-    meetingId,
+    // Once inside, useMeetingRoomLifecycle handles JOIN and reconnects.
+    meetingId: room ? null : meetingId,
     onMeetingStarted: useCallback(() => {
       void queryClient.invalidateQueries({
         queryKey: meetingKeys.access(joinToken),
