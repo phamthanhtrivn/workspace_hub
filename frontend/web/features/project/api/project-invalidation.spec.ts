@@ -40,6 +40,12 @@ test("Calendar project choices refresh for project and access changes only", () 
       taskId: "task-a",
     });
     assert.ok(
+      filters.some(
+        (filter) =>
+          JSON.stringify(filter.queryKey) === '["projects","list"]',
+      ),
+    );
+    assert.ok(
       !filters.some(
         (filter) =>
           JSON.stringify(filter.queryKey) === '["projects","calendar-list"]',

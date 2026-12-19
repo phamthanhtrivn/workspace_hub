@@ -5,8 +5,9 @@ import { CustomDatePicker } from "@/components/ui/custom/custom-date-picker";
 
 
 import { useState } from "react";
-import { DATE_RANGE_MESSAGES, getDateRangeErrors, hasDateRangeErrors } from "@/lib/date-range";
+import { getDateRangeErrors, hasDateRangeErrors } from "@/lib/date-range";
 import { Archive } from "lucide-react";
+import type { UpdateProjectPayload } from "@/features/project/api/project.api";
 import {
   ProjectStatus,
   type Project,
@@ -15,6 +16,8 @@ import {
 import {
   PROJECT_STATUS_SELECT_OPTIONS,
 } from "@/features/project/constants/project.constants";
+import { PROJECT_DATE_MESSAGES } from "@/features/project/constants/project-form.constants";
+import { getTodayDateValue } from "@/features/project/utils/project-date.utils";
 import { WorkspaceIconPicker } from "@/components/ui/custom/workspace-icon-picker";
 import { CustomColorPicker } from "@/components/ui/custom/custom-color-picker";
 import { ProjectLabelManager } from "../forms/project-label-manager";
@@ -50,15 +53,7 @@ export default function ProjectSettingsDialog({
   open: boolean;
   isBusy?: boolean;
   onClose: () => void;
-  onSave: (payload: {
-    name: string;
-    color: string;
-    icon: string;
-    description: string;
-    status: ProjectStatus;
-    startDate: string | null;
-    dueDate: string | null;
-  }) => Promise<void>;
+  onSave: (payload: UpdateProjectPayload) => Promise<void>;
   onArchive: () => Promise<void>;
   canEditProject?: boolean;
   showLabelManager?: boolean;
@@ -76,19 +71,62 @@ export default function ProjectSettingsDialog({
   const [selectedColor, setSelectedColor] = useState(project.color);
   const [selectedIcon, setSelectedIcon] = useState(project.icon);
   const [status, setStatus] = useState(project.status);
-  const [startDate, setStartDate] = useState(
-    project.startDate?.slice(0, 10) || "",
-  );
-  const [dueDate, setDueDate] = useState(project.dueDate?.slice(0, 10) || "");
+  const startDate = project.startDate?.slice(0, 10) || "";
+  const initialDueDate = project.dueDate?.slice(0, 10) || "";
+  const [today, setToday] = useState(() => getTodayDateValue());
+  const [dueDate, setDueDate] = useState(initialDueDate);
   const [pendingAction, setPendingAction] = useState<"save" | "archive" | null>(null);
-  const datesChanged = startDate !== (project.startDate?.slice(0, 10) || "") || dueDate !== (project.dueDate?.slice(0, 10) || "");
-  const dateErrors = getDateRangeErrors({ start: startDate, end: dueDate, mode: "edit", dateOnly: true,
-    allowExistingEndWithoutStart: !datesChanged });
+  const minEndDate = startDate && startDate > today ? startDate : today;
+  const baseDateErrors = getDateRangeErrors({
+    start: startDate,
+    end: dueDate,
+    mode: "edit",
+    dateOnly: true,
+    allowExistingEndWithoutStart: true,
+  });
+  const isNewPastEndDate = Boolean(
+    dueDate && dueDate !== initialDueDate && dueDate < today,
+  );
+  const dateErrors = {
+    ...baseDateErrors,
+    end:
+      baseDateErrors.end ??
+      (isNewPastEndDate ? PROJECT_DATE_MESSAGES.endDateInPast : undefined),
+  };
+
+  const isArchived = project.archived || project.status === ProjectStatus.ARCHIVED;
+  const isCompleted = project.status === ProjectStatus.COMPLETED;
+  const fieldsDisabled = Boolean(isBusy || isArchived || isCompleted);
+  const statusOptions = isArchived
+    ? PROJECT_STATUS_SELECT_OPTIONS.filter(
+        (item) =>
+          item.value === ProjectStatus.ARCHIVED ||
+          item.value === ProjectStatus.ACTIVE,
+      )
+    : PROJECT_STATUS_SELECT_OPTIONS;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!canEditProject || !name.trim() || isBusy) return;
-    if (hasDateRangeErrors(dateErrors)) return;
+    if (!canEditProject || isCompleted || isBusy) return;
+    if (isArchived) {
+      if (status !== ProjectStatus.ACTIVE) return;
+      setPendingAction("save");
+      try {
+        await onSave({ status: ProjectStatus.ACTIVE });
+      } finally {
+        setPendingAction(null);
+      }
+      return;
+    }
+    if (!name.trim()) return;
+    const currentToday = getTodayDateValue();
+    setToday(currentToday);
+    if (
+      hasDateRangeErrors(baseDateErrors) ||
+      Boolean(dueDate && dueDate !== initialDueDate && dueDate < currentToday)
+    ) {
+      return;
+    }
     setPendingAction("save");
     try {
       await onSave({
@@ -97,7 +135,6 @@ export default function ProjectSettingsDialog({
         icon: selectedIcon,
         description: description.trim(),
         status,
-        startDate: startDate || null,
         dueDate: dueDate || null,
       });
     } finally {
@@ -108,7 +145,11 @@ export default function ProjectSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && !isBusy && onClose()}>
       <DialogContent className="flex max-w-lg flex-col p-0 gap-0 overflow-hidden rounded-dialog border-border bg-card sm:rounded-dialog">
-        <form onSubmit={(event) => void handleSubmit(event)} className="flex min-h-0 max-h-[inherit] flex-col">
+        <form
+          onSubmit={(event) => void handleSubmit(event)}
+          onFocusCapture={() => setToday(getTodayDateValue())}
+          className="flex min-h-0 max-h-[inherit] flex-col"
+        >
           <DialogHeader className="shrink-0 px-5 pt-5 pb-4 pr-12 text-left border-b border-border">
             <DialogTitle className="text-section-title font-semibold text-foreground">
               {canEditProject ? "Project Settings" : "Project Labels"}
@@ -133,35 +174,31 @@ export default function ProjectSettingsDialog({
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-xs font-semibold text-muted-foreground">
-                    Start Date
+                    Start Date <span className="text-destructive-content">*</span>
                     <CustomDatePicker
-                      disabled={isBusy}
+                      disabled
                       value={startDate}
-                      onChange={nextValue => { setStartDate(nextValue); if (!nextValue) setDueDate(""); }}
-                      max={dueDate || undefined}
-                      invalid={Boolean(dateErrors.start)}
-                      descriptionId={dateErrors.start ? "settings-start-error" : undefined}
+                      onChange={() => undefined}
                       triggerClassName="mt-1 h-10 rounded-control border-input text-xs font-semibold"
                       ariaLabel="Start date"
-                      allowClear
+                      allowClear={false}
                     />
-                    {dateErrors.start && <p id="settings-start-error" role="alert" className="mt-1 text-xs text-destructive-content">{dateErrors.start}</p>}
                   </label>
                   <label className="block text-xs font-semibold text-muted-foreground">
-                    Due Date
+                    End Date
                     <CustomDatePicker
-                      disabled={isBusy || !startDate}
+                      disabled={fieldsDisabled}
                       value={dueDate}
                       onChange={nextValue => setDueDate(nextValue)}
-                      min={startDate || undefined}
+                      min={minEndDate}
                       invalid={Boolean(dateErrors.end)}
-                      descriptionId={dateErrors.end || !startDate ? "settings-end-description" : undefined}
+                      descriptionId={dateErrors.end ? "settings-end-description" : undefined}
                       triggerClassName="mt-1 h-10 rounded-control border-input text-xs font-semibold"
-                      ariaLabel="Due date"
+                      ariaLabel="End date"
                       allowClear
                     />
-                    {(dateErrors.end || !startDate) && <p id="settings-end-description" role={dateErrors.end ? "alert" : undefined}
-                      className="mt-1 text-xs text-muted-foreground">{dateErrors.end || DATE_RANGE_MESSAGES.startRequired}</p>}
+                    {dateErrors.end && <p id="settings-end-description" role="alert"
+                      className="mt-1 text-xs text-destructive-content">{dateErrors.end}</p>}
                   </label>
                 </div>
 
@@ -170,6 +207,7 @@ export default function ProjectSettingsDialog({
                   <Input
                     value={name}
                     onChange={(event) => setName(event.target.value)}
+                    disabled={fieldsDisabled}
                     required
                     placeholder="Project name"
                     className="mt-1 h-10 rounded-control border-input text-xs font-semibold"
@@ -181,6 +219,7 @@ export default function ProjectSettingsDialog({
                   <Textarea
                     value={description}
                     onChange={(event) => setDescription(event.target.value)}
+                    disabled={fieldsDisabled}
                     rows={3}
                     placeholder="Optional project description..."
                     className="mt-1 resize-none rounded-control border-input text-xs font-medium"
@@ -193,7 +232,7 @@ export default function ProjectSettingsDialog({
                   </legend>
                   <div className="mt-2">
                     <WorkspaceIconPicker value={selectedIcon} onChange={icon => { if (icon) setSelectedIcon(icon); }}
-                      disabled={isBusy} ariaLabel="Project icon" />
+                      disabled={fieldsDisabled} ariaLabel="Project icon" />
                   </div>
                 </fieldset>
 
@@ -202,7 +241,7 @@ export default function ProjectSettingsDialog({
                     Project Color
                   </legend>
                   <div className="mt-2">
-                    <CustomColorPicker value={selectedColor} onChange={setSelectedColor} disabled={isBusy} ariaLabel="Project color" />
+                    <CustomColorPicker value={selectedColor} onChange={setSelectedColor} disabled={fieldsDisabled} ariaLabel="Project color" />
                   </div>
                 </fieldset>
 
@@ -212,14 +251,25 @@ export default function ProjectSettingsDialog({
                   </span>
                   <ProjectSelect
                     value={status}
-                    options={PROJECT_STATUS_SELECT_OPTIONS.map((item) => ({
+                    options={statusOptions.map((item) => ({
                       value: item.value,
                       label: item.label,
                     }))}
                     onChange={(val) => setStatus(val as ProjectStatus)}
+                    disabled={isBusy || isCompleted}
                     ariaLabel="Project status"
                     className="w-full h-10"
                   />
+                  {isArchived && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Archived projects are read-only. Switch status to Active and save to restore.
+                    </p>
+                  )}
+                  {isCompleted && (
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      Completed projects are final and read-only.
+                    </p>
+                  )}
                 </div>
               </>
             )}
@@ -235,7 +285,7 @@ export default function ProjectSettingsDialog({
           </div>
 
           <DialogFooter className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background px-5 py-4">
-            {canEditProject ? (
+            {canEditProject && !isArchived && !isCompleted ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -261,13 +311,22 @@ export default function ProjectSettingsDialog({
               >
                 Cancel
               </Button>
-              {(
+              {!isCompleted && (
                 <Button disabledReason={!(canEditProject) ? PERMISSION_REASON.projectAdmin : undefined} loading={isBusy && pendingAction === "save"}
                   type="submit"
-                  disabled={isBusy || !name.trim() || hasDateRangeErrors(dateErrors)}
+                  disabled={
+                    isBusy ||
+                    (isArchived
+                      ? status !== ProjectStatus.ACTIVE
+                      : !name.trim() || hasDateRangeErrors(dateErrors))
+                  }
                   className="cursor-pointer rounded-control bg-primary font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50"
                 >
-                  {isBusy && pendingAction === "save" ? "Saving..." : "Save Changes"}
+                  {isBusy && pendingAction === "save"
+                    ? "Saving..."
+                    : isArchived
+                      ? "Restore Project"
+                      : "Save Changes"}
                 </Button>
               )}
             </div>

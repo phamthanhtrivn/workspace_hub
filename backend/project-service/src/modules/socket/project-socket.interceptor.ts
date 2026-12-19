@@ -2,13 +2,15 @@ import {
   CallHandler,
   ExecutionContext,
   Injectable,
+  Logger,
   NestInterceptor,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { Reflector } from '@nestjs/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, concatMap } from 'rxjs';
 import { AuthenticatedRequest } from '../../common/guards/jwt-identity.guard';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { ProjectMemberStatus } from '../project/project.enums';
 import {
   ProjectChangeAction,
   ProjectChangedEvent,
@@ -35,6 +37,8 @@ interface MutationBody {
 
 @Injectable()
 export class ProjectSocketInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(ProjectSocketInterceptor.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly socketPublisher: ProjectSocketPublisher,
@@ -51,22 +55,42 @@ export class ProjectSocketInterceptor implements NestInterceptor {
 
     const location = await this.resolveLocation(request);
     return next.handle().pipe(
-      tap((result: ApiResult) => {
+      concatMap(async (result: ApiResult) => {
         const projectId = location.projectId ?? result?.data?.projectId ?? result?.data?.id;
-        if (!projectId) return;
+        if (!projectId) return result;
+
+        const now = new Date();
+        const actorId = request.authenticatedUserId!;
+        try {
+          await this.prisma.projectMember.updateMany({
+            where: {
+              projectId,
+              userId: actorId,
+              status: ProjectMemberStatus.ACTIVE,
+            },
+            data: { lastActivityAt: now },
+          });
+        } catch (error) {
+          this.logger.warn(
+            `Failed to update member lastActivityAt for project=${projectId} user=${actorId}: ${
+              error instanceof Error ? error.message : String(error)
+            }`,
+          );
+        }
 
         const event: ProjectChangedEvent = {
           projectId,
           resource,
           action,
-          actorId: request.authenticatedUserId!,
+          actorId,
           entityId: result?.data?.id ?? this.entityId(request),
           taskId: location.taskId ?? result?.data?.taskId,
           taskIds: this.taskIds(request),
           data: result?.data ?? undefined,
-          occurredAt: new Date().toISOString(),
+          occurredAt: now.toISOString(),
         };
         this.socketPublisher.publish(event, this.targetUsers(request, location, resource, action));
+        return result;
       }),
     );
   }

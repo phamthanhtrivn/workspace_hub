@@ -115,6 +115,7 @@ export class SpaceNotificationEvent {
       payload.type === KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_ASSIGNED ||
       payload.type === KAFKA_EVENTS.NOTIFICATION.PROJECT_TASK_UPDATED ||
       payload.type === KAFKA_EVENTS.NOTIFICATION.PROJECT_SPRINT_STARTED ||
+      payload.type === KAFKA_EVENTS.NOTIFICATION.PROJECT_DUE_SOON ||
       payload.type === KAFKA_EVENTS.NOTIFICATION.CALENDAR_REMINDER
     );
   }

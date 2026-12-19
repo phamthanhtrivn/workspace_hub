@@ -22,6 +22,8 @@ import {
   formatTaskDateTime,
   toDateTimeInput,
 } from "@/features/project/utils/task-dates";
+import { getTaskProjectDateBounds } from "@/features/project/utils/project-date.utils";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 import { Avatar } from "../ui/avatar-stack";
 import { getPriorityIcon } from "../ui/task-card";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,8 @@ interface TaskPropertiesPanelProps {
   tasks: Task[];
   dependencies: TaskDependency[];
   members: ProjectMember[];
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
   isReadOnly: boolean;
   isSavingSchedule?: boolean;
   scheduleErrors?: DateRangeErrors;
@@ -55,6 +59,8 @@ export default function TaskPropertiesPanel({
   tasks,
   dependencies,
   members,
+  projectStartDate,
+  projectDueDate,
   isReadOnly,
   isSavingSchedule = false,
   scheduleErrors,
@@ -103,7 +109,22 @@ export default function TaskPropertiesPanel({
   const dueDateValue = task.allDay
     ? taskDateKey(task.dueDate, true)
     : toDateTimeInput(task.dueDate);
-  const bounds = getDateRangeBounds({ start: startDateValue, end: dueDateValue, mode: "edit", dateOnly: task.allDay });
+  const bounds = getDateRangeBounds({
+    start: startDateValue,
+    end: dueDateValue,
+    mode: "edit",
+    dateOnly: task.allDay,
+    minDurationMs: TASK_MIN_DURATION_MS,
+  });
+  const projectBounds = getTaskProjectDateBounds(projectStartDate, projectDueDate, task.allDay);
+  const startMin = projectBounds.min;
+  const startMax = bounds.startMax && projectBounds.max
+    ? (bounds.startMax < projectBounds.max ? bounds.startMax : projectBounds.max)
+    : (bounds.startMax ?? projectBounds.max);
+  const endMin = bounds.endMin && projectBounds.min
+    ? (bounds.endMin > projectBounds.min ? bounds.endMin : projectBounds.min)
+    : (bounds.endMin ?? projectBounds.min);
+  const endMax = projectBounds.max;
 
   const taskAssignee = task.assignees[0];
   const assignedMember = taskAssignee
@@ -324,7 +345,8 @@ export default function TaskPropertiesPanel({
             ariaLabel="Task start date"
             dateOnly={task.allDay}
             value={startDateValue}
-            max={bounds.startMax}
+            min={startMin}
+            max={startMax}
             invalid={Boolean(scheduleErrors?.start)}
             descriptionId={scheduleErrors?.start ? `${controlledPopupId}-start-error` : undefined}
             onChange={nextValue => void onStartDateChange(nextValue)}
@@ -345,7 +367,8 @@ export default function TaskPropertiesPanel({
             ariaLabel="Task due date"
             dateOnly={task.allDay}
             value={dueDateValue}
-            min={bounds.endMin}
+            min={endMin}
+            max={endMax}
             invalid={Boolean(scheduleErrors?.end)}
             descriptionId={scheduleErrors?.end || !startDateValue ? `${controlledPopupId}-end-description` : undefined}
             onChange={nextValue => void onDueDateChange(nextValue)}

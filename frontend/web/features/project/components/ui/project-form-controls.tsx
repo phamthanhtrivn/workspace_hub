@@ -1,5 +1,6 @@
 "use client";
 
+import { CustomDatePicker } from "@/components/ui/custom/custom-date-picker";
 import {
   CustomSelect,
   type CustomSelectOption,
@@ -63,6 +64,33 @@ export function ProjectSelect<TValue extends string = string>({
         triggerClassName
       )}
       contentClassName={contentClassName}
+      {...props}
+    />
+  );
+}
+
+export interface ProjectDatePickerProps {
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel: string;
+  placeholder?: string;
+  min?: string;
+  max?: string;
+  disabled?: boolean;
+  allowClear?: boolean;
+  className?: string;
+  triggerClassName?: string;
+}
+
+export function ProjectDatePicker({
+  triggerClassName,
+  allowClear = true,
+  ...props
+}: ProjectDatePickerProps) {
+  return (
+    <CustomDatePicker
+      allowClear={allowClear}
+      triggerClassName={cn("h-9 text-xs font-medium", triggerClassName)}
       {...props}
     />
   );

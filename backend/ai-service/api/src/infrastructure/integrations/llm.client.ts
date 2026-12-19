@@ -30,8 +30,8 @@ export async function* modelAnswer(
             ]),
           ) / 3,
         ) +
-        config.LLM_MAX_TOKENS +
-        images.length * 1024,
+          config.LLM_MAX_TOKENS +
+          images.length * 1024,
       ),
     signal,
   );
@@ -61,15 +61,15 @@ export async function* modelAnswer(
             role: "user",
             content: images.length
               ? [
-                { type: "text", text: prompt },
-                ...images.flatMap((image) => [
-                  {
-                    type: "text",
-                    text: `Document image for citation [[${image.label}]]:`,
-                  },
-                  { type: "image_url", image_url: { url: image.dataUrl } },
-                ]),
-              ]
+                  { type: "text", text: prompt },
+                  ...images.flatMap((image) => [
+                    {
+                      type: "text",
+                      text: `Document image for citation [[${image.label}]]:`,
+                    },
+                    { type: "image_url", image_url: { url: image.dataUrl } },
+                  ]),
+                ]
               : prompt,
           },
         ],
@@ -77,7 +77,7 @@ export async function* modelAnswer(
     },
   );
   if (!response.ok || !response.body) {
-    await response.body?.cancel().catch(() => { });
+    await response.body?.cancel().catch(() => {});
     throw new Error(AI_UI_MESSAGES.PROVIDER_HTTP(response.status));
   }
   let stopped = false;
@@ -99,8 +99,7 @@ export async function* modelAnswer(
           finish_reason?: string;
         }[];
       };
-      if (event.error)
-        throw new Error(AI_UI_MESSAGES.PROVIDER_INCOMPLETE);
+      if (event.error) throw new Error(AI_UI_MESSAGES.PROVIDER_INCOMPLETE);
       const choice = event.choices?.[0];
       if (choice?.finish_reason) finishReason = choice.finish_reason;
       contentChars += choice?.delta?.content?.length ?? 0;
@@ -138,7 +137,8 @@ export async function* modelAnswer(
         );
     }
     if (!stopped) throw new Error(AI_UI_MESSAGES.AI_STREAM_INTERRUPTED);
-    if (!prefixResolved) throw new Error(AI_UI_MESSAGES.AI_CLARIFICATION_INCOMPLETE);
+    if (!prefixResolved)
+      throw new Error(AI_UI_MESSAGES.AI_CLARIFICATION_INCOMPLETE);
   } finally {
     console.info(
       JSON.stringify({

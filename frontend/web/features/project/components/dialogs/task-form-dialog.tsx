@@ -10,11 +10,13 @@ import {
   toDateTimeInput,
   toApiDateTime,
 } from "@/features/project/utils/task-dates";
+import { getTaskProjectDateErrors } from "@/features/project/utils/project-date.utils";
 import {
   TaskPriority,
   TaskStatus,
   type Task,
 } from "@/features/project/types/project";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 import { TaskDetailsFields } from "../forms/task-details-fields";
 import { TaskDateRangeFields } from "../forms/task-date-range-fields";
 import { TaskAssigneeField } from "../forms/task-assignee-field";
@@ -63,6 +65,8 @@ export default function TaskFormDialog({
   open,
   projectId,
   projectName,
+  projectStartDate,
+  projectDueDate,
   parentTasks = [],
   initialParentTaskId,
   initialStatus = TaskStatus.TODO,
@@ -75,6 +79,8 @@ export default function TaskFormDialog({
   open: boolean;
   projectId: string;
   projectName?: string;
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
   parentTasks?: Task[];
   initialParentTaskId?: string;
   initialStatus?: TaskStatus;
@@ -97,8 +103,25 @@ export default function TaskFormDialog({
   const [parentTaskId, setParentTaskId] = useState(initialParentTaskId || "");
   const [assigneeUserId, setAssigneeUserId] = useState("");
   const { today, refreshToday } = useScheduleToday();
-  const dateOptions = { start: startDate, end: dueDate, mode: "create" as const, dateOnly: allDay, today };
-  const dateErrors = getDateRangeErrors(dateOptions);
+  const dateOptions = {
+    start: startDate,
+    end: dueDate,
+    mode: "create" as const,
+    dateOnly: allDay,
+    today,
+    minDurationMs: TASK_MIN_DURATION_MS,
+  };
+  const baseDateErrors = getDateRangeErrors(dateOptions);
+  const projectDateErrors = getTaskProjectDateErrors({
+    start: startDate,
+    end: dueDate,
+    projectStartDate,
+    projectDueDate,
+  });
+  const dateErrors = {
+    start: baseDateErrors.start ?? projectDateErrors.start,
+    end: baseDateErrors.end ?? projectDateErrors.end,
+  };
 
   const handleClose = () => {
     if (isSubmitting) return;
@@ -108,7 +131,19 @@ export default function TaskFormDialog({
   const handleSubmit = async (event?: React.FormEvent) => {
     event?.preventDefault();
     if (!title.trim() || isSubmitting) return;
-    if (hasDateRangeErrors(getDateRangeErrors({ ...dateOptions, today: refreshToday() }))) return;
+    const latestBaseErrors = getDateRangeErrors({ ...dateOptions, today: refreshToday() });
+    const latestProjectErrors = getTaskProjectDateErrors({
+      start: startDate,
+      end: dueDate,
+      projectStartDate,
+      projectDueDate,
+    });
+    if (
+      hasDateRangeErrors(latestBaseErrors) ||
+      hasDateRangeErrors(latestProjectErrors)
+    ) {
+      return;
+    }
 
     await onSubmit({
       title: title.trim(),
@@ -125,12 +160,13 @@ export default function TaskFormDialog({
 
   const handleAllDayChange = (checked: boolean) => {
     setAllDay(checked);
-    setStartDate((value) =>
-      checked ? toDateInput(value) : toDateTimeInput(value),
-    );
-    setDueDate((value) =>
-      checked ? toDateInput(value) : toDateTimeInput(value),
-    );
+    const nextStart = checked ? toDateInput(startDate) : toDateTimeInput(startDate);
+    let nextDue = checked ? toDateInput(dueDate) : toDateTimeInput(dueDate);
+    if (!checked && nextStart && nextDue && nextStart === nextDue) {
+      nextDue = `${nextDue.slice(0, 10)}T10:00`;
+    }
+    setStartDate(nextStart);
+    setDueDate(nextDue);
   };
 
   return (
@@ -209,6 +245,8 @@ export default function TaskFormDialog({
               onDueDateChange={setDueDate}
               disabled={isSubmitting}
               today={today}
+              projectStartDate={projectStartDate}
+              projectDueDate={projectDueDate}
               errors={dateErrors}
             />
 

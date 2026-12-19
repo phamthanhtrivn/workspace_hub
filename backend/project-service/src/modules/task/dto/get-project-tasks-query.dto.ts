@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsEnum, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsDateString, IsEnum, IsString, MaxLength } from 'class-validator';
 import { OptionalField } from '../../../common/decorators/optional-field.decorator';
 import { Trim } from '../../../common/decorators/trim.decorator';
 import { PaginationQueryDto } from '../../../common/utils/pagination';
@@ -39,4 +39,12 @@ export class GetProjectTasksQueryDto extends PaginationQueryDto {
   @Transform(({ value }) => toQueryBoolean(value))
   @IsBoolean()
   onlyMine?: boolean;
+
+  @OptionalField()
+  @IsDateString()
+  dateFrom?: string;
+
+  @OptionalField()
+  @IsDateString()
+  dateTo?: string;
 }

@@ -12,6 +12,8 @@ export interface ProjectTaskFilters {
   status: TaskStatus | "";
   priority: TaskPriority | "";
   quickAssignee: string;
+  dateFrom: string;
+  dateTo: string;
 }
 
 export interface ProjectTaskQuery {
@@ -21,6 +23,8 @@ export interface ProjectTaskQuery {
   assigneeUserIds?: string;
   unassigned?: boolean;
   onlyMine?: boolean;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 export function buildProjectTaskQuery(
@@ -32,6 +36,8 @@ export function buildProjectTaskQuery(
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.priority ? { priority: filters.priority } : {}),
     ...(filters.onlyMyIssues ? { onlyMine: true } : {}),
+    ...(filters.dateFrom ? { dateFrom: filters.dateFrom } : {}),
+    ...(filters.dateTo ? { dateTo: filters.dateTo } : {}),
   };
 
   if (filters.quickAssignee === "UNASSIGNED") {
@@ -94,13 +100,30 @@ export function filterProjectTasks(
         : task.assignees.some(
             (assignee) => assignee.userId === filters.quickAssignee,
           ));
+    let matchesDateRange = true;
+    if (filters.dateFrom || filters.dateTo) {
+      const startKey = task.startDate?.slice(0, 10) || "";
+      const dueKey = task.dueDate?.slice(0, 10) || "";
+      if (!startKey && !dueKey) {
+        matchesDateRange = false;
+      } else {
+        const matchesFrom =
+          !filters.dateFrom ||
+          (dueKey ? dueKey >= filters.dateFrom : startKey >= filters.dateFrom);
+        const matchesTo =
+          !filters.dateTo ||
+          (startKey ? startKey <= filters.dateTo : dueKey <= filters.dateTo);
+        matchesDateRange = matchesFrom && matchesTo;
+      }
+    }
     return (
       matchesSearch &&
       matchesAvatarAssignee &&
       matchesCurrentUser &&
       matchesStatus &&
       matchesPriority &&
-      matchesQuickAssignee
+      matchesQuickAssignee &&
+      matchesDateRange
     );
   });
 }

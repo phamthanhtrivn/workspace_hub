@@ -23,6 +23,8 @@ import {
   toApiDateTime,
   toDateTimeInput,
 } from "@/features/project/utils/task-dates";
+import { getTaskProjectDateErrors } from "@/features/project/utils/project-date.utils";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 
 export type TaskDetailTab = "details" | "activity";
 
@@ -30,6 +32,8 @@ export interface UseTaskDetailDrawerStateParams {
   task: Task | null;
   tasks?: Task[];
   members?: ProjectMember[];
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
   onClose: () => void;
   onUpdateTask?: (taskId: string, payload: TaskDrawerUpdatePayload) => Promise<void>;
   onToggleLabel?: (taskId: string, labelId: string, attached: boolean) => Promise<void>;
@@ -43,6 +47,8 @@ export function useTaskDetailDrawerState({
   task,
   tasks = [],
   members = [],
+  projectStartDate,
+  projectDueDate,
   onUpdateTask,
   onToggleLabel,
   onCreateDependency,
@@ -181,11 +187,25 @@ export function useTaskDetailDrawerState({
     if (!task || isReadOnly || !onUpdateTask || schedulePending.current) return;
     const allDay = payload.allDay ?? task.allDay;
     const format = (value?: string | null) => allDay ? taskDateKey(value, true) : toDateTimeInput(value);
-    const errors = getDateRangeErrors({
-      start: format(payload.startDate === undefined ? task.startDate : payload.startDate),
-      end: format(payload.dueDate === undefined ? task.dueDate : payload.dueDate),
-      mode: "edit", dateOnly: allDay,
+    const formattedStart = format(payload.startDate === undefined ? task.startDate : payload.startDate);
+    const formattedEnd = format(payload.dueDate === undefined ? task.dueDate : payload.dueDate);
+    const baseErrors = getDateRangeErrors({
+      start: formattedStart,
+      end: formattedEnd,
+      mode: "edit",
+      dateOnly: allDay,
+      minDurationMs: TASK_MIN_DURATION_MS,
     });
+    const projectErrors = getTaskProjectDateErrors({
+      start: formattedStart,
+      end: formattedEnd,
+      projectStartDate,
+      projectDueDate,
+    });
+    const errors = {
+      start: baseErrors.start ?? projectErrors.start,
+      end: baseErrors.end ?? projectErrors.end,
+    };
     if (hasDateRangeErrors(errors)) {
       setScheduleError({ taskId: task.id, errors });
       toast.error(errors.start || errors.end);
@@ -207,9 +227,23 @@ export function useTaskDetailDrawerState({
 
   const handleAllDayChange = async (allDay: boolean) => {
     if (!task || allDay === task.allDay) return;
-    const convert = (value?: string | null) => value
-      ? toApiDateTime(allDay ? taskDateKey(value, false) : toDateTimeInput(taskDateKey(value, true)), allDay) : null;
-    await saveSchedule({ allDay, startDate: convert(task.startDate), dueDate: convert(task.dueDate) }, "Task schedule updated");
+    const nextStartInput = task.startDate
+      ? (allDay ? taskDateKey(task.startDate, false) : toDateTimeInput(taskDateKey(task.startDate, true)))
+      : "";
+    let nextDueInput = task.dueDate
+      ? (allDay ? taskDateKey(task.dueDate, false) : toDateTimeInput(taskDateKey(task.dueDate, true)))
+      : "";
+    if (!allDay && nextStartInput && nextDueInput && nextStartInput === nextDueInput) {
+      nextDueInput = `${nextDueInput.slice(0, 10)}T10:00`;
+    }
+    await saveSchedule(
+      {
+        allDay,
+        startDate: nextStartInput ? toApiDateTime(nextStartInput, allDay) : null,
+        dueDate: nextDueInput ? toApiDateTime(nextDueInput, allDay) : null,
+      },
+      "Task schedule updated",
+    );
   };
 
   const handleToggleLabel = async (label: TaskLabel) => {

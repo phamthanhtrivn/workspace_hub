@@ -101,7 +101,17 @@ export class TaskMutationService {
       dto.dueDate !== undefined
         ? this.validation.toDate(dto.dueDate)
         : current.dueDate;
-    this.validation.validateDateRange(startDate, dueDate);
+    const nextAllDay = dto.allDay ?? current.allDay;
+    const isScheduleChange =
+      dto.startDate !== undefined ||
+      dto.dueDate !== undefined ||
+      dto.allDay !== undefined;
+    this.validation.validateDateRange(
+      startDate,
+      dueDate,
+      nextAllDay,
+      isScheduleChange,
+    );
 
     let parentTaskId: string | null | undefined;
     if (dto.clearParent) {
@@ -134,6 +144,17 @@ export class TaskMutationService {
     try {
       task = await this.prisma.$transaction(async (tx) => {
         await lockProject(tx, current.projectId);
+        if (dto.startDate !== undefined || dto.dueDate !== undefined) {
+          const projectDates = await tx.project.findUnique({
+            where: { id: current.projectId },
+            select: { startDate: true, dueDate: true },
+          });
+          this.validation.validateWithinProjectDates(
+            projectDates,
+            startDate,
+            dueDate,
+          );
+        }
         if (dto.parentTaskId !== undefined) {
           await this.validation.validateParent(
             current.projectId,
