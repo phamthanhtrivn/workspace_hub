@@ -24,6 +24,7 @@ const CATEGORY_TYPES: Record<
     NotificationType.PROJECT_TASK_ASSIGNED,
     NotificationType.PROJECT_TASK_UPDATED,
     NotificationType.PROJECT_SPRINT_STARTED,
+    NotificationType.PROJECT_DUE_SOON,
   ],
   CHAT: [
     NotificationType.CHANNEL_MEMBER_ADDED,
