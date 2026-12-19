@@ -37,7 +37,7 @@ export class TaskCreationService {
     }
     const startDate = this.validation.toDate(dto.startDate);
     const dueDate = this.validation.toDate(dto.dueDate);
-    this.validation.validateDateRange(startDate, dueDate);
+    this.validation.validateDateRange(startDate, dueDate, dto.allDay ?? false);
     if (dto.assigneeUserId) {
       await this.validation.requireActiveMember(projectId, dto.assigneeUserId);
     }

@@ -78,6 +78,7 @@ export class ProjectMutationService {
               canEditDocuments: true,
               joinedAt: now,
               updatedAt: now,
+              lastActivityAt: now,
             },
           },
         },
@@ -108,6 +109,9 @@ export class ProjectMutationService {
 
   async update(userId: string, projectId: string, dto: UpdateProjectDto) {
     const current = await this.access.requireOwner(userId, projectId);
+    if (current.status === ProjectStatus.COMPLETED) {
+      throw new ConflictException("Completed projects are read-only");
+    }
     if (current.archived || current.status === ProjectStatus.ARCHIVED) {
       const fields = Object.entries(dto).filter(
         ([, value]) => value !== undefined,
@@ -188,6 +192,9 @@ export class ProjectMutationService {
     if (!current) {
       throw new BadRequestException("Project not found");
     }
+    if (current.status === ProjectStatus.COMPLETED) {
+      throw new ConflictException("Completed projects are read-only");
+    }
     if (current.archived || current.status === ProjectStatus.ARCHIVED) {
       throw new ConflictException(
         "Archived projects are read-only; restore the project before editing it",
@@ -212,6 +219,9 @@ export class ProjectMutationService {
 
   async archive(userId: string, projectId: string): Promise<void> {
     const project = await this.access.requireOwner(userId, projectId);
+    if (project.status === ProjectStatus.COMPLETED) {
+      throw new ConflictException("Completed projects are read-only");
+    }
     try {
       await this.prisma.project.update({
         where: { id: projectId, version: project.version },

@@ -19,6 +19,10 @@ const PARENT_SUBTASK_DEPENDENCY_ERROR =
 const COMPLETE_SUBTASKS_BEFORE_DONE_ERROR =
   "Complete all subtasks before marking this task as done.";
 
+export const TASK_MIN_DURATION_MS = 60 * 60 * 1000;
+export const TASK_MIN_DURATION_ERROR =
+  "Due date must be at least 1 hour after start date";
+
 @Injectable()
 export class TaskValidationService {
   constructor(private readonly prisma: PrismaService) {}
@@ -113,9 +117,22 @@ export class TaskValidationService {
     return value == null ? value : new Date(value);
   }
 
-  validateDateRange(startDate?: Date | null, dueDate?: Date | null): void {
-    if (startDate && dueDate && startDate > dueDate) {
+  validateDateRange(
+    startDate?: Date | null,
+    dueDate?: Date | null,
+    allDay = false,
+    enforceMinDuration = true,
+  ): void {
+    if (!startDate || !dueDate) return;
+    if (startDate > dueDate) {
       throw new ConflictException("Start date cannot be after due date");
+    }
+    if (
+      enforceMinDuration &&
+      !allDay &&
+      dueDate.getTime() - startDate.getTime() < TASK_MIN_DURATION_MS
+    ) {
+      throw new BadRequestException(TASK_MIN_DURATION_ERROR);
     }
   }
 

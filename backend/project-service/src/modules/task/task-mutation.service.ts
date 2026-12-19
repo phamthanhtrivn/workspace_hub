@@ -101,7 +101,17 @@ export class TaskMutationService {
       dto.dueDate !== undefined
         ? this.validation.toDate(dto.dueDate)
         : current.dueDate;
-    this.validation.validateDateRange(startDate, dueDate);
+    const nextAllDay = dto.allDay ?? current.allDay;
+    const isScheduleChange =
+      dto.startDate !== undefined ||
+      dto.dueDate !== undefined ||
+      dto.allDay !== undefined;
+    this.validation.validateDateRange(
+      startDate,
+      dueDate,
+      nextAllDay,
+      isScheduleChange,
+    );
 
     let parentTaskId: string | null | undefined;
     if (dto.clearParent) {
