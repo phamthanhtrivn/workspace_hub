@@ -97,15 +97,15 @@
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="workspacehub-screen-flow-user" name="02 - User">
+  <diagram id="workspacehub-screen-flow-user" name="02 - Personal User">
     <mxGraphModel page="1" pageScale="1" pageWidth="800" pageHeight="600" background="#ffffff" grid="1" gridSize="10">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="2" value="User screen flow" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontStyle=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="2" value="Personal User screen flow" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontStyle=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
           <mxGeometry x="40" y="15" width="720" height="30" as="geometry" />
         </mxCell>
-        <mxCell id="3" value="User&lt;br&gt;(Registered account)" style="rounded=1;arcSize=12;fillColor=#ECF9EF;strokeColor=#36A852;fontColor=#227137;fontFamily=Arial;fontSize=11;fontStyle=1;strokeWidth=1.5;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="3" value="Personal User&lt;br&gt;(Registered account)" style="rounded=1;arcSize=12;fillColor=#ECF9EF;strokeColor=#36A852;fontColor=#227137;fontFamily=Arial;fontSize=11;fontStyle=1;strokeWidth=1.5;whiteSpace=wrap;html=1;" vertex="1" parent="1">
           <mxGeometry x="25" y="280" width="110" height="46" as="geometry" />
         </mxCell>
         <mxCell id="4" value="Sign In" style="fontFamily=Arial;fontSize=11;spacing=5;whiteSpace=wrap;html=1;" vertex="1" parent="1">
@@ -144,7 +144,7 @@
         <mxCell id="26" value="LEGEND" style="fontFamily=Arial;fontSize=11;whiteSpace=wrap;html=1;" vertex="1" parent="1">
           <mxGeometry x="40" y="525" width="78" height="24" as="geometry" />
         </mxCell>
-        <mxCell id="27" value="Green arrows: user navigation" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=11;fontColor=#36A852;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+        <mxCell id="27" value="Green arrows: Personal User navigation" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=11;fontColor=#36A852;whiteSpace=wrap;html=1;" vertex="1" parent="1">
           <mxGeometry x="140" y="525" width="590" height="24" as="geometry" />
         </mxCell>
         <mxCell id="28" value="Main pages are accessible from the workspace sidebar.&lt;br&gt;Account settings, notifications and AI Assistant open as panels or dialogs." style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=10;fontColor=#555555;whiteSpace=wrap;html=1;" vertex="1" parent="1">
@@ -197,7 +197,7 @@
         <mxCell id="3" parent="1" style="rounded=1;arcSize=12;fillColor=#ECF9EF;strokeColor=#36A852;fontColor=#227137;fontFamily=Arial;fontSize=11;fontStyle=1;strokeWidth=1.5;whiteSpace=wrap;html=1;" value="Member" vertex="1">
           <mxGeometry height="44" width="125" x="35" y="130" as="geometry" />
         </mxCell>
-        <mxCell id="4" parent="1" style="rounded=1;arcSize=12;fillColor=#F5EEFD;strokeColor=#A34CF4;fontColor=#7C32BC;fontFamily=Arial;fontSize=11;fontStyle=1;strokeWidth=1.5;whiteSpace=wrap;html=1;" value="Team Leader&lt;br&gt;(Project / Space Admin)" vertex="1">
+        <mxCell id="4" parent="1" style="rounded=1;arcSize=12;fillColor=#F5EEFD;strokeColor=#A34CF4;fontColor=#7C32BC;fontFamily=Arial;fontSize=11;fontStyle=1;strokeWidth=1.5;whiteSpace=wrap;html=1;" value="Team Leader&lt;br&gt;(Project / Space Manager)" vertex="1">
           <mxGeometry height="48" width="125" x="35" y="375" as="geometry" />
         </mxCell>
         <mxCell id="5" parent="1" style="fontFamily=Arial;fontSize=11;spacing=5;whiteSpace=wrap;html=1;" value="Projects" vertex="1">
@@ -236,7 +236,7 @@
         <mxCell id="25" parent="1" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=11;fontColor=#333333;whiteSpace=wrap;html=1;" value="Shared navigation" vertex="1">
           <mxGeometry height="24" width="280" x="465" y="525" as="geometry" />
         </mxCell>
-        <mxCell id="26" parent="1" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=10;fontColor=#555555;whiteSpace=wrap;html=1;" value="Both actors retain all User screens. Project / Space permissions determine available actions.&lt;br&gt;Project and Space roles are scoped independently; there is no system administration page." vertex="1">
+        <mxCell id="26" parent="1" style="text;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=10;fontColor=#555555;whiteSpace=wrap;html=1;" value="Both actors retain all Personal User screens. Project / Space permissions determine available actions.&lt;br&gt;Project and Space roles are scoped independently; there is no system administration page." vertex="1">
           <mxGeometry height="35" width="720" x="40" y="558" as="geometry" />
         </mxCell>
         <mxCell id="12" edge="1" parent="1" source="3" style="strokeColor=#36A852;fontColor=#36A852;fontFamily=Arial;fontSize=9;strokeWidth=1.1;endArrow=classic;endFill=1;rounded=0;exitX=1;exitY=0.3;entryX=0;entryY=0.3;labelBackgroundColor=#ffffff;html=1;" target="5" value="">
