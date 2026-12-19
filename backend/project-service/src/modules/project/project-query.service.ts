@@ -84,17 +84,65 @@ export class ProjectQueryService {
           : []),
       ],
     };
-    const [total, projects] = await this.prisma.$transaction([
-      this.prisma.project.count({ where }),
-      this.prisma.project.findMany({
-        where,
-        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
-        include: { setting: true },
-        skip: (listQuery.page - 1) * listQuery.limit,
-        take: listQuery.limit,
-      }),
-    ]);
-    const projectIds = projects.map((project) => project.id);
+    const candidates = await this.prisma.project.findMany({
+      where,
+      select: {
+        id: true,
+        createdAt: true,
+        updatedAt: true,
+        members: {
+          where: { userId, status: ProjectMemberStatus.ACTIVE },
+          select: { lastActivityAt: true },
+          take: 1,
+        },
+      },
+    });
+
+    const rankedCandidates = candidates
+      .map((candidate) => ({
+        id: candidate.id,
+        createdAt: candidate.createdAt,
+        lastActivityAt:
+          candidate.members[0]?.lastActivityAt ??
+          candidate.updatedAt ??
+          candidate.createdAt,
+      }))
+      .sort((a, b) => {
+        const activityDiff =
+          b.lastActivityAt.getTime() - a.lastActivityAt.getTime();
+        if (activityDiff !== 0) return activityDiff;
+        const createdDiff = b.createdAt.getTime() - a.createdAt.getTime();
+        if (createdDiff !== 0) return createdDiff;
+        return a.id.localeCompare(b.id);
+      });
+
+    const total = rankedCandidates.length;
+    const skip = (listQuery.page - 1) * listQuery.limit;
+    const pageCandidates = rankedCandidates.slice(skip, skip + listQuery.limit);
+    const projectIds = pageCandidates.map((candidate) => candidate.id);
+    const lastActivityByProject = new Map(
+      pageCandidates.map((candidate) => [
+        candidate.id,
+        candidate.lastActivityAt,
+      ]),
+    );
+
+    const rawProjects =
+      projectIds.length === 0
+        ? []
+        : await this.prisma.project.findMany({
+            where: { id: { in: projectIds } },
+            include: { setting: true },
+          });
+    const projectById = new Map(
+      rawProjects.map((project) => [project.id, project]),
+    );
+    const projects = projectIds
+      .map((id) => projectById.get(id))
+      .filter((project): project is (typeof rawProjects)[number] =>
+        Boolean(project),
+      );
+
     const ownerIds = [...new Set(projects.map((project) => project.ownerId))];
     const [taskCounts, ownerProfiles] = await Promise.all([
       projectIds.length === 0
@@ -133,6 +181,7 @@ export class ProjectQueryService {
           {
             totalTaskCount: stats?.total ?? 0,
             completedTaskCount: stats?.completed ?? 0,
+            lastActivityAt: lastActivityByProject.get(project.id) ?? null,
           },
           ownerProfile,
         );

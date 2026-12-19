@@ -48,6 +48,7 @@ export class MemberService {
           ...permissions,
           leftAt: null,
           updatedAt: now,
+          lastActivityAt: now,
           version: { increment: 1 },
         },
       });
@@ -71,6 +72,7 @@ export class MemberService {
             ...permissions,
             joinedAt: now,
             updatedAt: now,
+            lastActivityAt: now,
           },
         });
         const profile = await this.userProfiles.getProfileByUserId(dto.userId);

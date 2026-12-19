@@ -336,6 +336,7 @@ export class InvitationService {
             ...permissions,
             leftAt: null,
             updatedAt: now,
+            lastActivityAt: now,
           },
         });
       } else {
@@ -349,6 +350,7 @@ export class InvitationService {
             ...permissions,
             joinedAt: now,
             updatedAt: now,
+            lastActivityAt: now,
           },
         });
       }

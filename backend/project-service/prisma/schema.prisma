@@ -84,12 +84,14 @@ model ProjectMember {
   joinedAt              DateTime  @map("joined_at")
   leftAt                DateTime? @map("left_at")
   updatedAt             DateTime  @map("updated_at")
+  lastActivityAt        DateTime? @map("last_activity_at") @db.Timestamptz
   version               BigInt    @default(0)
 
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, userId], map: "uk_project_member_project_user")
   @@index([projectId, joinedAt], map: "idx_project_members_project_joined")
+  @@index([userId, status, lastActivityAt(sort: Desc)], map: "idx_project_members_user_activity")
   @@map("project_members")
 }
 
