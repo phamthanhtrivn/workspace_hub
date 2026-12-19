@@ -80,7 +80,6 @@ export interface UpdateProjectPayload {
   icon?: string;
   status?: ProjectStatus;
   description?: string;
-  startDate?: string | null;
   dueDate?: string | null;
 }
 
@@ -90,6 +89,10 @@ export interface ProjectListQuery {
   search?: string;
   status?: ProjectStatus;
   hasAssignedTasks?: boolean;
+  startDateFrom?: string;
+  startDateTo?: string;
+  dueDateFrom?: string;
+  dueDateTo?: string;
 }
 
 export interface ProjectListResponse {
@@ -235,6 +238,10 @@ export async function getProjects(
         search: query.search || undefined,
         status: query.status,
         hasAssignedTasks: query.hasAssignedTasks,
+        startDateFrom: query.startDateFrom || undefined,
+        startDateTo: query.startDateTo || undefined,
+        dueDateFrom: query.dueDateFrom || undefined,
+        dueDateTo: query.dueDateTo || undefined,
       },
     },
   );

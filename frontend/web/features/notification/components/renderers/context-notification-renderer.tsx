@@ -24,6 +24,11 @@ export function ContextNotificationListItem({
 }: NotificationListItemProps) {
   const contextName =
     notification.metadata?.projectName ?? notification.metadata?.documentName;
+  const contextLabel =
+    typeof contextName === "string" ? contextName : notification.content;
+  const senderLabel =
+    notification.senderName ||
+    (notification.senderId ? "A workspace member" : null);
   const permissionChange = getNotificationPermissionChange(notification);
 
   return (
@@ -31,7 +36,9 @@ export function ContextNotificationListItem({
       notification={notification}
       onClick={onClick}
       title={notification.title}
-      description={`${notification.senderName || "A workspace member"} · ${typeof contextName === "string" ? contextName : notification.content}`}
+      description={
+        senderLabel ? `${senderLabel} · ${contextLabel}` : contextLabel
+      }
     >
       <span className="mt-1 block text-xs font-normal text-muted-foreground">
         {permissionChange ? `Permission: ${permissionChange}` : notification.content}
@@ -68,14 +75,18 @@ export function ContextNotificationModal({
           <span className="relative size-9 shrink-0 overflow-hidden rounded-full bg-muted">
             <UserAvatar
               src={notification.senderAvatar}
-              alt={notification.senderName || "Workspace member"}
+              alt={
+                notification.senderName ||
+                (notification.senderId ? "Workspace member" : "WorkspaceHub")
+              }
               fill
               sizes="36px"
             />
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-foreground">
-              {notification.senderName || "A workspace member"}
+              {notification.senderName ||
+                (notification.senderId ? "A workspace member" : "WorkspaceHub")}
             </p>
             <time
               dateTime={notification.createdAt}

@@ -8,7 +8,6 @@ export interface ProjectSettingsPayload {
   icon: string;
   description: string;
   status: ProjectStatus;
-  startDate: string | null;
   dueDate: string | null;
 }
 

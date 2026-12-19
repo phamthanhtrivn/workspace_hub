@@ -7,6 +7,7 @@ import { useProjectAccessState } from "../hooks/use-project-access-state";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { getTaskProjectDateErrors } from "@/features/project/utils/project-date.utils";
 import {
   type Task,
   TaskPriority,
@@ -317,6 +318,10 @@ export default function ProjectDetailScreen() {
     setQuickAssignee: setQuickAssigneeFilter,
     onlyMyIssues,
     setOnlyMyIssues,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
     statusOverrides,
     setStatusOverrides: setTaskStatusOverrides,
     toggleAssignee: toggleAssigneeFilter,
@@ -364,6 +369,17 @@ export default function ProjectDetailScreen() {
     if (task.startDate || task.dueDate) return;
     if (rejectCompletedTaskChange(taskId)) return;
     if (!targetDateKey || targetDateKey === "unscheduled") return;
+    const projectDateErrors = getTaskProjectDateErrors({
+      start: targetDateKey,
+      end: targetDateKey,
+      projectStartDate: project?.startDate,
+      projectDueDate: project?.dueDate,
+    });
+    if (projectDateErrors.start || projectDateErrors.end) {
+      toast.error(projectDateErrors.start || projectDateErrors.end);
+
+      return;
+    }
 
     try {
       await handleUpdateTaskDirect(taskId, {
@@ -491,6 +507,8 @@ export default function ProjectDetailScreen() {
           assigneeFilter={quickAssigneeFilter}
           selectedAssigneeIds={activeAssigneeFilters}
           onlyMyIssues={onlyMyIssues}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
           isFiltersActive={isFiltersActive}
           canCreateTask={permissions.canCreateTask}
           canInviteMembers={permissions.canInviteMembers}
@@ -503,6 +521,8 @@ export default function ProjectDetailScreen() {
           onAssigneeChange={setQuickAssigneeFilter}
           onToggleAssignee={toggleAssigneeFilter}
           onToggleOnlyMyIssues={() => setOnlyMyIssues((value) => !value)}
+          onDateFromChange={setDateFrom}
+          onDateToChange={setDateTo}
           onClearFilters={clearAllFilters}
           onToggleMembers={() => setShowMembers((visible) => !visible)}
           navigationOpen={isMobileSidebarOpen}
@@ -619,6 +639,7 @@ export default function ProjectDetailScreen() {
 
       {(permissions.canManageProject || permissions.canManageLabels) && (
         <ProjectSettingsDialog
+          key={`${project.id}-${project.updatedAt ?? ""}-${project.dueDate ?? ""}`}
           project={project}
           open={showProjectSettings}
           isBusy={
@@ -647,6 +668,8 @@ export default function ProjectDetailScreen() {
         open={showTaskForm}
         projectId={projectId}
         projectName={project.name}
+        projectStartDate={project.startDate}
+        projectDueDate={project.dueDate}
         parentTasks={tasks}
         initialParentTaskId={newTaskParentId}
         initialStatus={newTaskStatus}

@@ -31,6 +31,8 @@ export function useProjectTaskFilters(
     priority,
     quickAssignee,
     onlyMyIssues,
+    dateFrom,
+    dateTo,
   } = useMemo(
     () => parseProjectTaskFilters(new URLSearchParams(query)),
     [query],
@@ -73,9 +75,13 @@ export function useProjectTaskFilters(
         status,
         priority,
         quickAssignee,
+        dateFrom,
+        dateTo,
       }),
     [
       assigneeIds,
+      dateFrom,
+      dateTo,
       debouncedSearchQuery,
       onlyMyIssues,
       priority,
@@ -114,7 +120,9 @@ export function useProjectTaskFilters(
     searchQuery.length > 0 ||
     status !== "" ||
     priority !== "" ||
-    quickAssignee !== "";
+    quickAssignee !== "" ||
+    dateFrom !== "" ||
+    dateTo !== "";
 
   return {
     tasks,
@@ -141,6 +149,10 @@ export function useProjectTaskFilters(
     onlyMyIssues,
     setOnlyMyIssues: (value: SetStateAction<boolean>) =>
       setFilter("onlyMyIssues", value),
+    dateFrom,
+    setDateFrom: (value: string) => setFilter("dateFrom", value),
+    dateTo,
+    setDateTo: (value: string) => setFilter("dateTo", value),
     statusOverrides,
     setStatusOverrides,
     toggleAssignee,

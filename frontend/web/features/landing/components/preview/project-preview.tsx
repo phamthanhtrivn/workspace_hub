@@ -156,12 +156,26 @@ export function ProjectPreview() {
           </div>
         </aside>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 @min-[800px]/preview-module:p-6">
-          <div className="mb-2 flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
-            <span>Projects</span>
-            <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
-            <span className="truncate">{PREVIEW_PROJECT}</span>
-            <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
-            <span className="shrink-0 text-foreground">Kanban Board</span>
+          <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+            <div className="flex min-w-0 items-center gap-2">
+              <span>Projects</span>
+              <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
+              <span className="truncate">{PREVIEW_PROJECT}</span>
+              <ChevronRight aria-hidden="true" className="size-3 shrink-0" />
+              <span className="shrink-0 text-foreground">Kanban Board</span>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-2 rounded-control border border-border bg-card px-2.5 py-1 text-xs whitespace-nowrap">
+              <Calendar aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              <span className="inline-flex items-center gap-1">
+                <span className="font-medium text-muted-foreground">Start</span>
+                <span className="font-semibold tabular-nums text-foreground">01/12/2026</span>
+              </span>
+              <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border" />
+              <span className="inline-flex items-center gap-1">
+                <span className="font-medium text-muted-foreground">End</span>
+                <span className="font-semibold tabular-nums text-foreground">31/12/2026</span>
+              </span>
+            </span>
           </div>
           <PreviewHeading title="Kanban Board">
             <div className="flex flex-wrap gap-2">
@@ -188,6 +202,7 @@ export function ProjectPreview() {
               placeholder="Search tasks..."
               className="w-full @min-[900px]/preview-module:w-48"
             />
+            <PreviewSelect>From – To</PreviewSelect>
             <PreviewSelect>All statuses</PreviewSelect>
             <PreviewSelect>All priorities</PreviewSelect>
             <PreviewAction>

@@ -3,10 +3,14 @@ import { PERMISSION_REASON } from "@/lib/permission-feedback";
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, MessageCircle, Plus, RotateCcw, SlidersHorizontal, UserPlus } from "lucide-react";
+import { CalendarDays, Menu, MessageCircle, Plus, RotateCcw, SlidersHorizontal, UserPlus } from "lucide-react";
+import {
+  formatProjectDate,
+  isProjectDueSoon,
+} from "@/features/project/utils/project-date.utils";
 import { TaskAssigneeFilter } from "../ui/task-assignee-filter";
 import { ProjectIdentityIcon } from "../ui/project-identity";
-import { ProjectSearchInput } from "../ui/project-form-controls";
+import { ProjectDatePicker, ProjectSearchInput } from "../ui/project-form-controls";
 import TaskQuickFilters from "../ui/task-quick-filters";
 import {
   TaskPriority,
@@ -43,6 +47,8 @@ interface ProjectDetailToolbarProps {
   assigneeFilter: string;
   selectedAssigneeIds: string[];
   onlyMyIssues: boolean;
+  dateFrom: string;
+  dateTo: string;
   isFiltersActive: boolean;
   canCreateTask: boolean;
   canOpenProjectChat?: boolean;
@@ -55,6 +61,8 @@ interface ProjectDetailToolbarProps {
   onAssigneeChange: (value: string) => void;
   onToggleAssignee: (userId: string) => void;
   onToggleOnlyMyIssues: () => void;
+  onDateFromChange: (value: string) => void;
+  onDateToChange: (value: string) => void;
   onClearFilters: () => void;
   onToggleMembers?: () => void;
   onOpenProjectNavigation: () => void;
@@ -102,6 +110,8 @@ export default function ProjectDetailToolbar({
   assigneeFilter,
   selectedAssigneeIds,
   onlyMyIssues,
+  dateFrom,
+  dateTo,
   isFiltersActive,
   canCreateTask,
   canOpenProjectChat,
@@ -115,6 +125,8 @@ export default function ProjectDetailToolbar({
   onAssigneeChange,
   onToggleAssignee,
   onToggleOnlyMyIssues,
+  onDateFromChange,
+  onDateToChange,
   onClearFilters,
   onOpenProjectNavigation,
   navigationOpen,
@@ -127,47 +139,94 @@ export default function ProjectDetailToolbar({
   const isDocumentsView = viewMode === "documents";
   const isTaskView = !isMembersView && !isDocumentsView;
 
+  const dueSoon = isProjectDueSoon(
+    project.dueDate,
+    project.status,
+    project.archived,
+  );
+
   return (
     <header className="min-w-0 shrink-0">
-      <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onOpenProjectNavigation}
-          aria-label="Open project navigation" aria-expanded={navigationOpen} aria-controls="project-navigation"
-          className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-info-content lg:hidden"
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 text-xs font-medium text-muted-foreground">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onOpenProjectNavigation}
+            aria-label="Open project navigation" aria-expanded={navigationOpen} aria-controls="project-navigation"
+            className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-info-content lg:hidden"
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
+          <Breadcrumb className="min-w-0">
+            <BreadcrumbList className="flex-wrap gap-y-1 text-xs font-medium text-muted-foreground">
+              <BreadcrumbItem className="shrink-0">
+                <BreadcrumbLink asChild className="hover:text-info-content">
+                  <Link href="/projects">Projects</Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator className="shrink-0 text-muted-foreground" />
+              <BreadcrumbItem className="min-w-0 max-w-48 @min-[640px]/project-detail:max-w-72">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onViewChange?.("overview")}
+                  className="h-auto min-w-0 max-w-full shrink justify-start gap-2 rounded-control p-0 text-xs font-medium text-foreground shadow-none hover:bg-transparent hover:text-info-content focus-visible:ring-ring"
+                >
+                  <ProjectIdentityIcon icon={project.icon} color={project.color} size="sm" />
+                  <span className="truncate" title={project.name}>{project.name}</span>
+                </Button>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator className="shrink-0 text-muted-foreground" />
+              <BreadcrumbItem className="shrink-0">
+                <BreadcrumbPage className="font-semibold text-foreground">
+                  {viewTitle}
+                </BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+
+        <div
+          aria-label="Project timeline"
+          className={[
+            "inline-flex shrink-0 items-center gap-2 rounded-control border px-3 py-1.5 text-xs whitespace-nowrap",
+            dueSoon
+              ? "border-warning/40 bg-warning-soft/60 text-warning-content"
+              : "border-border bg-card text-foreground",
+          ].join(" ")}
         >
-          <Menu className="h-4 w-4" />
-        </Button>
-        <Breadcrumb className="min-w-0">
-          <BreadcrumbList className="flex-wrap gap-y-1 text-xs font-medium text-muted-foreground">
-            <BreadcrumbItem className="shrink-0">
-              <BreadcrumbLink asChild className="hover:text-info-content">
-                <Link href="/projects">Projects</Link>
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator className="shrink-0 text-muted-foreground" />
-            <BreadcrumbItem className="min-w-0 max-w-48 @min-[640px]/project-detail:max-w-72">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onViewChange?.("overview")}
-                className="h-auto min-w-0 max-w-full shrink justify-start gap-2 rounded-control p-0 text-xs font-medium text-foreground shadow-none hover:bg-transparent hover:text-info-content focus-visible:ring-ring"
-              >
-                <ProjectIdentityIcon icon={project.icon} color={project.color} size="sm" />
-                <span className="truncate" title={project.name}>{project.name}</span>
-              </Button>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator className="shrink-0 text-muted-foreground" />
-            <BreadcrumbItem className="shrink-0">
-              <BreadcrumbPage className="font-semibold text-foreground">
-                {viewTitle}
-              </BreadcrumbPage>
-            </BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
+          <CalendarDays
+            className={[
+              "h-3.5 w-3.5 shrink-0",
+              dueSoon ? "text-warning-content" : "text-muted-foreground",
+            ].join(" ")}
+            aria-hidden="true"
+          />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="font-medium text-muted-foreground">Start</span>
+            <span className="font-semibold tabular-nums text-foreground">
+              {project.startDate ? formatProjectDate(project.startDate) : "Not set"}
+            </span>
+          </span>
+          <span aria-hidden="true" className="h-3 w-px shrink-0 bg-border" />
+          <span className="inline-flex items-center gap-1.5">
+            <span className="font-medium text-muted-foreground">End</span>
+            <span
+              className={
+                project.dueDate
+                  ? dueSoon
+                    ? "font-semibold tabular-nums text-warning-content"
+                    : "font-semibold tabular-nums text-foreground"
+                  : "font-medium text-muted-foreground"
+              }
+            >
+              {project.dueDate ? formatProjectDate(project.dueDate) : "No end date"}
+            </span>
+          </span>
+        </div>
       </div>
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
@@ -257,6 +316,26 @@ export default function ProjectDetailToolbar({
             </div>
 
             <div className={showMobileFilters ? "contents" : "hidden @min-[640px]/project-detail:contents"}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ProjectDatePicker
+                  value={dateFrom}
+                  onChange={onDateFromChange}
+                  max={dateTo || undefined}
+                  placeholder="From"
+                  ariaLabel="Filter tasks from date"
+                  className="w-36"
+                />
+                <span className="text-xs text-muted-foreground">–</span>
+                <ProjectDatePicker
+                  value={dateTo}
+                  onChange={onDateToChange}
+                  min={dateFrom || undefined}
+                  placeholder="To"
+                  ariaLabel="Filter tasks to date"
+                  className="w-36"
+                />
+              </div>
+
               <TaskQuickFilters
                 members={members}
                 status={statusFilter}

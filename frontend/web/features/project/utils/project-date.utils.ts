@@ -1,8 +1,52 @@
 import { getDateRangeErrors, getTodayDateValue as getToday } from "@/lib/date-range";
 import { getDisplayTimezone } from "@/lib/timezone";
+import { ProjectStatus } from "@/features/project/types/project";
+
+const PROJECT_DUE_SOON_DAYS = 7;
 
 export function getTodayDateValue(now = new Date()): string {
   return getToday(now, getDisplayTimezone());
+}
+
+export function formatProjectDate(value?: string | null): string {
+  if (!value) return "—";
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: getDisplayTimezone(),
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(parsed);
+}
+
+export function isProjectDueSoon(
+  dueDate?: string | null,
+  status?: ProjectStatus,
+  archived?: boolean,
+  now = new Date(),
+): boolean {
+  if (
+    !dueDate ||
+    archived ||
+    status === ProjectStatus.COMPLETED ||
+    status === ProjectStatus.ARCHIVED
+  ) {
+    return false;
+  }
+  const dueKey = dueDate.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueKey)) return false;
+
+  const todayKey = getTodayDateValue(now);
+  const windowEnd = new Date(`${todayKey}T00:00:00.000Z`);
+  windowEnd.setUTCDate(windowEnd.getUTCDate() + PROJECT_DUE_SOON_DAYS);
+  const windowEndKey = windowEnd.toISOString().slice(0, 10);
+
+  return dueKey >= todayKey && dueKey <= windowEndKey;
 }
 
 export function getCreateProjectDateErrors(
@@ -12,4 +56,63 @@ export function getCreateProjectDateErrors(
 ): { startDate?: string; dueDate?: string } {
   const errors = getDateRangeErrors({ start: startDate, end: dueDate, today, mode: "create", dateOnly: true });
   return { startDate: errors.start, dueDate: errors.end };
+}
+
+function extractDateKey(value?: string | null): string {
+  if (!value) return "";
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})/);
+
+  return match ? match[1] : "";
+}
+
+export function getTaskProjectDateBounds(
+  projectStartDate?: string | null,
+  projectDueDate?: string | null,
+  dateOnly = true,
+): { min?: string; max?: string } {
+  const startKey = extractDateKey(projectStartDate);
+  const endKey = extractDateKey(projectDueDate);
+
+  return {
+    min: startKey ? (dateOnly ? startKey : `${startKey}T00:00`) : undefined,
+    max: endKey ? (dateOnly ? endKey : `${endKey}T23:59`) : undefined,
+  };
+}
+
+export function getTaskProjectDateErrors({
+  start,
+  end,
+  projectStartDate,
+  projectDueDate,
+}: {
+  start?: string | null;
+  end?: string | null;
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
+}): { start?: string; end?: string } {
+  const projectStartKey = extractDateKey(projectStartDate);
+  const projectEndKey = extractDateKey(projectDueDate);
+  const startKey = extractDateKey(start);
+  const endKey = extractDateKey(end);
+  const errors: { start?: string; end?: string } = {};
+
+  if (projectStartKey) {
+    if (startKey && startKey < projectStartKey) {
+      errors.start = `Must be on or after project start date (${formatProjectDate(projectStartKey)}).`;
+    }
+    if (endKey && endKey < projectStartKey) {
+      errors.end = `Must be on or after project start date (${formatProjectDate(projectStartKey)}).`;
+    }
+  }
+
+  if (projectEndKey) {
+    if (startKey && startKey > projectEndKey) {
+      errors.start = `Must be on or before project end date (${formatProjectDate(projectEndKey)}).`;
+    }
+    if (endKey && endKey > projectEndKey) {
+      errors.end = `Must be on or before project end date (${formatProjectDate(projectEndKey)}).`;
+    }
+  }
+
+  return errors;
 }

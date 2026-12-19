@@ -27,6 +27,7 @@ const PROJECT_TYPES = new Set<string>([
   NotificationType.PROJECT_TASK_ASSIGNED,
   NotificationType.PROJECT_TASK_UPDATED,
   NotificationType.PROJECT_SPRINT_STARTED,
+  NotificationType.PROJECT_DUE_SOON,
 ]);
 
 const CHAT_TYPES = new Set<string>([

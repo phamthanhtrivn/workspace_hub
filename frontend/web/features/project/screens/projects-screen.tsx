@@ -4,7 +4,7 @@ import { getActionErrorMessage } from "@/lib/permission-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Settings } from "lucide-react";
+import { Plus, Settings, X } from "lucide-react";
 import CreateProjectDialog from "@/features/project/components/dialogs/create-project-dialog";
 import ProjectSettingsDialog from "@/features/project/components/dialogs/project-settings-dialog";
 import { Avatar } from "@/features/project/components/ui/avatar-stack";
@@ -34,7 +34,14 @@ import { getProjectIdSuffix } from "@/features/project/utils/project-id.utils";
 import { useAppSelector } from "@/store/store";
 import { Button } from "@/components/ui/button";
 import { CustomTabs } from "@/components/ui/custom/custom-tabs";
-import { ProjectSearchInput } from "@/features/project/components/ui/project-form-controls";
+import {
+  formatProjectDate,
+  isProjectDueSoon,
+} from "@/features/project/utils/project-date.utils";
+import {
+  ProjectDatePicker,
+  ProjectSearchInput,
+} from "@/features/project/components/ui/project-form-controls";
 import { DocumentsPagination } from "@/features/documents/components/ui/documents-pagination";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 
@@ -57,13 +64,25 @@ export default function ProjectsScreen() {
     PROJECT_SEARCH_DEBOUNCE_MS,
   );
   const [currentPage, setCurrentPage] = useState(1);
+  const [startDateFrom, setStartDateFrom] = useState("");
+  const [startDateTo, setStartDateTo] = useState("");
+  const [dueDateFrom, setDueDateFrom] = useState("");
+  const [dueDateTo, setDueDateTo] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const tableViewportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (tableViewportRef.current) tableViewportRef.current.scrollTop = 0;
-  }, [activeFilter, currentPage, debouncedSearchQuery]);
+  }, [
+    activeFilter,
+    currentPage,
+    debouncedSearchQuery,
+    startDateFrom,
+    startDateTo,
+    dueDateFrom,
+    dueDateTo,
+  ]);
 
   const projectListQuery = useMemo(
     () => ({
@@ -71,8 +90,20 @@ export default function ProjectsScreen() {
       limit: PROJECTS_PER_PAGE,
       search: debouncedSearchQuery || undefined,
       status: activeFilter === "ALL" ? undefined : activeFilter,
+      startDateFrom: startDateFrom || undefined,
+      startDateTo: startDateTo || undefined,
+      dueDateFrom: dueDateFrom || undefined,
+      dueDateTo: dueDateTo || undefined,
     }),
-    [activeFilter, currentPage, debouncedSearchQuery],
+    [
+      activeFilter,
+      currentPage,
+      debouncedSearchQuery,
+      startDateFrom,
+      startDateTo,
+      dueDateFrom,
+      dueDateTo,
+    ],
   );
   const {
     data: projectList,
@@ -87,7 +118,11 @@ export default function ProjectsScreen() {
   const updateProjectMutation = useUpdateProject(selectedProjectId);
   const archiveProjectMutation = useArchiveProject(selectedProjectId);
   const hasSearchQuery = Boolean(debouncedSearchQuery);
-  const emptyStateTitle = hasSearchQuery
+  const hasDateFilters = Boolean(
+    startDateFrom || startDateTo || dueDateFrom || dueDateTo,
+  );
+  const hasActiveFilters = hasSearchQuery || hasDateFilters;
+  const emptyStateTitle = hasActiveFilters
     ? "No matching projects found"
     : activeFilter === "ALL"
       ? "No projects yet"
@@ -98,15 +133,15 @@ export default function ProjectsScreen() {
           : activeFilter === ProjectStatus.ARCHIVED
             ? "No archived projects found"
             : "No completed projects found";
-  const emptyStateDescription = hasSearchQuery
-    ? "Try adjusting your search or project status filter."
+  const emptyStateDescription = hasActiveFilters
+    ? "Try adjusting your search, date range, or project status filter."
     : activeFilter === "ALL"
       ? "Get started by creating your first team project."
       : activeFilter === ProjectStatus.ACTIVE
         ? "Create a new project or switch to All Projects to see everything."
         : "Switch to another status or All Projects to see more projects.";
   const showEmptyCreateAction =
-    !hasSearchQuery &&
+    !hasActiveFilters &&
     (activeFilter === "ALL" || activeFilter === ProjectStatus.ACTIVE);
 
   const handleFilterChange = (filter: ProjectFilter) => {
@@ -116,6 +151,20 @@ export default function ProjectsScreen() {
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
+    setCurrentPage(1);
+  };
+
+  const handleDateFilterChange =
+    (setter: (value: string) => void) => (value: string) => {
+      setter(value);
+      setCurrentPage(1);
+    };
+
+  const handleResetDateFilters = () => {
+    setStartDateFrom("");
+    setStartDateTo("");
+    setDueDateFrom("");
+    setDueDateTo("");
     setCurrentPage(1);
   };
 
@@ -203,6 +252,68 @@ export default function ProjectsScreen() {
         />
       </div>
 
+      {/* Date Filters */}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-muted-foreground">
+            Start Date
+          </span>
+          <ProjectDatePicker
+            value={startDateFrom}
+            onChange={handleDateFilterChange(setStartDateFrom)}
+            max={startDateTo || undefined}
+            placeholder="From"
+            ariaLabel="Filter start date from"
+            className="w-36"
+          />
+          <span className="text-xs text-muted-foreground">–</span>
+          <ProjectDatePicker
+            value={startDateTo}
+            onChange={handleDateFilterChange(setStartDateTo)}
+            min={startDateFrom || undefined}
+            placeholder="To"
+            ariaLabel="Filter start date to"
+            className="w-36"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-semibold text-muted-foreground">
+            End Date
+          </span>
+          <ProjectDatePicker
+            value={dueDateFrom}
+            onChange={handleDateFilterChange(setDueDateFrom)}
+            max={dueDateTo || undefined}
+            placeholder="From"
+            ariaLabel="Filter end date from"
+            className="w-36"
+          />
+          <span className="text-xs text-muted-foreground">–</span>
+          <ProjectDatePicker
+            value={dueDateTo}
+            onChange={handleDateFilterChange(setDueDateTo)}
+            min={dueDateFrom || undefined}
+            placeholder="To"
+            ariaLabel="Filter end date to"
+            className="w-36"
+          />
+        </div>
+
+        {hasDateFilters ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleResetDateFilters}
+            className="h-9 gap-1.5 rounded-control px-3 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <X aria-hidden="true" className="size-3.5" />
+            Clear dates
+          </Button>
+        ) : null}
+      </div>
+
       {/* Main Table */}
       <div className="mt-4 flex min-h-[18rem] min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-border bg-card sm:min-h-0">
         <div
@@ -232,18 +343,22 @@ export default function ProjectsScreen() {
             Failed to load projects. Please try refreshing the page.
           </div>
         ) : projects.length > 0 ? (
-            <Table unstyled className="w-full min-w-[760px] table-fixed border-collapse text-left text-sm">
+            <Table unstyled className="w-full min-w-[960px] table-fixed border-collapse text-left text-sm">
               <colgroup>
                 <col />
-                <col className="w-[26%]" />
-                <col className="w-[16%]" />
                 <col className="w-[18%]" />
-                <col className="w-20" />
+                <col className="w-[12%]" />
+                <col className="w-[12%]" />
+                <col className="w-[13%]" />
+                <col className="w-[15%]" />
+                <col className="w-16" />
               </colgroup>
               <TableHeader unstyled className="sticky top-0 z-10 bg-background">
                 <TableRow unstyled className="border-b border-border bg-background text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   <TableHead unstyled className="px-6 py-3 font-semibold">Name</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">Owner</TableHead>
+                  <TableHead unstyled className="px-6 py-3 font-semibold">Start Date</TableHead>
+                  <TableHead unstyled className="px-6 py-3 font-semibold">End Date</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">Status</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">Progress</TableHead>
                   <TableHead unstyled className="px-6 py-3 text-right"></TableHead>
@@ -311,6 +426,24 @@ export default function ProjectsScreen() {
                             <span className="text-muted-foreground font-medium">—</span>
                           )}
                         </div>
+                      </TableCell>
+                      <TableCell unstyled className="px-6 py-3.5 whitespace-nowrap text-xs font-medium text-muted-foreground">
+                        {formatProjectDate(project.startDate)}
+                      </TableCell>
+                      <TableCell unstyled className="px-6 py-3.5 whitespace-nowrap text-xs font-medium">
+                        <span
+                          className={
+                            isProjectDueSoon(
+                              project.dueDate,
+                              project.status,
+                              project.archived,
+                            )
+                              ? "font-semibold text-warning-content"
+                              : "text-muted-foreground"
+                          }
+                        >
+                          {formatProjectDate(project.dueDate)}
+                        </span>
                       </TableCell>
                       <TableCell unstyled className="px-6 py-3.5">
                         <ProjectStatusBadge status={project.status} />

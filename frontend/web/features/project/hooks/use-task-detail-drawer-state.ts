@@ -23,6 +23,7 @@ import {
   toApiDateTime,
   toDateTimeInput,
 } from "@/features/project/utils/task-dates";
+import { getTaskProjectDateErrors } from "@/features/project/utils/project-date.utils";
 
 export type TaskDetailTab = "details" | "activity";
 
@@ -30,6 +31,8 @@ export interface UseTaskDetailDrawerStateParams {
   task: Task | null;
   tasks?: Task[];
   members?: ProjectMember[];
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
   onClose: () => void;
   onUpdateTask?: (taskId: string, payload: TaskDrawerUpdatePayload) => Promise<void>;
   onToggleLabel?: (taskId: string, labelId: string, attached: boolean) => Promise<void>;
@@ -43,6 +46,8 @@ export function useTaskDetailDrawerState({
   task,
   tasks = [],
   members = [],
+  projectStartDate,
+  projectDueDate,
   onUpdateTask,
   onToggleLabel,
   onCreateDependency,
@@ -181,11 +186,23 @@ export function useTaskDetailDrawerState({
     if (!task || isReadOnly || !onUpdateTask || schedulePending.current) return;
     const allDay = payload.allDay ?? task.allDay;
     const format = (value?: string | null) => allDay ? taskDateKey(value, true) : toDateTimeInput(value);
-    const errors = getDateRangeErrors({
-      start: format(payload.startDate === undefined ? task.startDate : payload.startDate),
-      end: format(payload.dueDate === undefined ? task.dueDate : payload.dueDate),
+    const formattedStart = format(payload.startDate === undefined ? task.startDate : payload.startDate);
+    const formattedEnd = format(payload.dueDate === undefined ? task.dueDate : payload.dueDate);
+    const baseErrors = getDateRangeErrors({
+      start: formattedStart,
+      end: formattedEnd,
       mode: "edit", dateOnly: allDay,
     });
+    const projectErrors = getTaskProjectDateErrors({
+      start: formattedStart,
+      end: formattedEnd,
+      projectStartDate,
+      projectDueDate,
+    });
+    const errors = {
+      start: baseErrors.start ?? projectErrors.start,
+      end: baseErrors.end ?? projectErrors.end,
+    };
     if (hasDateRangeErrors(errors)) {
       setScheduleError({ taskId: task.id, errors });
       toast.error(errors.start || errors.end);

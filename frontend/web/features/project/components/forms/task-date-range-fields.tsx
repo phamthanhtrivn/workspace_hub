@@ -3,6 +3,7 @@ import { useAccountTimezone } from "@/features/user-setting/hooks/use-account-ti
 import { CustomDateField } from "@/components/ui/custom/custom-date-time-picker";
 import { useId } from "react";
 import { DATE_RANGE_MESSAGES, getDateRangeBounds, type DateRangeErrors } from "@/lib/date-range";
+import { getTaskProjectDateBounds } from "@/features/project/utils/project-date.utils";
 
 
 import { CalendarDays } from "lucide-react";
@@ -17,7 +18,23 @@ interface TaskDateRangeFieldsProps {
   onDueDateChange: (date: string) => void;
   disabled?: boolean;
   today: string;
+  projectStartDate?: string | null;
+  projectDueDate?: string | null;
   errors: DateRangeErrors;
+}
+
+function tighterMin(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+
+  return a > b ? a : b;
+}
+
+function tighterMax(a?: string, b?: string): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+
+  return a < b ? a : b;
 }
 
 export function TaskDateRangeFields({
@@ -29,11 +46,18 @@ export function TaskDateRangeFields({
   onDueDateChange,
   disabled = false,
   today,
+  projectStartDate,
+  projectDueDate,
   errors,
 }: TaskDateRangeFieldsProps) {
   useAccountTimezone();
   const id = useId();
   const bounds = getDateRangeBounds({ start: startDate, end: dueDate, today, dateOnly: allDay, mode: "create" });
+  const projectBounds = getTaskProjectDateBounds(projectStartDate, projectDueDate, allDay);
+  const startMin = tighterMin(bounds.startMin, projectBounds.min);
+  const startMax = tighterMax(bounds.startMax, projectBounds.max);
+  const endMin = tighterMin(bounds.endMin, projectBounds.min);
+  const endMax = projectBounds.max;
   return (
     <section className="border-t border-border pt-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -68,8 +92,8 @@ export function TaskDateRangeFields({
           <CustomDateField
             dateOnly={allDay}
             value={startDate}
-            min={bounds.startMin}
-            max={bounds.startMax}
+            min={startMin}
+            max={startMax}
             invalid={Boolean(errors.start)}
             descriptionId={errors.start ? `${id}-start-error` : undefined}
             disabled={disabled}
@@ -91,7 +115,8 @@ export function TaskDateRangeFields({
           <CustomDateField
             dateOnly={allDay}
             value={dueDate}
-            min={bounds.endMin}
+            min={endMin}
+            max={endMax}
             disabled={disabled || !startDate}
             invalid={Boolean(errors.end)}
             descriptionId={errors.end || !startDate ? `${id}-end-description` : undefined}

@@ -5,7 +5,7 @@ import { CustomDatePicker } from "@/components/ui/custom/custom-date-picker";
 
 
 import { useState } from "react";
-import { DATE_RANGE_MESSAGES, getDateRangeErrors, hasDateRangeErrors } from "@/lib/date-range";
+import { getDateRangeErrors, hasDateRangeErrors } from "@/lib/date-range";
 import { Archive } from "lucide-react";
 import {
   ProjectStatus,
@@ -15,6 +15,8 @@ import {
 import {
   PROJECT_STATUS_SELECT_OPTIONS,
 } from "@/features/project/constants/project.constants";
+import { PROJECT_DATE_MESSAGES } from "@/features/project/constants/project-form.constants";
+import { getTodayDateValue } from "@/features/project/utils/project-date.utils";
 import { WorkspaceIconPicker } from "@/components/ui/custom/workspace-icon-picker";
 import { CustomColorPicker } from "@/components/ui/custom/custom-color-picker";
 import { ProjectLabelManager } from "../forms/project-label-manager";
@@ -56,7 +58,6 @@ export default function ProjectSettingsDialog({
     icon: string;
     description: string;
     status: ProjectStatus;
-    startDate: string | null;
     dueDate: string | null;
   }) => Promise<void>;
   onArchive: () => Promise<void>;
@@ -76,19 +77,40 @@ export default function ProjectSettingsDialog({
   const [selectedColor, setSelectedColor] = useState(project.color);
   const [selectedIcon, setSelectedIcon] = useState(project.icon);
   const [status, setStatus] = useState(project.status);
-  const [startDate, setStartDate] = useState(
-    project.startDate?.slice(0, 10) || "",
-  );
-  const [dueDate, setDueDate] = useState(project.dueDate?.slice(0, 10) || "");
+  const startDate = project.startDate?.slice(0, 10) || "";
+  const initialDueDate = project.dueDate?.slice(0, 10) || "";
+  const [today, setToday] = useState(() => getTodayDateValue());
+  const [dueDate, setDueDate] = useState(initialDueDate);
   const [pendingAction, setPendingAction] = useState<"save" | "archive" | null>(null);
-  const datesChanged = startDate !== (project.startDate?.slice(0, 10) || "") || dueDate !== (project.dueDate?.slice(0, 10) || "");
-  const dateErrors = getDateRangeErrors({ start: startDate, end: dueDate, mode: "edit", dateOnly: true,
-    allowExistingEndWithoutStart: !datesChanged });
+  const minEndDate = startDate && startDate > today ? startDate : today;
+  const baseDateErrors = getDateRangeErrors({
+    start: startDate,
+    end: dueDate,
+    mode: "edit",
+    dateOnly: true,
+    allowExistingEndWithoutStart: true,
+  });
+  const isNewPastEndDate = Boolean(
+    dueDate && dueDate !== initialDueDate && dueDate < today,
+  );
+  const dateErrors = {
+    ...baseDateErrors,
+    end:
+      baseDateErrors.end ??
+      (isNewPastEndDate ? PROJECT_DATE_MESSAGES.endDateInPast : undefined),
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!canEditProject || !name.trim() || isBusy) return;
-    if (hasDateRangeErrors(dateErrors)) return;
+    const currentToday = getTodayDateValue();
+    setToday(currentToday);
+    if (
+      hasDateRangeErrors(baseDateErrors) ||
+      Boolean(dueDate && dueDate !== initialDueDate && dueDate < currentToday)
+    ) {
+      return;
+    }
     setPendingAction("save");
     try {
       await onSave({
@@ -97,7 +119,6 @@ export default function ProjectSettingsDialog({
         icon: selectedIcon,
         description: description.trim(),
         status,
-        startDate: startDate || null,
         dueDate: dueDate || null,
       });
     } finally {
@@ -108,7 +129,11 @@ export default function ProjectSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && !isBusy && onClose()}>
       <DialogContent className="flex max-w-lg flex-col p-0 gap-0 overflow-hidden rounded-dialog border-border bg-card sm:rounded-dialog">
-        <form onSubmit={(event) => void handleSubmit(event)} className="flex min-h-0 max-h-[inherit] flex-col">
+        <form
+          onSubmit={(event) => void handleSubmit(event)}
+          onFocusCapture={() => setToday(getTodayDateValue())}
+          className="flex min-h-0 max-h-[inherit] flex-col"
+        >
           <DialogHeader className="shrink-0 px-5 pt-5 pb-4 pr-12 text-left border-b border-border">
             <DialogTitle className="text-section-title font-semibold text-foreground">
               {canEditProject ? "Project Settings" : "Project Labels"}
@@ -133,35 +158,31 @@ export default function ProjectSettingsDialog({
               <>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="block text-xs font-semibold text-muted-foreground">
-                    Start Date
+                    Start Date <span className="text-destructive-content">*</span>
                     <CustomDatePicker
-                      disabled={isBusy}
+                      disabled
                       value={startDate}
-                      onChange={nextValue => { setStartDate(nextValue); if (!nextValue) setDueDate(""); }}
-                      max={dueDate || undefined}
-                      invalid={Boolean(dateErrors.start)}
-                      descriptionId={dateErrors.start ? "settings-start-error" : undefined}
+                      onChange={() => undefined}
                       triggerClassName="mt-1 h-10 rounded-control border-input text-xs font-semibold"
                       ariaLabel="Start date"
-                      allowClear
+                      allowClear={false}
                     />
-                    {dateErrors.start && <p id="settings-start-error" role="alert" className="mt-1 text-xs text-destructive-content">{dateErrors.start}</p>}
                   </label>
                   <label className="block text-xs font-semibold text-muted-foreground">
-                    Due Date
+                    End Date
                     <CustomDatePicker
-                      disabled={isBusy || !startDate}
+                      disabled={isBusy}
                       value={dueDate}
                       onChange={nextValue => setDueDate(nextValue)}
-                      min={startDate || undefined}
+                      min={minEndDate}
                       invalid={Boolean(dateErrors.end)}
-                      descriptionId={dateErrors.end || !startDate ? "settings-end-description" : undefined}
+                      descriptionId={dateErrors.end ? "settings-end-description" : undefined}
                       triggerClassName="mt-1 h-10 rounded-control border-input text-xs font-semibold"
-                      ariaLabel="Due date"
+                      ariaLabel="End date"
                       allowClear
                     />
-                    {(dateErrors.end || !startDate) && <p id="settings-end-description" role={dateErrors.end ? "alert" : undefined}
-                      className="mt-1 text-xs text-muted-foreground">{dateErrors.end || DATE_RANGE_MESSAGES.startRequired}</p>}
+                    {dateErrors.end && <p id="settings-end-description" role="alert"
+                      className="mt-1 text-xs text-destructive-content">{dateErrors.end}</p>}
                   </label>
                 </div>
 
