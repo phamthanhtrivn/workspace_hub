@@ -2,7 +2,7 @@ import { aiServiceMessage } from "@/lib/ai-feedback";
 
 export type StreamEvent = {
   event: string;
-  data: { text?: string; message?: string; stage?: string };
+  data: { text?: string; message?: string; stage?: string }; // stage: RETRIEVING / GENERATING
 };
 
 export function parseEvent(frame: string): StreamEvent | null {

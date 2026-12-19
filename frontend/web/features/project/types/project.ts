@@ -222,6 +222,7 @@ export interface Project {
   archived: boolean;
   createdAt: string;
   updatedAt: string;
+  lastActivityAt?: string;
   totalTaskCount: number;
   completedTaskCount: number;
 

@@ -15,6 +15,7 @@ type ProjectWithOptionalSetting = Project & { setting?: ProjectSetting | null };
 interface ProjectResponseStats {
   totalTaskCount?: number;
   completedTaskCount?: number;
+  lastActivityAt?: Date | null;
 }
 
 export interface UserProfileInfo {
@@ -54,6 +55,8 @@ export function toProjectResponse(
     archived: project.archived,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
+    lastActivityAt:
+      stats.lastActivityAt ?? project.updatedAt ?? project.createdAt,
     projectSetting: project.setting ?? undefined,
     totalTaskCount: stats.totalTaskCount ?? 0,
     completedTaskCount: stats.completedTaskCount ?? 0,

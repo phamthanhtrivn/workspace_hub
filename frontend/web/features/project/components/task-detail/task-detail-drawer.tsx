@@ -45,6 +45,7 @@ export default function TaskDetailDrawer({
   task,
   tasks = [],
   members = [],
+  project,
   onClose,
   onOpenChat,
   onTaskClick,
@@ -103,6 +104,8 @@ export default function TaskDetailDrawer({
     task,
     tasks,
     members,
+    projectStartDate: project?.startDate,
+    projectDueDate: project?.dueDate,
     onClose,
     onUpdateTask,
     onToggleLabel,
@@ -435,6 +438,8 @@ export default function TaskDetailDrawer({
             task={task}
             tasks={tasks}
             members={members}
+            projectStartDate={project?.startDate}
+            projectDueDate={project?.dueDate}
             isReadOnly={isReadOnly}
             dependencies={dependencies}
             memberDisplayName={memberDisplayName}

@@ -18,11 +18,13 @@ import {
 } from "lucide-react";
 import {
   ProjectRole,
+  ProjectStatus,
   type Project,
   type ProjectMember,
 } from "@/features/project/types/project";
 import { Avatar } from "../ui/avatar-stack";
 import { ProjectIdentityIcon } from "../ui/project-identity";
+import { ProjectStatusBadge } from "../ui/status-badge";
 import { getProjectColorStyle } from "../../utils/project-color.utils";
 
 import { Button } from "@/components/ui/button";
@@ -211,14 +213,27 @@ export default function ProjectDetailSidebar({
             <h2 className="truncate text-sm font-semibold text-foreground">
               {project.name}
             </h2>
-            {projectIdSuffix ? (
-              <p
-                className="mt-0.5 truncate font-mono text-xs font-semibold text-muted-foreground"
-                title={`Project ID: ${project.id}`}
-              >
-                {projectIdSuffix}
-              </p>
-            ) : null}
+            {(projectIdSuffix ||
+              project.archived ||
+              project.status !== ProjectStatus.ACTIVE) && (
+              <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                {projectIdSuffix ? (
+                  <span
+                    className="truncate font-mono text-xs font-semibold text-muted-foreground"
+                    title={`Project ID: ${project.id}`}
+                  >
+                    {projectIdSuffix}
+                  </span>
+                ) : null}
+                {project.archived || project.status !== ProjectStatus.ACTIVE ? (
+                  <ProjectStatusBadge
+                    status={
+                      project.archived ? ProjectStatus.ARCHIVED : project.status
+                    }
+                  />
+                ) : null}
+              </div>
+            )}
           </div>
           <Button
             type="button"

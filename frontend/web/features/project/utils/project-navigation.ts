@@ -30,6 +30,8 @@ export const PROJECT_DETAIL_QUERY = {
   assignee: "assignee",
   assignees: "assignees",
   onlyMine: "onlyMine",
+  dateFrom: "dateFrom",
+  dateTo: "dateTo",
   taskId: "taskId",
   legacyTask: "task",
   focus: "focus",
@@ -40,6 +42,7 @@ export const PROJECT_DETAIL_QUERY = {
 export const LEGACY_PROJECT_SETTINGS_VIEW = "settings";
 const UUID_PATTERN =
   /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // Match the existing task-list API limits.
 export const PROJECT_TASK_URL_SEARCH_LIMIT = 100;
 const MAX_URL_ASSIGNEES = 54;
@@ -107,6 +110,9 @@ export function parseProjectTaskFilters(
         ),
       ].slice(0, MAX_URL_ASSIGNEES);
 
+  const rawDateFrom = params.get(PROJECT_DETAIL_QUERY.dateFrom) ?? "";
+  const rawDateTo = params.get(PROJECT_DETAIL_QUERY.dateTo) ?? "";
+
   return {
     searchQuery: (params.get(PROJECT_DETAIL_QUERY.search) ?? "").slice(
       0,
@@ -120,6 +126,8 @@ export function parseProjectTaskFilters(
     onlyMyIssues: ["1", "true"].includes(
       params.get(PROJECT_DETAIL_QUERY.onlyMine) ?? "",
     ),
+    dateFrom: DATE_KEY_PATTERN.test(rawDateFrom) ? rawDateFrom : "",
+    dateTo: DATE_KEY_PATTERN.test(rawDateTo) ? rawDateTo : "",
   };
 }
 
@@ -137,6 +145,8 @@ export function projectTaskFilterQuery(
       ? ""
       : filters.assigneeIds.join(","),
     [PROJECT_DETAIL_QUERY.onlyMine]: filters.onlyMyIssues ? "1" : "",
+    [PROJECT_DETAIL_QUERY.dateFrom]: filters.dateFrom,
+    [PROJECT_DETAIL_QUERY.dateTo]: filters.dateTo,
   };
   for (const [key, value] of Object.entries(entries)) {
     if (value) next.set(key, value);

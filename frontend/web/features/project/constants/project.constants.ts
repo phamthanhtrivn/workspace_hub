@@ -17,6 +17,7 @@ export const PROJECT_STATUS_SELECT_OPTIONS = [
   { value: ProjectStatus.ACTIVE, label: "Active" },
   { value: ProjectStatus.ON_HOLD, label: "On Hold" },
   { value: ProjectStatus.COMPLETED, label: "Completed" },
+  { value: ProjectStatus.ARCHIVED, label: "Archived" },
 ] as const;
 
 export const PROJECT_SETTINGS_LABELS = {

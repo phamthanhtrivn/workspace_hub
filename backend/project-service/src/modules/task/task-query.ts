@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { parseDateRangeBounds } from '../../common/utils/date-filter.util';
 import { TaskStatus } from '../project/project.enums';
 import { GetProjectTasksQueryDto } from './dto/get-project-tasks-query.dto';
 
@@ -66,6 +67,28 @@ export function buildProjectTaskWhere(
   }
   if (query.onlyMine) {
     and.push({ assignees: { some: { userId } } });
+  }
+
+  const dateRange = parseDateRangeBounds(
+    query.dateFrom,
+    query.dateTo,
+    'task date',
+  );
+  if (dateRange.gte) {
+    and.push({
+      OR: [
+        { dueDate: { gte: dateRange.gte } },
+        { AND: [{ dueDate: null }, { startDate: { gte: dateRange.gte } }] },
+      ],
+    });
+  }
+  if (dateRange.lte) {
+    and.push({
+      OR: [
+        { startDate: { lte: dateRange.lte } },
+        { AND: [{ startDate: null }, { dueDate: { lte: dateRange.lte } }] },
+      ],
+    });
   }
 
   return {

@@ -1,16 +1,8 @@
 import { getActionErrorMessage } from "@/lib/permission-feedback";
 import { toast } from "sonner";
-import type { ProjectStatus } from "./types/project";
+import type { UpdateProjectPayload } from "./api/project.api";
 
-export interface ProjectSettingsPayload {
-  name: string;
-  color: string;
-  icon: string;
-  description: string;
-  status: ProjectStatus;
-  startDate: string | null;
-  dueDate: string | null;
-}
+export type ProjectSettingsPayload = UpdateProjectPayload;
 
 interface ProjectSettingsActionDependencies {
   update: (payload: ProjectSettingsPayload) => Promise<unknown>;

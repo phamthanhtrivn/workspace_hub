@@ -5,8 +5,10 @@ import { useProjectAccessState } from "../hooks/use-project-access-state";
 
 
 import { useEffect, useMemo, useState } from "react";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
+import { setRouteDocumentTitle } from "@/lib/document-title";
 import { toast } from "sonner";
+import { getTaskProjectDateErrors } from "@/features/project/utils/project-date.utils";
 import {
   type Task,
   TaskPriority,
@@ -74,11 +76,20 @@ import { QueryFeedback } from "@/components/common/query-feedback";
 
 export default function ProjectDetailScreen() {
   const params = useParams();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const requestedTaskId = searchParams.get(PROJECT_DETAIL_QUERY.taskId) || searchParams.get(PROJECT_DETAIL_QUERY.legacyTask);
   const router = useRouter();
   const projectId = params.id as string;
   const { data: project, isLoading, isError } = useProject(projectId);
+
+  useEffect(() => {
+    if (!pathname) return;
+    setRouteDocumentTitle(pathname, project?.name ?? null);
+    return () => {
+      setRouteDocumentTitle(pathname, null);
+    };
+  }, [pathname, project?.name]);
   const { data: members = [] } = useProjectMembers(projectId);
   const {
     data: serverTasks = [],
@@ -317,6 +328,11 @@ export default function ProjectDetailScreen() {
     setQuickAssignee: setQuickAssigneeFilter,
     onlyMyIssues,
     setOnlyMyIssues,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    setDateRange,
     statusOverrides,
     setStatusOverrides: setTaskStatusOverrides,
     toggleAssignee: toggleAssigneeFilter,
@@ -364,6 +380,17 @@ export default function ProjectDetailScreen() {
     if (task.startDate || task.dueDate) return;
     if (rejectCompletedTaskChange(taskId)) return;
     if (!targetDateKey || targetDateKey === "unscheduled") return;
+    const projectDateErrors = getTaskProjectDateErrors({
+      start: targetDateKey,
+      end: targetDateKey,
+      projectStartDate: project?.startDate,
+      projectDueDate: project?.dueDate,
+    });
+    if (projectDateErrors.start || projectDateErrors.end) {
+      toast.error(projectDateErrors.start || projectDateErrors.end);
+
+      return;
+    }
 
     try {
       await handleUpdateTaskDirect(taskId, {
@@ -481,8 +508,8 @@ export default function ProjectDetailScreen() {
         <ProjectDetailToolbar
           project={project}
           members={projectWithMembers.members}
-          tasks={tasks}
-          taskStatusCounts={taskStatusCountsQuery.data}
+          tasks={filteredTasks}
+          taskStatusCounts={hasApiFilters ? undefined : taskStatusCountsQuery.data}
           viewTitle={viewTitle[viewMode]}
           viewMode={viewMode}
           searchQuery={searchQuery}
@@ -491,6 +518,8 @@ export default function ProjectDetailScreen() {
           assigneeFilter={quickAssigneeFilter}
           selectedAssigneeIds={activeAssigneeFilters}
           onlyMyIssues={onlyMyIssues}
+          dateFrom={dateFrom}
+          dateTo={dateTo}
           isFiltersActive={isFiltersActive}
           canCreateTask={permissions.canCreateTask}
           canInviteMembers={permissions.canInviteMembers}
@@ -503,6 +532,9 @@ export default function ProjectDetailScreen() {
           onAssigneeChange={setQuickAssigneeFilter}
           onToggleAssignee={toggleAssigneeFilter}
           onToggleOnlyMyIssues={() => setOnlyMyIssues((value) => !value)}
+          onDateFromChange={setDateFrom}
+          onDateToChange={setDateTo}
+          onDateRangeChange={setDateRange}
           onClearFilters={clearAllFilters}
           onToggleMembers={() => setShowMembers((visible) => !visible)}
           navigationOpen={isMobileSidebarOpen}
@@ -619,6 +651,7 @@ export default function ProjectDetailScreen() {
 
       {(permissions.canManageProject || permissions.canManageLabels) && (
         <ProjectSettingsDialog
+          key={`${project.id}-${project.updatedAt ?? ""}-${project.dueDate ?? ""}`}
           project={project}
           open={showProjectSettings}
           isBusy={
@@ -647,6 +680,8 @@ export default function ProjectDetailScreen() {
         open={showTaskForm}
         projectId={projectId}
         projectName={project.name}
+        projectStartDate={project.startDate}
+        projectDueDate={project.dueDate}
         parentTasks={tasks}
         initialParentTaskId={newTaskParentId}
         initialStatus={newTaskStatus}

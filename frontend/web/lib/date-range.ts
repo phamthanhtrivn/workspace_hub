@@ -64,7 +64,11 @@ export function getDateRangeErrors({
     const duration = rangeTimestamp(end, dateOnly) - rangeTimestamp(start, dateOnly);
     if (duration < 0) errors.end = DATE_RANGE_MESSAGES.endBeforeStart;
     else if (!dateOnly && duration < minDurationMs) {
-      errors.end = `End time must be at least ${minDurationMs / 60_000} minutes after start time.`;
+      const minutes = minDurationMs / 60_000;
+      errors.end =
+        minutes >= 60 && minutes % 60 === 0
+          ? `End time must be at least ${minutes / 60} ${minutes === 60 ? "hour" : "hours"} after start time.`
+          : `End time must be at least ${minutes} minutes after start time.`;
     }
   }
   return errors;

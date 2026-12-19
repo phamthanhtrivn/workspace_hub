@@ -1,10 +1,15 @@
-import { getPageTitle } from "./page-metadata";
+import { getPageTitle, SITE_NAME } from "./page-metadata";
 
 export const DOCUMENT_TITLE_FLASH_INTERVAL_MS = 1_500;
 const alerts = new Map<string, { count: number; message: string }>();
 const listeners = new Set<() => void>();
 let timerPrefix: string | null = null;
 let latestAlertId: string | null = null;
+let routeTitleOverride: { pathname: string; title: string } | null = null;
+
+function normalizePathname(pathname: string): string {
+  return pathname.replace(/\/$/, "") || "/";
+}
 
 export function refreshDocumentTitle(): void {
   listeners.forEach((listener) => listener());
@@ -13,6 +18,26 @@ export function refreshDocumentTitle(): void {
 export function subscribeDocumentTitle(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
+}
+
+export function setRouteDocumentTitle(pathname: string, title: string | null): void {
+  const normalizedPath = normalizePathname(pathname);
+  const trimmed = title?.trim() ?? "";
+  if (!trimmed) {
+    if (routeTitleOverride?.pathname === normalizedPath) {
+      routeTitleOverride = null;
+      refreshDocumentTitle();
+    }
+    return;
+  }
+  if (
+    routeTitleOverride?.pathname === normalizedPath &&
+    routeTitleOverride.title === trimmed
+  ) {
+    return;
+  }
+  routeTitleOverride = { pathname: normalizedPath, title: trimmed };
+  refreshDocumentTitle();
 }
 
 export function setPomodoroTitlePrefix(prefix: string | null): void {
@@ -45,7 +70,11 @@ export function hasDocumentTitleAlerts(): boolean {
 }
 
 export function composeDocumentTitle(pathname: string, showNotification = false): string {
-  const pageTitle = getPageTitle(pathname);
+  const normalizedPath = normalizePathname(pathname);
+  const pageTitle =
+    routeTitleOverride && routeTitleOverride.pathname === normalizedPath
+      ? `${routeTitleOverride.title} | ${SITE_NAME}`
+      : getPageTitle(pathname);
   const title = timerPrefix ? `${timerPrefix} ${pageTitle}` : pageTitle;
   if (!showNotification || !alerts.size) return title;
   const notifications = [...alerts.values()];

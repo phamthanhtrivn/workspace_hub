@@ -81,6 +81,11 @@ export class ProjectAccessService {
     projectId: string,
   ): Promise<ProjectWithSetting> {
     const project = await this.requireWriteAccess(userId, projectId);
+    if (project.status === ProjectStatus.ON_HOLD) {
+      throw new ConflictException(
+        'On-hold projects cannot accept new tasks. Set the project to Active first.',
+      );
+    }
     if (project.ownerId === userId) {
       return project;
     }
@@ -226,6 +231,9 @@ export class ProjectAccessService {
   private assertWritable(project: ProjectWithSetting): void {
     if (project.archived || project.status === ProjectStatus.ARCHIVED) {
       throw new ConflictException('Archived projects are read-only');
+    }
+    if (project.status === ProjectStatus.COMPLETED) {
+      throw new ConflictException('Completed projects are read-only');
     }
   }
 }

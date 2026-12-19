@@ -37,6 +37,7 @@ interface ProjectApiModel {
   archived: boolean;
   createdAt?: string | null;
   updatedAt?: string | null;
+  lastActivityAt?: string | null;
   projectSetting?: ProjectSetting | null;
   totalTaskCount?: number;
   completedTaskCount?: number;
@@ -80,7 +81,6 @@ export interface UpdateProjectPayload {
   icon?: string;
   status?: ProjectStatus;
   description?: string;
-  startDate?: string | null;
   dueDate?: string | null;
 }
 
@@ -90,6 +90,10 @@ export interface ProjectListQuery {
   search?: string;
   status?: ProjectStatus;
   hasAssignedTasks?: boolean;
+  startDateFrom?: string;
+  startDateTo?: string;
+  dueDateFrom?: string;
+  dueDateTo?: string;
 }
 
 export interface ProjectListResponse {
@@ -141,6 +145,8 @@ function normalizeProject(project: ProjectApiModel): Project {
     archived: project.archived,
     createdAt: project.createdAt || now,
     updatedAt: project.updatedAt || now,
+    lastActivityAt:
+      project.lastActivityAt || project.updatedAt || project.createdAt || now,
     totalTaskCount: project.totalTaskCount || 0,
     completedTaskCount: project.completedTaskCount || 0,
     projectSetting: project.projectSetting || {
@@ -235,6 +241,10 @@ export async function getProjects(
         search: query.search || undefined,
         status: query.status,
         hasAssignedTasks: query.hasAssignedTasks,
+        startDateFrom: query.startDateFrom || undefined,
+        startDateTo: query.startDateTo || undefined,
+        dueDateFrom: query.dueDateFrom || undefined,
+        dueDateTo: query.dueDateTo || undefined,
       },
     },
   );

@@ -4,7 +4,6 @@ import { CustomDatePicker } from "@/components/ui/custom/custom-date-picker";
 
 
 import { useState } from "react";
-import { getDateRangeBounds } from "@/lib/date-range";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +47,7 @@ export default function CreateProjectDialog({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [today, setToday] = useState(() => getTodayDateValue());
-  const [startDate, setStartDate] = useState(() => getTodayDateValue());
+  const startDate = today;
   const [dueDate, setDueDate] = useState("");
   const [selectedColor, setSelectedColor] = useState<string>(
     PROJECT_COLOR_OPTIONS[0],
@@ -57,20 +56,14 @@ export default function CreateProjectDialog({
     PROJECT_ICON_OPTIONS[0],
   );
   const dateErrors = getCreateProjectDateErrors(startDate, dueDate, today);
-  const bounds = getDateRangeBounds({ start: startDate, end: dueDate, today, mode: "create", dateOnly: true });
   const hasDateErrors = Boolean(dateErrors.startDate || dateErrors.dueDate);
 
-  const handleStartDateChange = (nextValue: string) => {
-    setStartDate(nextValue);
-    if (!nextValue) setDueDate("");
-  };
-
   const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
+    event?.preventDefault();
     if (!name.trim() || isSubmitting) return;
     const currentToday = getTodayDateValue();
     setToday(currentToday);
-    const currentErrors = getCreateProjectDateErrors(startDate, dueDate, currentToday);
+    const currentErrors = getCreateProjectDateErrors(currentToday, dueDate, currentToday);
     if (currentErrors.startDate || currentErrors.dueDate) return;
 
     await onSubmit?.({
@@ -78,13 +71,12 @@ export default function CreateProjectDialog({
       color: selectedColor,
       icon: selectedIcon,
       description: description.trim() || undefined,
-      startDate: startDate || null,
+      startDate: currentToday,
       dueDate: dueDate || null,
     });
 
     setName("");
     setDescription("");
-    setStartDate(getTodayDateValue());
     setDueDate("");
   };
 
@@ -158,26 +150,17 @@ export default function CreateProjectDialog({
                     htmlFor="project-start-date"
                     className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                   >
-                    Start Date <span className="font-semibold normal-case text-muted-foreground">(Optional)</span>
+                    Start Date <span className="text-destructive-content">*</span>
                   </label>
                   <CustomDatePicker
-                    disabled={isSubmitting}
+                    disabled
                     id="project-start-date"
                     value={startDate}
-                    onChange={handleStartDateChange}
-                    min={today}
-                    max={bounds.startMax}
-                    invalid={Boolean(dateErrors.startDate)}
-                    descriptionId={dateErrors.startDate ? "project-start-date-error" : undefined}
+                    onChange={() => undefined}
                     triggerClassName="mt-2 h-11 rounded-control border-input bg-card text-sm font-semibold text-foreground"
                     ariaLabel="Start date"
-                    allowClear
+                    allowClear={false}
                   />
-                  {dateErrors.startDate && (
-                    <p id="project-start-date-error" role="alert" className="mt-2 text-xs font-semibold text-destructive-content">
-                      {dateErrors.startDate}
-                    </p>
-                  )}
                 </div>
                 <div>
                   <label
