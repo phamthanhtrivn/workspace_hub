@@ -24,6 +24,7 @@ import {
   toDateTimeInput,
 } from "@/features/project/utils/task-dates";
 import { getTaskProjectDateErrors } from "@/features/project/utils/project-date.utils";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 
 export type TaskDetailTab = "details" | "activity";
 
@@ -191,7 +192,9 @@ export function useTaskDetailDrawerState({
     const baseErrors = getDateRangeErrors({
       start: formattedStart,
       end: formattedEnd,
-      mode: "edit", dateOnly: allDay,
+      mode: "edit",
+      dateOnly: allDay,
+      minDurationMs: TASK_MIN_DURATION_MS,
     });
     const projectErrors = getTaskProjectDateErrors({
       start: formattedStart,
@@ -224,9 +227,23 @@ export function useTaskDetailDrawerState({
 
   const handleAllDayChange = async (allDay: boolean) => {
     if (!task || allDay === task.allDay) return;
-    const convert = (value?: string | null) => value
-      ? toApiDateTime(allDay ? taskDateKey(value, false) : toDateTimeInput(taskDateKey(value, true)), allDay) : null;
-    await saveSchedule({ allDay, startDate: convert(task.startDate), dueDate: convert(task.dueDate) }, "Task schedule updated");
+    const nextStartInput = task.startDate
+      ? (allDay ? taskDateKey(task.startDate, false) : toDateTimeInput(taskDateKey(task.startDate, true)))
+      : "";
+    let nextDueInput = task.dueDate
+      ? (allDay ? taskDateKey(task.dueDate, false) : toDateTimeInput(taskDateKey(task.dueDate, true)))
+      : "";
+    if (!allDay && nextStartInput && nextDueInput && nextStartInput === nextDueInput) {
+      nextDueInput = `${nextDueInput.slice(0, 10)}T10:00`;
+    }
+    await saveSchedule(
+      {
+        allDay,
+        startDate: nextStartInput ? toApiDateTime(nextStartInput, allDay) : null,
+        dueDate: nextDueInput ? toApiDateTime(nextDueInput, allDay) : null,
+      },
+      "Task schedule updated",
+    );
   };
 
   const handleToggleLabel = async (label: TaskLabel) => {

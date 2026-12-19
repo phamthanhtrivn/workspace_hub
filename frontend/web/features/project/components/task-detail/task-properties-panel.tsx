@@ -23,6 +23,7 @@ import {
   toDateTimeInput,
 } from "@/features/project/utils/task-dates";
 import { getTaskProjectDateBounds } from "@/features/project/utils/project-date.utils";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 import { Avatar } from "../ui/avatar-stack";
 import { getPriorityIcon } from "../ui/task-card";
 import { Button } from "@/components/ui/button";
@@ -108,7 +109,13 @@ export default function TaskPropertiesPanel({
   const dueDateValue = task.allDay
     ? taskDateKey(task.dueDate, true)
     : toDateTimeInput(task.dueDate);
-  const bounds = getDateRangeBounds({ start: startDateValue, end: dueDateValue, mode: "edit", dateOnly: task.allDay });
+  const bounds = getDateRangeBounds({
+    start: startDateValue,
+    end: dueDateValue,
+    mode: "edit",
+    dateOnly: task.allDay,
+    minDurationMs: TASK_MIN_DURATION_MS,
+  });
   const projectBounds = getTaskProjectDateBounds(projectStartDate, projectDueDate, task.allDay);
   const startMin = projectBounds.min;
   const startMax = bounds.startMax && projectBounds.max

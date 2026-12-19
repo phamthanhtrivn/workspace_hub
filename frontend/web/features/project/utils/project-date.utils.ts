@@ -1,3 +1,4 @@
+import { Temporal } from "temporal-polyfill";
 import { getDateRangeErrors, getTodayDateValue as getToday } from "@/lib/date-range";
 import { getDisplayTimezone } from "@/lib/timezone";
 import { ProjectStatus } from "@/features/project/types/project";
@@ -115,4 +116,79 @@ export function getTaskProjectDateErrors({
   }
 
   return errors;
+}
+
+export type TaskDatePreset =
+  | ""
+  | "TODAY"
+  | "THIS_WEEK"
+  | "NEXT_WEEK"
+  | "LAST_WEEK"
+  | "THIS_MONTH"
+  | "CUSTOM";
+
+export const TASK_DATE_PRESET_OPTIONS: Array<{
+  value: Exclude<TaskDatePreset, "CUSTOM">;
+  label: string;
+}> = [
+  { value: "", label: "All Time" },
+  { value: "TODAY", label: "Today" },
+  { value: "THIS_WEEK", label: "This Week" },
+  { value: "NEXT_WEEK", label: "Next Week" },
+  { value: "LAST_WEEK", label: "Last Week" },
+  { value: "THIS_MONTH", label: "This Month" },
+];
+
+export function getTaskDatePresetRange(
+  preset: Exclude<TaskDatePreset, "CUSTOM">,
+  todayKey = getTodayDateValue(),
+): { dateFrom: string; dateTo: string } {
+  if (!preset) return { dateFrom: "", dateTo: "" };
+  const today = Temporal.PlainDate.from(todayKey);
+  if (preset === "TODAY") {
+    return { dateFrom: todayKey, dateTo: todayKey };
+  }
+  const monday = today.subtract({ days: today.dayOfWeek - 1 });
+  if (preset === "THIS_WEEK") {
+    return {
+      dateFrom: monday.toString(),
+      dateTo: monday.add({ days: 6 }).toString(),
+    };
+  }
+  if (preset === "NEXT_WEEK") {
+    const nextMonday = monday.add({ days: 7 });
+    return {
+      dateFrom: nextMonday.toString(),
+      dateTo: nextMonday.add({ days: 6 }).toString(),
+    };
+  }
+  if (preset === "LAST_WEEK") {
+    const prevMonday = monday.subtract({ days: 7 });
+    return {
+      dateFrom: prevMonday.toString(),
+      dateTo: prevMonday.add({ days: 6 }).toString(),
+    };
+  }
+  const firstDay = today.with({ day: 1 });
+  const lastDay = today.with({ day: today.daysInMonth });
+  return {
+    dateFrom: firstDay.toString(),
+    dateTo: lastDay.toString(),
+  };
+}
+
+export function detectTaskDatePreset(
+  dateFrom: string,
+  dateTo: string,
+  todayKey = getTodayDateValue(),
+): TaskDatePreset {
+  if (!dateFrom && !dateTo) return "";
+  for (const option of TASK_DATE_PRESET_OPTIONS) {
+    if (!option.value) continue;
+    const range = getTaskDatePresetRange(option.value, todayKey);
+    if (range.dateFrom === dateFrom && range.dateTo === dateTo) {
+      return option.value;
+    }
+  }
+  return "CUSTOM";
 }

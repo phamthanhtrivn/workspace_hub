@@ -5,20 +5,26 @@ import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Menu, MessageCircle, Plus, RotateCcw, SlidersHorizontal, UserPlus } from "lucide-react";
 import {
+  detectTaskDatePreset,
   formatProjectDate,
+  getTaskDatePresetRange,
   isProjectDueSoon,
+  TASK_DATE_PRESET_OPTIONS,
+  type TaskDatePreset,
 } from "@/features/project/utils/project-date.utils";
 import { TaskAssigneeFilter } from "../ui/task-assignee-filter";
 import { ProjectIdentityIcon } from "../ui/project-identity";
-import { ProjectDatePicker, ProjectSearchInput } from "../ui/project-form-controls";
+import { ProjectDatePicker, ProjectSearchInput, ProjectSelect } from "../ui/project-form-controls";
 import TaskQuickFilters from "../ui/task-quick-filters";
 import {
+  ProjectStatus,
   TaskPriority,
   TaskStatus,
   type Project,
   type ProjectMember,
   type Task,
 } from "@/features/project/types/project";
+import { INACTIVE_PROJECT_TASK_FEEDBACK } from "@/features/project/constants/task.constants";
 import type { ProjectTaskStatusCounts } from "@/features/project/api/task.api";
 import type { ProjectViewMode } from "./project-detail-sidebar";
 import { Button } from "@/components/ui/button";
@@ -63,6 +69,7 @@ interface ProjectDetailToolbarProps {
   onToggleOnlyMyIssues: () => void;
   onDateFromChange: (value: string) => void;
   onDateToChange: (value: string) => void;
+  onDateRangeChange: (dateFrom: string, dateTo: string) => void;
   onClearFilters: () => void;
   onToggleMembers?: () => void;
   onOpenProjectNavigation: () => void;
@@ -127,6 +134,7 @@ export default function ProjectDetailToolbar({
   onToggleOnlyMyIssues,
   onDateFromChange,
   onDateToChange,
+  onDateRangeChange,
   onClearFilters,
   onOpenProjectNavigation,
   navigationOpen,
@@ -144,6 +152,22 @@ export default function ProjectDetailToolbar({
     project.status,
     project.archived,
   );
+  const activeDatePreset = detectTaskDatePreset(dateFrom, dateTo);
+  const datePresetOptions =
+    activeDatePreset === "CUSTOM"
+      ? [
+          ...TASK_DATE_PRESET_OPTIONS,
+          { value: "CUSTOM" as const, label: "Custom Range" },
+        ]
+      : TASK_DATE_PRESET_OPTIONS;
+
+  const handleDatePresetChange = (value: string) => {
+    if (value === "CUSTOM") return;
+    const range = getTaskDatePresetRange(
+      value as Exclude<TaskDatePreset, "CUSTOM">,
+    );
+    onDateRangeChange(range.dateFrom, range.dateTo);
+  };
 
   return (
     <header className="min-w-0 shrink-0">
@@ -275,7 +299,18 @@ export default function ProjectDetailToolbar({
                 </Button>
               )
             : isTaskView && (
-                <Button disabledReason={!(canCreateTask) ? PERMISSION_REASON.projectCreateTask : undefined}
+                <Button
+                  disabledReason={
+                    !canCreateTask
+                      ? project.archived || project.status === ProjectStatus.ARCHIVED
+                        ? INACTIVE_PROJECT_TASK_FEEDBACK.archivedDisabledReason
+                        : project.status === ProjectStatus.ON_HOLD
+                          ? INACTIVE_PROJECT_TASK_FEEDBACK.onHoldDisabledReason
+                          : project.status === ProjectStatus.COMPLETED
+                            ? INACTIVE_PROJECT_TASK_FEEDBACK.completedDisabledReason
+                            : PERMISSION_REASON.projectCreateTask
+                      : undefined
+                  }
                   type="button"
                   onClick={onCreateTask}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-primary hover:bg-primary-hover px-3.5 py-1.5 text-xs font-semibold text-primary-foreground transition"
@@ -346,7 +381,7 @@ export default function ProjectDetailToolbar({
                 onAssigneeChange={onAssigneeChange}
               />
 
-              <div className="flex max-w-full flex-wrap items-center gap-3">
+              <div className="flex max-w-full flex-wrap items-center gap-2">
                 <TaskAssigneeFilter
                   members={members}
                   selectedAssigneeIds={selectedAssigneeIds}
@@ -368,6 +403,14 @@ export default function ProjectDetailToolbar({
                 >
                   Only My Tasks
                 </Button>
+
+                <ProjectSelect
+                  value={activeDatePreset}
+                  options={datePresetOptions}
+                  onChange={handleDatePresetChange}
+                  ariaLabel="Filter tasks by time range"
+                  className="w-36"
+                />
               </div>
               {isFiltersActive && (
                 <Button

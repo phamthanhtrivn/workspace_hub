@@ -4,6 +4,7 @@ import { CustomDateField } from "@/components/ui/custom/custom-date-time-picker"
 import { useId } from "react";
 import { DATE_RANGE_MESSAGES, getDateRangeBounds, type DateRangeErrors } from "@/lib/date-range";
 import { getTaskProjectDateBounds } from "@/features/project/utils/project-date.utils";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 
 
 import { CalendarDays } from "lucide-react";
@@ -52,7 +53,14 @@ export function TaskDateRangeFields({
 }: TaskDateRangeFieldsProps) {
   useAccountTimezone();
   const id = useId();
-  const bounds = getDateRangeBounds({ start: startDate, end: dueDate, today, dateOnly: allDay, mode: "create" });
+  const bounds = getDateRangeBounds({
+    start: startDate,
+    end: dueDate,
+    today,
+    dateOnly: allDay,
+    mode: "create",
+    minDurationMs: TASK_MIN_DURATION_MS,
+  });
   const projectBounds = getTaskProjectDateBounds(projectStartDate, projectDueDate, allDay);
   const startMin = tighterMin(bounds.startMin, projectBounds.min);
   const startMax = tighterMax(bounds.startMax, projectBounds.max);

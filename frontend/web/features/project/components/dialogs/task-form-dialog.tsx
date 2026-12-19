@@ -16,6 +16,7 @@ import {
   TaskStatus,
   type Task,
 } from "@/features/project/types/project";
+import { TASK_MIN_DURATION_MS } from "@/features/project/constants/task.constants";
 import { TaskDetailsFields } from "../forms/task-details-fields";
 import { TaskDateRangeFields } from "../forms/task-date-range-fields";
 import { TaskAssigneeField } from "../forms/task-assignee-field";
@@ -102,7 +103,14 @@ export default function TaskFormDialog({
   const [parentTaskId, setParentTaskId] = useState(initialParentTaskId || "");
   const [assigneeUserId, setAssigneeUserId] = useState("");
   const { today, refreshToday } = useScheduleToday();
-  const dateOptions = { start: startDate, end: dueDate, mode: "create" as const, dateOnly: allDay, today };
+  const dateOptions = {
+    start: startDate,
+    end: dueDate,
+    mode: "create" as const,
+    dateOnly: allDay,
+    today,
+    minDurationMs: TASK_MIN_DURATION_MS,
+  };
   const baseDateErrors = getDateRangeErrors(dateOptions);
   const projectDateErrors = getTaskProjectDateErrors({
     start: startDate,
@@ -152,12 +160,13 @@ export default function TaskFormDialog({
 
   const handleAllDayChange = (checked: boolean) => {
     setAllDay(checked);
-    setStartDate((value) =>
-      checked ? toDateInput(value) : toDateTimeInput(value),
-    );
-    setDueDate((value) =>
-      checked ? toDateInput(value) : toDateTimeInput(value),
-    );
+    const nextStart = checked ? toDateInput(startDate) : toDateTimeInput(startDate);
+    let nextDue = checked ? toDateInput(dueDate) : toDateTimeInput(dueDate);
+    if (!checked && nextStart && nextDue && nextStart === nextDue) {
+      nextDue = `${nextDue.slice(0, 10)}T10:00`;
+    }
+    setStartDate(nextStart);
+    setDueDate(nextDue);
   };
 
   return (

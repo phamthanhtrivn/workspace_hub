@@ -1,5 +1,7 @@
 import { TaskPriority, TaskStatus } from "../types/project";
 
+export const TASK_MIN_DURATION_MS = 60 * 60 * 1000;
+
 export const TASK_ASSIGNEE_LABELS = {
   field: "Assignee",
   unassigned: "Unassigned",
@@ -42,6 +44,17 @@ export const TASK_STATUS_RESTRICTIONS = {
 export const ARCHIVED_PROJECT_TASK_FEEDBACK = {
   backendMessage: "Archived projects are read-only",
   createTask: "This project is archived, so new tasks can't be added. Restore the project to keep working on it.",
+} as const;
+
+export const INACTIVE_PROJECT_TASK_FEEDBACK = {
+  onHoldBackendMessage:
+    "On-hold projects cannot accept new tasks. Set the project to Active first.",
+  completedBackendMessage: "Completed projects are read-only",
+  archivedDisabledReason:
+    "This project is archived. Restore it to Active to add tasks.",
+  onHoldDisabledReason:
+    "This project is on hold. Set it back to Active to add tasks.",
+  completedDisabledReason: "This project is completed and read-only.",
 } as const;
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {

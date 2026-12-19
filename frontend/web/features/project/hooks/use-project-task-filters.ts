@@ -153,6 +153,16 @@ export function useProjectTaskFilters(
     setDateFrom: (value: string) => setFilter("dateFrom", value),
     dateTo,
     setDateTo: (value: string) => setFilter("dateTo", value),
+    setDateRange: (nextDateFrom: string, nextDateTo: string) =>
+      updateQuery(
+        (current) =>
+          projectTaskFilterQuery(current, {
+            ...parseProjectTaskFilters(current),
+            dateFrom: nextDateFrom,
+            dateTo: nextDateTo,
+          }),
+        "push",
+      ),
     statusOverrides,
     setStatusOverrides,
     toggleAssignee,
