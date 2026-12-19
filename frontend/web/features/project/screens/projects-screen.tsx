@@ -7,8 +7,9 @@ import Link from "next/link";
 import { Plus, Settings, X } from "lucide-react";
 import CreateProjectDialog from "@/features/project/components/dialogs/create-project-dialog";
 import ProjectSettingsDialog from "@/features/project/components/dialogs/project-settings-dialog";
+import { useQueryClient } from "@tanstack/react-query";
 import { Avatar } from "@/features/project/components/ui/avatar-stack";
-import { ProjectStatusBadge } from "@/features/project/components/ui/status-badge";
+import { ProjectStatusSelect } from "@/features/project/components/ui/project-status-select";
 import { ProjectColorDot, ProjectIdentityIcon } from "@/features/project/components/ui/project-identity";
 import {
   useArchiveProject,
@@ -16,7 +17,11 @@ import {
   useProjects,
   useUpdateProject,
 } from "@/features/project/hooks/use-projects";
-import type { CreateProjectPayload } from "@/features/project/api/project.api";
+import {
+  updateProject,
+  type CreateProjectPayload,
+} from "@/features/project/api/project.api";
+import { invalidateProjectChange } from "@/features/project/api/project-invalidation";
 import { toast } from "sonner";
 import {
   PROJECT_FILTER_TABS,
@@ -34,6 +39,7 @@ import { getProjectIdSuffix } from "@/features/project/utils/project-id.utils";
 import { useAppSelector } from "@/store/store";
 import { Button } from "@/components/ui/button";
 import { CustomTabs } from "@/components/ui/custom/custom-tabs";
+import { formatDateTime, formatTimeAgo } from "@/lib/date";
 import {
   formatProjectDate,
   isProjectDueSoon,
@@ -52,11 +58,63 @@ const PROJECT_FILTER_OPTIONS = PROJECT_FILTER_TABS.map((tab) => ({
 
 type ProjectFilter = (typeof PROJECT_FILTER_TABS)[number]["key"];
 
+const PROJECT_STATUS_FILTER_STORAGE_KEY = "workspacehub:projects:statusFilter";
+const VALID_PROJECT_FILTERS = new Set<string>(
+  PROJECT_FILTER_TABS.map((tab) => tab.key),
+);
+
+function parseProjectFilter(value?: string | null): ProjectFilter | null {
+  if (!value) return null;
+  const normalized = value.toUpperCase();
+  return VALID_PROJECT_FILTERS.has(normalized)
+    ? (normalized as ProjectFilter)
+    : null;
+}
+
+function readInitialProjectFilter(): ProjectFilter {
+  if (typeof window === "undefined") return ProjectStatus.ACTIVE;
+  const urlStatus = parseProjectFilter(
+    new URLSearchParams(window.location.search).get("status"),
+  );
+  if (urlStatus) return urlStatus;
+  try {
+    const stored = parseProjectFilter(
+      window.sessionStorage.getItem(PROJECT_STATUS_FILTER_STORAGE_KEY),
+    );
+    if (stored) return stored;
+  } catch {
+    // Ignore storage access failures in restricted browser modes.
+  }
+  return ProjectStatus.ACTIVE;
+}
+
+function persistProjectFilter(filter: ProjectFilter): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(PROJECT_STATUS_FILTER_STORAGE_KEY, filter);
+  } catch {
+    // Ignore storage access failures in restricted browser modes.
+  }
+  const url = new URL(window.location.href);
+  if (filter === ProjectStatus.ACTIVE) {
+    url.searchParams.delete("status");
+  } else {
+    url.searchParams.set("status", filter);
+  }
+  window.history.replaceState(
+    window.history.state,
+    "",
+    `${url.pathname}${url.search}${url.hash}`,
+  );
+}
+
 export default function ProjectsScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const currentUserId = useAppSelector((state) => state.auth.userId);
+  const [updatingStatusProjectId, setUpdatingStatusProjectId] = useState<string | null>(null);
   const [activeFilter, setActiveFilter] = useState<ProjectFilter>(
-    ProjectStatus.ACTIVE,
+    readInitialProjectFilter,
   );
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebouncedValue(
@@ -144,6 +202,10 @@ export default function ProjectsScreen() {
     !hasActiveFilters &&
     (activeFilter === "ALL" || activeFilter === ProjectStatus.ACTIVE);
 
+  useEffect(() => {
+    persistProjectFilter(activeFilter);
+  }, [activeFilter]);
+
   const handleFilterChange = (filter: ProjectFilter) => {
     setActiveFilter(filter);
     setCurrentPage(1);
@@ -208,6 +270,33 @@ export default function ProjectsScreen() {
       toast.error(
         getActionErrorMessage(error, error instanceof Error ? error.message : "Failed to archive project"),
       );
+    }
+  };
+
+  const handleInlineStatusChange = async (
+    project: Project,
+    nextStatus: ProjectStatus,
+  ) => {
+    setUpdatingStatusProjectId(project.id);
+    try {
+      await updateProject(project.id, { status: nextStatus });
+      await invalidateProjectChange(queryClient, {
+        projectId: project.id,
+        resource: "PROJECT",
+        action: "UPDATED",
+      });
+      toast.success("Project status updated");
+    } catch (error) {
+      toast.error(
+        getActionErrorMessage(
+          error,
+          error instanceof Error
+            ? error.message
+            : "Failed to update project status",
+        ),
+      );
+    } finally {
+      setUpdatingStatusProjectId(null);
     }
   };
 
@@ -343,15 +432,16 @@ export default function ProjectsScreen() {
             Failed to load projects. Please try refreshing the page.
           </div>
         ) : projects.length > 0 ? (
-            <Table unstyled className="w-full min-w-[960px] table-fixed border-collapse text-left text-sm">
+            <Table unstyled className="w-full min-w-[1060px] table-fixed border-collapse text-left text-sm">
               <colgroup>
                 <col />
-                <col className="w-[18%]" />
-                <col className="w-[12%]" />
-                <col className="w-[12%]" />
-                <col className="w-[13%]" />
                 <col className="w-[15%]" />
-                <col className="w-16" />
+                <col className="w-[11%]" />
+                <col className="w-[11%]" />
+                <col className="w-[12%]" />
+                <col className="w-[11%]" />
+                <col className="w-[13%]" />
+                <col className="w-20" />
               </colgroup>
               <TableHeader unstyled className="sticky top-0 z-10 bg-background">
                 <TableRow unstyled className="border-b border-border bg-background text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -359,9 +449,10 @@ export default function ProjectsScreen() {
                   <TableHead unstyled className="px-6 py-3 font-semibold">Owner</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">Start Date</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">End Date</TableHead>
+                  <TableHead unstyled className="px-6 py-3 font-semibold">Last Updated</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">Status</TableHead>
                   <TableHead unstyled className="px-6 py-3 font-semibold">Progress</TableHead>
-                  <TableHead unstyled className="px-6 py-3 text-right"></TableHead>
+                  <TableHead unstyled className="pl-2 pr-6 py-3 text-right"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody unstyled className="divide-y divide-border">
@@ -445,8 +536,37 @@ export default function ProjectsScreen() {
                           {formatProjectDate(project.dueDate)}
                         </span>
                       </TableCell>
+                      <TableCell unstyled className="px-6 py-3.5 whitespace-nowrap text-xs font-medium text-muted-foreground">
+                        {(() => {
+                          const lastUpdated =
+                            project.lastActivityAt || project.updatedAt;
+                          const label = lastUpdated
+                            ? formatTimeAgo(lastUpdated)
+                            : "";
+                          return (
+                            <span
+                              title={
+                                lastUpdated
+                                  ? formatDateTime(lastUpdated) || undefined
+                                  : undefined
+                              }
+                            >
+                              {label || "—"}
+                            </span>
+                          );
+                        })()}
+                      </TableCell>
                       <TableCell unstyled className="px-6 py-3.5">
-                        <ProjectStatusBadge status={project.status} />
+                        <ProjectStatusSelect
+                          projectName={project.name}
+                          status={project.status}
+                          archived={project.archived}
+                          canEdit={project.ownerId === currentUserId}
+                          isUpdating={updatingStatusProjectId === project.id}
+                          onChange={(nextStatus) =>
+                            handleInlineStatusChange(project, nextStatus)
+                          }
+                        />
                       </TableCell>
                       <TableCell unstyled className="px-6 py-3.5">
                         <div className="flex flex-col gap-1">
@@ -467,8 +587,9 @@ export default function ProjectsScreen() {
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell unstyled className="px-6 py-3.5 text-right">
-                        {project.ownerId === currentUserId ? (
+                      <TableCell unstyled className="pl-2 pr-6 py-3.5 text-right">
+                        {project.ownerId === currentUserId &&
+                        project.status !== ProjectStatus.COMPLETED ? (
                           <Button
                             type="button"
                             variant="ghost"

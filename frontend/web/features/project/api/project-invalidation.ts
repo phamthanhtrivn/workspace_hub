@@ -22,6 +22,8 @@ export function projectQueriesForEvent(event: ProjectChange): ProjectQueryInvali
   const invalidations: ProjectQueryInvalidation[] = [];
   const add = (...keys: QueryKey[]) => keys.forEach(queryKey => invalidations.push({ queryKey }));
 
+  add(['projects', 'list']);
+
   if (['PROJECT', 'TASK', 'MEMBER', 'INVITATION'].includes(event.resource)) {
     add(...PROJECT_SUMMARY_KEYS);
   }

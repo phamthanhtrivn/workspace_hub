@@ -37,6 +37,7 @@ interface ProjectApiModel {
   archived: boolean;
   createdAt?: string | null;
   updatedAt?: string | null;
+  lastActivityAt?: string | null;
   projectSetting?: ProjectSetting | null;
   totalTaskCount?: number;
   completedTaskCount?: number;
@@ -144,6 +145,8 @@ function normalizeProject(project: ProjectApiModel): Project {
     archived: project.archived,
     createdAt: project.createdAt || now,
     updatedAt: project.updatedAt || now,
+    lastActivityAt:
+      project.lastActivityAt || project.updatedAt || project.createdAt || now,
     totalTaskCount: project.totalTaskCount || 0,
     completedTaskCount: project.completedTaskCount || 0,
     projectSetting: project.projectSetting || {
