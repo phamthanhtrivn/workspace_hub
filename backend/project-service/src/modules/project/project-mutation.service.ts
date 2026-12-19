@@ -16,8 +16,9 @@ import { InternalRenameProjectDto } from "./dto/internal-rename-project.dto";
 import { UpdateProjectDto } from "./dto/update-project.dto";
 import { ProjectAccessService } from "./project-access.service";
 import {
+  formatHoChiMinhDateKey,
   PROJECT_DATE_MESSAGES,
-  PROJECT_DATE_TIME_ZONE,
+  toHoChiMinhDateStart,
 } from "./project.constants";
 import { toProjectResponse } from "./project.mapper";
 import { rethrowWriteConflict } from "../../common/prisma/prisma-errors";
@@ -34,7 +35,7 @@ export class ProjectMutationService {
   ) {}
   async create(userId: string, dto: CreateProjectDto) {
     const now = new Date();
-    const startDate = this.toDate(dto.startDate);
+    const startDate = this.toDate(dto.startDate) ?? toHoChiMinhDateStart(now);
     const dueDate = this.toDate(dto.dueDate);
     this.validateCreateDates(startDate, dueDate, now);
     this.validateDateRange(startDate, dueDate);
@@ -133,17 +134,12 @@ export class ProjectMutationService {
     if (dto.color !== undefined) data.color = dto.color;
     if (dto.icon !== undefined) data.icon = dto.icon;
     if (dto.description !== undefined) data.description = dto.description;
-    if (dto.startDate !== undefined)
-      data.startDate = this.toDate(dto.startDate);
     if (dto.dueDate !== undefined) data.dueDate = this.toDate(dto.dueDate);
 
-    const startDate =
-      dto.startDate !== undefined
-        ? this.toDate(dto.startDate)
-        : current.startDate;
     const dueDate =
       dto.dueDate !== undefined ? this.toDate(dto.dueDate) : current.dueDate;
-    this.validateDateRange(startDate, dueDate);
+    this.validateUpdateDueDate(current.dueDate, dto.dueDate !== undefined ? dueDate : undefined, new Date());
+    this.validateDateRange(current.startDate, dueDate);
 
     if (dto.status !== undefined) {
       data.status = dto.status;
@@ -155,7 +151,7 @@ export class ProjectMutationService {
       project = await this.prisma.$transaction(async (tx) => {
         const updated = await tx.project.update({
           where: { id: projectId, version: current.version },
-          data: { ...data, version: { increment: 1 } },
+          data: { ...data, updatedAt: new Date(), version: { increment: 1 } },
         });
         if (nextProjectName !== undefined && nextProjectName !== current.name)
           await enqueueProjectAccessSync(tx, projectId);
@@ -246,14 +242,29 @@ export class ProjectMutationService {
     }
     if (!startDate) return;
 
-    const formatter = new Intl.DateTimeFormat("en-CA", {
-      timeZone: PROJECT_DATE_TIME_ZONE,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    if (formatter.format(startDate) < formatter.format(now)) {
+    const startKey = formatHoChiMinhDateKey(startDate);
+    const todayKey = formatHoChiMinhDateKey(now);
+    if (startKey < todayKey) {
       throw new BadRequestException(PROJECT_DATE_MESSAGES.startDateInPast);
+    }
+    if (startKey !== todayKey) {
+      throw new BadRequestException(PROJECT_DATE_MESSAGES.startDateMustBeToday);
+    }
+  }
+
+  validateUpdateDueDate(
+    currentDueDate: Date | null | undefined,
+    nextDueDate: Date | null | undefined,
+    now: Date,
+  ): void {
+    if (!nextDueDate) return;
+    const nextKey = formatHoChiMinhDateKey(nextDueDate);
+    const currentKey = currentDueDate
+      ? formatHoChiMinhDateKey(currentDueDate)
+      : null;
+    if (currentKey === nextKey) return;
+    if (nextKey < formatHoChiMinhDateKey(now)) {
+      throw new BadRequestException(PROJECT_DATE_MESSAGES.endDateInPast);
     }
   }
 

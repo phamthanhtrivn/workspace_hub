@@ -6,6 +6,10 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { TaskStatus } from "../project/project.enums";
+import {
+  formatHoChiMinhDateKey,
+  PROJECT_DATE_MESSAGES,
+} from "../project/project.constants";
 import { PrismaService } from "../../common/prisma/prisma.service";
 import { assertTaskEditable } from "./task-edit.guard";
 
@@ -112,6 +116,45 @@ export class TaskValidationService {
   validateDateRange(startDate?: Date | null, dueDate?: Date | null): void {
     if (startDate && dueDate && startDate > dueDate) {
       throw new ConflictException("Start date cannot be after due date");
+    }
+  }
+
+  validateWithinProjectDates(
+    project: { startDate?: Date | null; dueDate?: Date | null } | null,
+    startDate?: Date | null,
+    dueDate?: Date | null,
+  ): void {
+    if (!project) return;
+    const projectStartKey = project.startDate
+      ? formatHoChiMinhDateKey(project.startDate)
+      : null;
+    const projectEndKey = project.dueDate
+      ? formatHoChiMinhDateKey(project.dueDate)
+      : null;
+
+    const taskStartKey = startDate ? formatHoChiMinhDateKey(startDate) : null;
+    const taskDueKey = dueDate ? formatHoChiMinhDateKey(dueDate) : null;
+
+    if (projectStartKey) {
+      if (
+        (taskStartKey && taskStartKey < projectStartKey) ||
+        (taskDueKey && taskDueKey < projectStartKey)
+      ) {
+        throw new BadRequestException(
+          PROJECT_DATE_MESSAGES.taskBeforeProjectStart,
+        );
+      }
+    }
+
+    if (projectEndKey) {
+      if (
+        (taskStartKey && taskStartKey > projectEndKey) ||
+        (taskDueKey && taskDueKey > projectEndKey)
+      ) {
+        throw new BadRequestException(
+          PROJECT_DATE_MESSAGES.taskAfterProjectEnd,
+        );
+      }
     }
   }
 }

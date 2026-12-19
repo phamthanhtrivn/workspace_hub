@@ -28,6 +28,10 @@ export class RuntimeConfigService {
   readonly outboxPollIntervalMs = this.positiveInteger(process.env.OUTBOX_POLL_INTERVAL_MS, 2_000);
   readonly outboxBatchSize = this.positiveInteger(process.env.OUTBOX_BATCH_SIZE, 20);
   readonly outboxMaxAttempts = this.positiveInteger(process.env.OUTBOX_MAX_ATTEMPTS, 5);
+  readonly projectDeadlineReminderIntervalMs = this.positiveInteger(
+    process.env.PROJECT_DEADLINE_REMINDER_INTERVAL_MS,
+    900_000,
+  );
   readonly corsAllowedOrigins = this.list(
     process.env.CORS_ALLOWED_ORIGINS ?? process.env.FRONTEND_URL ?? 'http://localhost:3000',
   );

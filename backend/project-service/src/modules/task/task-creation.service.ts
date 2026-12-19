@@ -48,8 +48,13 @@ export class TaskCreationService {
       const projectSequence = await tx.project.update({
         where: { id: projectId },
         data: { nextTaskNumber: { increment: 1 } },
-        select: { nextTaskNumber: true, name: true },
+        select: { nextTaskNumber: true, name: true, startDate: true, dueDate: true },
       });
+      this.validation.validateWithinProjectDates(
+        projectSequence,
+        startDate,
+        dueDate,
+      );
       await this.validation.validateParent(
         projectId,
         dto.parentTaskId,

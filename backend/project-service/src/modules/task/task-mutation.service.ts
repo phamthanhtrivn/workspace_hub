@@ -134,6 +134,17 @@ export class TaskMutationService {
     try {
       task = await this.prisma.$transaction(async (tx) => {
         await lockProject(tx, current.projectId);
+        if (dto.startDate !== undefined || dto.dueDate !== undefined) {
+          const projectDates = await tx.project.findUnique({
+            where: { id: current.projectId },
+            select: { startDate: true, dueDate: true },
+          });
+          this.validation.validateWithinProjectDates(
+            projectDates,
+            startDate,
+            dueDate,
+          );
+        }
         if (dto.parentTaskId !== undefined) {
           await this.validation.validateParent(
             current.projectId,

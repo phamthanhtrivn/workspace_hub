@@ -32,13 +32,14 @@ model Project {
   icon        String?            @db.VarChar(10)
   ownerId     String             @map("owner_id") @db.Uuid
   status      String             @db.VarChar(20)
-  startDate   DateTime?          @map("start_date")
-  dueDate     DateTime?          @map("due_date")
-  archived    Boolean            @default(false)
-  version     BigInt             @default(0)
-  nextTaskNumber Int             @default(1) @map("next_task_number")
-  createdAt   DateTime           @map("created_at")
-  updatedAt   DateTime?          @map("updated_at")
+  startDate               DateTime?          @map("start_date")
+  dueDate                 DateTime?          @map("due_date")
+  dueSoonNotifiedForDate  DateTime?          @map("due_soon_notified_for_date")
+  archived                Boolean            @default(false)
+  version                 BigInt             @default(0)
+  nextTaskNumber          Int                @default(1) @map("next_task_number")
+  createdAt               DateTime           @map("created_at")
+  updatedAt               DateTime?          @map("updated_at")
 
   setting     ProjectSetting?
   members     ProjectMember[]
@@ -49,6 +50,9 @@ model Project {
 
   @@index([ownerId, archived], map: "idx_projects_owner_archived")
   @@index([status, archived], map: "idx_projects_status_archived")
+  @@index([startDate], map: "idx_projects_start_date")
+  @@index([dueDate], map: "idx_projects_due_date")
+  @@index([archived, status, dueDate], map: "idx_projects_deadline_reminder")
   @@map("projects")
 }
 

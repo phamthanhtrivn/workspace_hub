@@ -5,6 +5,8 @@ import { ProjectDocumentWorkflowService } from "./project-document-workflow.serv
 import { ProjectEventPublisher } from "./project-event-publisher.service";
 import { ProjectMutationService } from "./project-mutation.service";
 import { ProjectAccessSyncWorker } from "./project-access-sync.worker";
+import { ProjectDeadlineReminderWorker } from "./project-deadline-reminder.worker";
+import { NotificationOutboxModule } from "../notification-outbox/notification-outbox.module";
 import { Module } from "@nestjs/common";
 import { ProjectAuthorizationController } from './project-authorization.controller';
 import { ProjectController } from "./project.controller";
@@ -17,7 +19,12 @@ import { ProjectDocumentClient } from "./project-document.client";
 import { ProjectSpaceClient } from "./project-space.client";
 
 @Module({
-  imports: [ProjectAccessModule, SocketModule, UserProfileSnapshotModule],
+  imports: [
+    ProjectAccessModule,
+    SocketModule,
+    UserProfileSnapshotModule,
+    NotificationOutboxModule,
+  ],
   controllers: [ProjectController, ProjectAuthorizationController],
   providers: [
     ProjectService,
@@ -27,6 +34,7 @@ import { ProjectSpaceClient } from "./project-space.client";
     ProjectEventPublisher,
     ProjectMutationService,
     ProjectAccessSyncWorker,
+    ProjectDeadlineReminderWorker,
     ProjectDocumentClient,
     ProjectSpaceClient,
     HttpJsonClient,

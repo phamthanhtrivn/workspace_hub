@@ -7,6 +7,7 @@ import { ProjectAccessService } from "./project-access.service";
 import { PROJECT_LIST_PAGE_SIZE } from "./project.constants";
 import { toMemberResponse, toProjectResponse } from "./project.mapper";
 import { paginate } from "../../common/utils/pagination";
+import { parseDateRangeBounds } from "../../common/utils/date-filter.util";
 import { UserProfileSnapshotService } from "../user-profile-snapshot/user-profile-snapshot.service";
 
 @Injectable()
@@ -26,9 +27,25 @@ export class ProjectQueryService {
       ),
     };
     const search = query.search?.trim();
+    const startDateRange = parseDateRangeBounds(
+      query.startDateFrom,
+      query.startDateTo,
+      "start date",
+    );
+    const dueDateRange = parseDateRangeBounds(
+      query.dueDateFrom,
+      query.dueDateTo,
+      "end date",
+    );
     const where: Prisma.ProjectWhereInput = {
       archived: query.status === ProjectStatus.ARCHIVED,
       ...(query.status ? { status: query.status } : {}),
+      ...(Object.keys(startDateRange).length > 0
+        ? { startDate: startDateRange }
+        : {}),
+      ...(Object.keys(dueDateRange).length > 0
+        ? { dueDate: dueDateRange }
+        : {}),
       ...(query.hasAssignedTasks
         ? {
             tasks: {
